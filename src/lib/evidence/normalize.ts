@@ -16,7 +16,10 @@ import type {
  */
 
 export function stableId(prefix: string, ...parts: string[]): string {
-  const digest = createHash("sha1").update(parts.join("::")).digest("hex").slice(0, 16);
+  const digest = createHash("sha1")
+    .update(parts.join("::"))
+    .digest("hex")
+    .slice(0, 16);
   return `${prefix}-${digest}`;
 }
 
@@ -263,6 +266,8 @@ export function normalizeExtraction(
   } = {},
 ): NormalizedExtraction {
   const url = payload.snapshot.canonical_url;
+  // A changed extraction must never silently change the text behind an old citation.
+  const revisionUrl = `${url}::${contentHash(JSON.stringify(payload))}`;
   const quality = options.qualityByCase ?? new Map<string, number>();
   const needsReview = options.needsReviewLocalIds ?? new Set<string>();
 
@@ -271,39 +276,41 @@ export function normalizeExtraction(
   const documentId = stableId("doc", url);
 
   const unitIdByLocal = new Map<string, string>();
-  const contentUnits: NormalizedContentUnit[] = payload.content_units.map((unit) => {
-    const id = stableId("unit", url, unit.external_id);
-    unitIdByLocal.set(unit.local_id, id);
-    return {
-      id,
-      documentId,
-      canonicalUrl: unit.sequence_number
-        ? unit.unit_kind === "forum_post"
-          ? `${url}#post-${unit.sequence_number}`
-          : unit.unit_kind === "manual_page"
-            ? `${url}#page=${unit.sequence_number}`
-            : `${url}#unit-${unit.sequence_number}`
-        : url,
-      externalId: unit.external_id,
-      unitKind: unit.unit_kind,
-      sequenceNumber: optional(unit.sequence_number),
-      title: optional(unit.title),
-      authorDisplayName: optional(unit.author_display_name),
-      createdAt: optional(unit.created_at_source),
-      isPrimary: unit.is_primary,
-    };
-  });
+  const contentUnits: NormalizedContentUnit[] = payload.content_units.map(
+    (unit) => {
+      const id = stableId("unit", revisionUrl, unit.external_id);
+      unitIdByLocal.set(unit.local_id, id);
+      return {
+        id,
+        documentId,
+        canonicalUrl: unit.sequence_number
+          ? unit.unit_kind === "forum_post"
+            ? `${url}#post-${unit.external_id}`
+            : unit.unit_kind === "manual_page"
+              ? `${url}#page=${unit.sequence_number}`
+              : `${url}#unit-${unit.sequence_number}`
+          : url,
+        externalId: unit.external_id,
+        unitKind: unit.unit_kind,
+        sequenceNumber: optional(unit.sequence_number),
+        title: optional(unit.title),
+        authorDisplayName: optional(unit.author_display_name),
+        createdAt: optional(unit.created_at_source),
+        isPrimary: unit.is_primary,
+      };
+    },
+  );
 
   const blockIdByLocal = new Map<string, string>();
   const blocks: NormalizedBlock[] = [];
   for (const unit of payload.content_units) {
     const unitId = unitIdByLocal.get(unit.local_id) as string;
     unit.blocks.forEach((block, index) => {
-      const id = stableId("blk", url, unit.external_id, String(index));
+      const id = stableId("blk", revisionUrl, unit.external_id, String(index));
       blockIdByLocal.set(block.local_id, id);
       blocks.push({
         id,
-        documentId: unitId,
+        documentId,
         unitId,
         blockOrder: index,
         blockKind: block.block_kind,
@@ -319,40 +326,44 @@ export function normalizeExtraction(
   }
 
   const applicabilityIdByLocal = new Map<string, string>();
-  const applicability: NormalizedApplicability[] = payload.applicability.map((entry) => {
-    const fingerprint = applicabilityFingerprint(entry);
-    const id = stableId("app", fingerprint);
-    applicabilityIdByLocal.set(entry.local_id, id);
-    return {
-      id,
-      fingerprint,
-      manufacturers: entry.manufacturers,
-      modelNames: entry.model_names,
-      submodels: entry.submodels,
-      series: entry.series,
-      modelCodes: entry.model_codes,
-      chassisCodes: entry.chassis_codes,
-      yearStart: optional(entry.year_start),
-      yearEnd: optional(entry.year_end),
-      productionDateStart: optional(entry.production_date_start),
-      productionDateEnd: optional(entry.production_date_end),
-      markets: entry.markets,
-      engineCodes: entry.engine_codes,
-      transmissionCodes: entry.transmission_codes,
-      pumpModels: entry.pump_models,
-      emissionsConfigurations: entry.emissions_configurations,
-      acsdStates: entry.acsd_states,
-      completeness: entry.completeness,
-    };
-  });
+  const applicability: NormalizedApplicability[] = payload.applicability.map(
+    (entry) => {
+      const fingerprint = applicabilityFingerprint(entry);
+      const id = stableId("app", fingerprint);
+      applicabilityIdByLocal.set(entry.local_id, id);
+      return {
+        id,
+        fingerprint,
+        manufacturers: entry.manufacturers,
+        modelNames: entry.model_names,
+        submodels: entry.submodels,
+        series: entry.series,
+        modelCodes: entry.model_codes,
+        chassisCodes: entry.chassis_codes,
+        yearStart: optional(entry.year_start),
+        yearEnd: optional(entry.year_end),
+        productionDateStart: optional(entry.production_date_start),
+        productionDateEnd: optional(entry.production_date_end),
+        markets: entry.markets,
+        engineCodes: entry.engine_codes,
+        transmissionCodes: entry.transmission_codes,
+        pumpModels: entry.pump_models,
+        emissionsConfigurations: entry.emissions_configurations,
+        acsdStates: entry.acsd_states,
+        completeness: entry.completeness,
+      };
+    },
+  );
 
   const mapBlocks = (ids: readonly string[]): string[] =>
-    ids.map((id) => blockIdByLocal.get(id)).filter((id): id is string => Boolean(id));
+    ids
+      .map((id) => blockIdByLocal.get(id))
+      .filter((id): id is string => Boolean(id));
 
   const vehicleIdByLocal = new Map<string, string>();
-  const vehicleMentions: NormalizedVehicleMention[] = payload.vehicle_mentions.map(
-    (mention) => {
-      const id = stableId("veh", url, mention.local_id);
+  const vehicleMentions: NormalizedVehicleMention[] =
+    payload.vehicle_mentions.map((mention) => {
+      const id = stableId("veh", revisionUrl, mention.local_id);
       vehicleIdByLocal.set(mention.local_id, id);
       return {
         id,
@@ -375,58 +386,63 @@ export function normalizeExtraction(
         confidence: mention.confidence,
         sourceBlockIds: mapBlocks(mention.source_block_local_ids),
       };
+    });
+
+  const caseIdByLocal = new Map<string, string>();
+  const repairCases: NormalizedRepairCase[] = payload.repair_cases.map(
+    (entry) => {
+      const id = stableId("case", revisionUrl, entry.local_id);
+      caseIdByLocal.set(entry.local_id, id);
+      return {
+        id,
+        documentId,
+        vehicleMentionId: entry.vehicle_local_id
+          ? vehicleIdByLocal.get(entry.vehicle_local_id)
+          : undefined,
+        caseTitle: entry.case_title,
+        caseStatus: entry.case_status,
+        complaintSummary: entry.complaint_summary,
+        rootCauseSummary: optional(entry.root_cause_summary),
+        repairSummary: optional(entry.repair_summary),
+        outcomeSummary: optional(entry.outcome_summary),
+        resolutionBasis: entry.resolution_basis,
+        resolutionConfidence: entry.resolution_confidence,
+        openedUnitId: unitIdByLocal.get(entry.opened_unit_local_id) as string,
+        resolutionUnitId: entry.resolution_unit_local_id
+          ? unitIdByLocal.get(entry.resolution_unit_local_id)
+          : undefined,
+        qualityScore: quality.get(entry.local_id) ?? 0,
+      };
     },
   );
 
-  const caseIdByLocal = new Map<string, string>();
-  const repairCases: NormalizedRepairCase[] = payload.repair_cases.map((entry) => {
-    const id = stableId("case", url, entry.local_id);
-    caseIdByLocal.set(entry.local_id, id);
-    return {
-      id,
-      documentId,
-      vehicleMentionId: entry.vehicle_local_id
-        ? vehicleIdByLocal.get(entry.vehicle_local_id)
+  const observations: NormalizedObservation[] = payload.observations.map(
+    (entry) => ({
+      id: stableId("obs", revisionUrl, entry.local_id),
+      repairCaseId: entry.repair_case_local_id
+        ? caseIdByLocal.get(entry.repair_case_local_id)
         : undefined,
-      caseTitle: entry.case_title,
-      caseStatus: entry.case_status,
-      complaintSummary: entry.complaint_summary,
-      rootCauseSummary: optional(entry.root_cause_summary),
-      repairSummary: optional(entry.repair_summary),
-      outcomeSummary: optional(entry.outcome_summary),
-      resolutionBasis: entry.resolution_basis,
-      resolutionConfidence: entry.resolution_confidence,
-      openedUnitId: unitIdByLocal.get(entry.opened_unit_local_id) as string,
-      resolutionUnitId: entry.resolution_unit_local_id
-        ? unitIdByLocal.get(entry.resolution_unit_local_id)
-        : undefined,
-      qualityScore: quality.get(entry.local_id) ?? 0,
-    };
-  });
+      documentId: documentId,
+      observationKind: entry.observation_kind,
+      label: entry.label,
+      valueText: optional(entry.value_text),
+      valueNumeric: optional(entry.value_numeric),
+      unit: optional(entry.unit),
+      qualifiers: entry.qualifiers,
+      polarity: entry.polarity,
+      temporality: entry.temporality,
+      sourceBlockIds: mapBlocks(entry.source_block_local_ids),
+      extractionConfidence: entry.extraction_confidence,
+    }),
+  );
 
-  const observations: NormalizedObservation[] = payload.observations.map((entry) => ({
-    id: stableId("obs", url, entry.local_id),
-    repairCaseId: entry.repair_case_local_id
-      ? caseIdByLocal.get(entry.repair_case_local_id)
-      : undefined,
-    documentId: documentId,
-    observationKind: entry.observation_kind,
-    label: entry.label,
-    valueText: optional(entry.value_text),
-    valueNumeric: optional(entry.value_numeric),
-    unit: optional(entry.unit),
-    qualifiers: entry.qualifiers,
-    polarity: entry.polarity,
-    temporality: entry.temporality,
-    sourceBlockIds: mapBlocks(entry.source_block_local_ids),
-    extractionConfidence: entry.extraction_confidence,
-  }));
-
-  const blockToUnitId = new Map(blocks.map((block) => [block.id, block.unitId]));
+  const blockToUnitId = new Map(
+    blocks.map((block) => [block.id, block.unitId]),
+  );
 
   const claimIdByLocal = new Map<string, string>();
   const claims: NormalizedClaim[] = payload.claims.map((claim) => {
-    const id = stableId("clm", url, claim.local_id);
+    const id = stableId("clm", revisionUrl, claim.local_id);
     claimIdByLocal.set(claim.local_id, id);
     const sourceBlockIds = mapBlocks(claim.source_block_local_ids);
     return {
@@ -455,14 +471,17 @@ export function normalizeExtraction(
       sourceBlockIds,
       sourceQuote: claim.source_quote,
       extractionConfidence: claim.extraction_confidence,
-      reviewStatus: needsReview.has(claim.local_id) ? "needs_review" : "unreviewed",
-      safetyCritical: claim.safety_critical || claim.claim_kind === "safety_warning",
+      reviewStatus: needsReview.has(claim.local_id)
+        ? "needs_review"
+        : "unreviewed",
+      safetyCritical:
+        claim.safety_critical || claim.claim_kind === "safety_warning",
     };
   });
 
   const procedureFragments: NormalizedProcedureFragment[] =
     payload.procedure_fragments.map((fragment) => ({
-      id: stableId("prc", url, fragment.local_id),
+      id: stableId("prc", revisionUrl, fragment.local_id),
       documentId: documentId,
       repairCaseId: fragment.repair_case_local_id
         ? caseIdByLocal.get(fragment.repair_case_local_id)
@@ -475,7 +494,9 @@ export function normalizeExtraction(
       prerequisites: fragment.prerequisites,
       safetyNotes: fragment.safety_notes,
       sourceAuthorityTier: payload.source.authority_tier,
-      reviewStatus: needsReview.has(fragment.local_id) ? "needs_review" : "unreviewed",
+      reviewStatus: needsReview.has(fragment.local_id)
+        ? "needs_review"
+        : "unreviewed",
       steps: [...fragment.steps]
         .sort((a, b) => a.step_order - b.step_order)
         .map((step) => ({

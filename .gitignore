@@ -25,6 +25,7 @@ data/manuals/
 data/sources/
 data/raw/
 data/runtime/
+data/evaluation/private/
 **/*.pdf
 **/manuals/
 *.epc

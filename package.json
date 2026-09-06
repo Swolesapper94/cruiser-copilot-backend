@@ -13,6 +13,7 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:watch": "vitest",
+    "evaluate": "tsx src/scripts/evaluate.ts",
     "evidence": "tsx src/scripts/evidence-cli.ts"
   },
   "dependencies": {

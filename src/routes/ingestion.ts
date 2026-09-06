@@ -1,5 +1,10 @@
 import { Router } from "express";
 import { z } from "zod";
+import {
+  EvidenceReviewError,
+  reviewDecisionSchema,
+} from "@/lib/evidence/decisions";
+import { evaluateBaseline } from "@/lib/evaluation";
 
 import {
   env,
@@ -19,9 +24,12 @@ const crawlRequestSchema = z.object({
   seed_urls: z.array(z.string().url()).min(1).max(25),
 });
 
-const approvalSchema = z.object({ reviewer: z.string().min(2).max(120) });
-
 export const ingestionRouter = Router();
+
+ingestionRouter.use((_req, res, next) => {
+  res.setHeader("Cache-Control", "no-store");
+  next();
+});
 
 ingestionRouter.get("/forum/sources", (_req, res) => {
   res.json({
@@ -86,8 +94,7 @@ ingestionRouter.get("/forum/schema", (_req, res) => {
         "review_flags",
       ],
     },
-    rule:
-      "Sentiment never determines truth or retrieval eligibility; citations, relevance, evidence strength and confirmed outcomes do.",
+    rule: "Sentiment never determines truth or retrieval eligibility; citations, relevance, evidence strength and confirmed outcomes do.",
   });
 });
 
@@ -164,9 +171,13 @@ ingestionRouter.post("/extractions", async (req, res, next) => {
   }
   try {
     const result = await evidenceCatalog.ingest(req.body);
-    res.status(result.ok ? 201 : 422).json({
+    res.status(result.ok ? (result.duplicate ? 200 : 201) : 422).json({
       ok: result.ok,
       document_id: result.normalized?.documentId,
+      revision: result.normalized
+        ? evidenceCatalog.detail(result.normalized.documentId)?.revision
+        : undefined,
+      duplicate: result.duplicate ?? false,
       errors: result.errors,
       warnings: result.warnings,
       review_flags: result.reviewFlags,
@@ -178,24 +189,70 @@ ingestionRouter.post("/extractions", async (req, res, next) => {
   }
 });
 
-ingestionRouter.post("/documents/:id/approve", async (req, res, next) => {
+ingestionRouter.get("/documents/:id", (req, res) => {
   if (!ingestionAdminAuthorized(req.header("authorization"))) {
     res.status(401).json({ error: { code: "ingestion_admin_required" } });
     return;
   }
-  const parsed = approvalSchema.safeParse(req.body);
-  if (!parsed.success) {
-    res.status(400).json({ error: { code: "invalid_approval" } });
+  const document = evidenceCatalog.detail(req.params.id);
+  if (!document) {
+    res.status(404).json({ error: { code: "evidence_document_not_found" } });
+    return;
+  }
+  res.json(document);
+});
+
+ingestionRouter.post(
+  ["/documents/:id/review", "/documents/:id/approve"],
+  async (req, res, next) => {
+    if (!ingestionAdminAuthorized(req.header("authorization"))) {
+      res.status(401).json({ error: { code: "ingestion_admin_required" } });
+      return;
+    }
+    const parsed = reviewDecisionSchema.safeParse(
+      req.path.endsWith("/approve")
+        ? { ...req.body, decision: "approved" }
+        : req.body,
+    );
+    if (!parsed.success) {
+      res
+        .status(400)
+        .json({
+          error: { code: "invalid_review", issues: parsed.error.issues },
+        });
+      return;
+    }
+    try {
+      await evidenceCatalog.review(String(req.params.id), parsed.data);
+      res.json(evidenceCatalog.detail(String(req.params.id)));
+    } catch (error) {
+      if (error instanceof EvidenceReviewError) {
+        res.status(error.status).json({ error: { code: error.code } });
+        return;
+      }
+      next(error);
+    }
+  },
+);
+
+ingestionRouter.delete("/documents/:id", async (req, res, next) => {
+  if (!ingestionAdminAuthorized(req.header("authorization"))) {
+    res.status(401).json({ error: { code: "ingestion_admin_required" } });
+    return;
+  }
+  const revision = z.string().min(1).safeParse(req.body?.revision);
+  if (!revision.success) {
+    res.status(400).json({ error: { code: "revision_required" } });
     return;
   }
   try {
-    const approved = await evidenceCatalog.approve(req.params.id, parsed.data.reviewer);
-    if (!approved) {
-      res.status(404).json({ error: { code: "evidence_document_not_found" } });
+    await evidenceCatalog.remove(req.params.id, revision.data);
+    res.status(204).end();
+  } catch (error) {
+    if (error instanceof EvidenceReviewError) {
+      res.status(error.status).json({ error: { code: error.code } });
       return;
     }
-    res.json({ approved: true, document_id: req.params.id });
-  } catch (error) {
     next(error);
   }
 });
@@ -206,7 +263,16 @@ ingestionRouter.get("/status", (req, res) => {
     return;
   }
   res.json({
-    documents: evidenceCatalog.store.summaries(),
+    persistent: evidenceCatalog.persistent,
+    documents: evidenceCatalog.summaries(),
     open_review_flags: evidenceCatalog.store.openReviewFlags(),
   });
+});
+
+ingestionRouter.get("/evaluation", (req, res) => {
+  if (!ingestionAdminAuthorized(req.header("authorization"))) {
+    res.status(401).json({ error: { code: "ingestion_admin_required" } });
+    return;
+  }
+  res.json(evaluateBaseline());
 });

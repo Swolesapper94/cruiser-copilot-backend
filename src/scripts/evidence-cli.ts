@@ -1,4 +1,5 @@
 #!/usr/bin/env tsx
+import "dotenv/config";
 import { readFile } from "node:fs/promises";
 
 import {
@@ -9,6 +10,7 @@ import {
   type SourcePolicy,
 } from "@/lib/evidence/adapters";
 import { EvidenceStore } from "@/lib/evidence/store";
+import { evidenceCatalog } from "@/lib/evidence/catalog";
 
 /**
  * Offline evidence CLI. Reads local files only — it never fetches anything.
@@ -34,7 +36,9 @@ async function validateCommand(path: string): Promise<void> {
     process.stdout.write(`WARN   [${issue.code}] ${issue.message}\n`);
   }
   for (const flag of result.reviewFlags) {
-    process.stdout.write(`REVIEW (sev ${flag.severity}) ${flag.kind}: ${flag.message}\n`);
+    process.stdout.write(
+      `REVIEW (sev ${flag.severity}) ${flag.kind}: ${flag.message}\n`,
+    );
   }
   for (const entry of result.quality) {
     process.stdout.write(
@@ -89,21 +93,43 @@ async function parseCommand(path: string, url: string): Promise<void> {
   for (const problem of verification.problems) {
     process.stdout.write(`PROBLEM ${problem}\n`);
   }
-  if (!verification.ok) fail("\nParse verification failed. Do not trust citations.");
+  if (!verification.ok)
+    fail("\nParse verification failed. Do not trust citations.");
   process.stdout.write("\nParse verified.\n");
 }
 
 const [command, ...args] = process.argv.slice(2);
 
 switch (command) {
+  case "import": {
+    if (!args[0]) fail("usage: evidence import <extraction.json>");
+    if (!evidenceCatalog.persistent)
+      fail(
+        "Set EVIDENCE_STORE_PATH before importing; an in-memory CLI catalog would disappear when the command exits.",
+      );
+    const result = await evidenceCatalog.ingest(
+      JSON.parse(await readFile(args[0], "utf8")),
+    );
+    if (!result.ok)
+      fail(
+        result.errors
+          .map((issue) => `${issue.code}: ${issue.message}`)
+          .join("\n"),
+      );
+    process.stdout.write(
+      `${result.duplicate ? "Already stored" : "Imported for review"}: ${result.normalized!.documentId}\n`,
+    );
+    break;
+  }
   case "validate":
     if (!args[0]) fail("usage: evidence validate <extraction.json>");
     await validateCommand(args[0]);
     break;
   case "parse":
-    if (!args[0] || !args[1]) fail("usage: evidence parse <snapshot.html> <canonical-url>");
+    if (!args[0] || !args[1])
+      fail("usage: evidence parse <snapshot.html> <canonical-url>");
     await parseCommand(args[0], args[1]);
     break;
   default:
-    fail("usage: evidence <validate|parse> ...");
+    fail("usage: evidence <validate|parse|import> ...");
 }

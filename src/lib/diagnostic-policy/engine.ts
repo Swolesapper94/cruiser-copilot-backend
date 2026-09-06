@@ -8,6 +8,7 @@ import type {
   SafetyGate,
 } from "@/types";
 import { diagnosticUpdateSchema } from "@/lib/validation/schemas";
+import type { EvidenceStore } from "@/lib/evidence/store";
 import {
   isVehicleIdentified,
   missingVehicleFields,
@@ -23,6 +24,8 @@ import {
 } from "./tests-catalog";
 
 const TIMING_SPEC_SUBJECT = "injection-pump-plunger-stroke-at-tdc";
+const SUPPORTED_COMPLAINTS = new Set(["hard-start", "wont-start", "smoke"]);
+const CRANKING_BLOCKERS = new Set(["slow", "very-slow", "no-crank"]);
 
 /** Exact-match keywords handed to retrieval for this diagnostic branch. */
 export const DIAGNOSTIC_SEARCH_KEYWORDS = Array.from(
@@ -57,6 +60,7 @@ function labelForAnswer(questionId: string, value: string): string {
 export function nextQuestionFor(session: DiagnosticSession): Question | null {
   const answered = new Set(session.answers.map((answer) => answer.questionId));
   const answers = answersMap(session);
+  if (CRANKING_BLOCKERS.has(answers["cranking-speed"])) return null;
   for (const definition of QUESTION_BANK) {
     if (answered.has(definition.id)) continue;
     if (definition.appliesWhen && !definition.appliesWhen(answers)) continue;
@@ -157,8 +161,11 @@ function selectRecommendedTest(
   if (ranked.length === 0) return null;
   const performed = new Set(session.outcome?.performedTestIds ?? []);
   const topId = ranked[0]?.id;
-  const scoreById = new Map(ranked.map((item) => [item.id, item.relativeScore]));
+  const scoreById = new Map(
+    ranked.map((item) => [item.id, item.relativeScore]),
+  );
   const statusById = new Map(ranked.map((item) => [item.id, item.status]));
+  const answers = answersMap(session);
 
   let best: { test: DiagnosticTestDefinition; value: number } | null = null;
 
@@ -167,19 +174,36 @@ function selectRecommendedTest(
 
     const live = test.targetsHypothesisIds.filter((id) => {
       const status = statusById.get(id);
-      return status !== undefined && status !== "contradicted" && status !== "confirmed";
+      return (
+        status !== undefined &&
+        status !== "contradicted" &&
+        status !== "confirmed"
+      );
     });
     if (live.length === 0) continue;
 
-    const targetedScore = live.reduce((sum, id) => sum + (scoreById.get(id) ?? 0), 0);
+    const targetedScore = live.reduce(
+      (sum, id) => sum + (scoreById.get(id) ?? 0),
+      0,
+    );
     const topBonus = topId !== undefined && live.includes(topId) ? 1.6 : 1;
     const safetyPenalty = test.safetyWarnings.length * 0.01;
-    const value = (targetedScore * topBonus) / test.effortCost - safetyPenalty;
+    // A reported response to priming makes the matching follow-up more useful
+    // than another generic supply check with the same hypothesis targets.
+    const answerRelevance =
+      test.id === "prime-and-inspect-low-pressure" &&
+      answers["primer-effect"] === "improves"
+        ? 1.5
+        : 1;
+    const value =
+      (targetedScore * topBonus * answerRelevance) / test.effortCost -
+      safetyPenalty;
 
     if (
       !best ||
       value > best.value + 1e-9 ||
-      (Math.abs(value - best.value) <= 1e-9 && test.effortCost < best.test.effortCost)
+      (Math.abs(value - best.value) <= 1e-9 &&
+        test.effortCost < best.test.effortCost)
     ) {
       best = { test, value };
     }
@@ -270,16 +294,28 @@ function buildSafetyGates(input: {
  * Everything the UI uses to drive the workflow comes from here. The LLM only
  * ever decorates the result with an explanation.
  */
-export function evaluateSession(session: DiagnosticSession): DiagnosticUpdate {
+export function evaluateSession(
+  session: DiagnosticSession,
+  evidenceStore?: EvidenceStore,
+): DiagnosticUpdate {
   const vehicle = session.vehicle;
+  const answers = answersMap(session);
+  const unsupportedComplaint =
+    Boolean(answers["complaint-category"]) &&
+    !SUPPORTED_COMPLAINTS.has(answers["complaint-category"]);
+  const crankingBlocked = CRANKING_BLOCKERS.has(answers["cranking-speed"]);
+  const branchAvailable = !unsupportedComplaint && !crankingBlocked;
   const missingFields = missingVehicleFields(vehicle);
   const vehicleIdentified = isVehicleIdentified(vehicle);
 
-  const retrieval = retrieve({
-    vehicle,
-    keywords: DIAGNOSTIC_SEARCH_KEYWORDS,
-    specificationSubject: TIMING_SPEC_SUBJECT,
-  });
+  const retrieval = retrieve(
+    {
+      vehicle,
+      keywords: DIAGNOSTIC_SEARCH_KEYWORDS,
+      specificationSubject: TIMING_SPEC_SUBJECT,
+    },
+    evidenceStore,
+  );
 
   const specificationLocked =
     specificationIsLocked(retrieval.conflicts) ||
@@ -319,14 +355,15 @@ export function evaluateSession(session: DiagnosticSession): DiagnosticUpdate {
       rationale: entry.rationale,
     };
   }).sort((a, b) => {
-    if (b.relativeScore !== a.relativeScore) return b.relativeScore - a.relativeScore;
+    if (b.relativeScore !== a.relativeScore)
+      return b.relativeScore - a.relativeScore;
     return a.id.localeCompare(b.id);
   });
 
   const nextQuestion = nextQuestionFor(session);
   const symptomsCaptured = session.answers.length >= 3;
   const recommendedTest =
-    vehicleIdentified && symptomsCaptured
+    vehicleIdentified && symptomsCaptured && branchAvailable
       ? selectRecommendedTest(hypotheses, session)
       : null;
 
@@ -348,16 +385,33 @@ export function evaluateSession(session: DiagnosticSession): DiagnosticUpdate {
     interviewComplete: nextQuestion === null,
   });
 
+  if (!branchAvailable)
+    safetyGates.unshift({
+      id: crankingBlocked
+        ? "gate-cranking-prerequisite"
+        : "gate-unsupported-branch",
+      severity: "blocking",
+      title: crankingBlocked
+        ? "Starting-system diagnosis needed"
+        : "Diagnostic branch not available yet",
+      detail: crankingBlocked
+        ? "This branch assumes normal cranking. Slow or absent cranking needs a starting-system assessment before combustion tests are recommended. That branch is not implemented yet."
+        : "The current pilot covers hard starting and related smoke. This complaint can be recorded and exported, but it has no validated diagnostic workflow here yet.",
+      missingApplicabilityFields: [],
+    });
+
   const update: DiagnosticUpdate = {
     vehicleStatus: { identified: vehicleIdentified, missingFields },
-    summary: buildSummary({
-      vehicleIdentified,
-      symptomsCaptured,
-      topName: hypotheses[0]?.name,
-      specificationLocked,
-    }),
+    summary: !branchAvailable
+      ? safetyGates[0].detail
+      : buildSummary({
+          vehicleIdentified,
+          symptomsCaptured,
+          topName: hypotheses[0]?.name,
+          specificationLocked,
+        }),
     explanationSource: "scripted",
-    hypotheses,
+    hypotheses: branchAvailable ? hypotheses : [],
     nextQuestion,
     recommendedTest,
     sourceConflicts: retrieval.conflicts,

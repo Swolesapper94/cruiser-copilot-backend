@@ -6,12 +6,21 @@ import type {
   SourceType,
 } from "@/types";
 import { citationSchema } from "@/lib/validation/schemas";
-import { evidenceCatalog, retrieveEvidence, type ScoredChunk } from "@/lib/evidence";
+import {
+  evidenceCatalog,
+  retrieveEvidence,
+  type ScoredChunk,
+  type EvidenceStore,
+} from "@/lib/evidence";
 import { evaluateApplicability } from "./applicability";
 import { detectSpecificationConflicts } from "./conflicts";
 import { SOURCE_DOCUMENTS, SOURCE_PASSAGES } from "./seed-sources";
 import { semanticCandidates } from "./semantic";
-import type { RetrievalRequest, RetrievalResult, RetrievedPassage } from "./types";
+import type {
+  RetrievalRequest,
+  RetrievalResult,
+  RetrievedPassage,
+} from "./types";
 
 export * from "./types";
 export {
@@ -20,7 +29,10 @@ export {
   isVehicleIdentified,
   seriesForModelCode,
 } from "./applicability";
-export { detectSpecificationConflicts, specificationIsLocked } from "./conflicts";
+export {
+  detectSpecificationConflicts,
+  specificationIsLocked,
+} from "./conflicts";
 export {
   AUTHORITY_BY_SOURCE_TYPE,
   isOemSource,
@@ -142,7 +154,9 @@ function evidencePassage(entry: ScoredChunk): RetrievedPassage {
   };
 }
 
-function evidenceConflicts(entries: ReturnType<typeof retrieveEvidence>["conflicts"]): SourceConflict[] {
+function evidenceConflicts(
+  entries: ReturnType<typeof retrieveEvidence>["conflicts"],
+): SourceConflict[] {
   return entries.map((conflict) => ({
     id: `conflict-evidence-${conflict.subject.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}`,
     subject: conflict.subject,
@@ -166,7 +180,10 @@ function evidenceConflicts(entries: ReturnType<typeof retrieveEvidence>["conflic
  * torque values, tolerances and specifications. Embeddings only ever add
  * candidates; they never replace an exact match.
  */
-export function retrieve(request: RetrievalRequest): RetrievalResult {
+export function retrieve(
+  request: RetrievalRequest,
+  store: EvidenceStore = evidenceCatalog.store,
+): RetrievalResult {
   const keywords = request.keywords ?? [];
   const includeUnresolved = request.includeUnresolved ?? true;
   const limit = request.limit ?? 12;
@@ -230,7 +247,7 @@ export function retrieve(request: RetrievalRequest): RetrievalResult {
       includeUnresolved,
       limitPerChannel: limit,
     },
-    evidenceCatalog.store,
+    store,
   );
   scored.push(
     ...reviewedEvidence.oem.map(evidencePassage),
@@ -256,11 +273,16 @@ export function retrieve(request: RetrievalRequest): RetrievalResult {
     conflicts,
     placeholderOnly:
       reviewedEvidence.oem.length === 0 &&
-      passages.every((entry) => entry.document.isPlaceholder || entry.document.authorityLevel > 3),
+      passages.every(
+        (entry) =>
+          entry.document.isPlaceholder || entry.document.authorityLevel > 3,
+      ),
   };
 }
 
-export function citationsForPassageIds(passageIds: readonly string[]): Citation[] {
+export function citationsForPassageIds(
+  passageIds: readonly string[],
+): Citation[] {
   const citations: Citation[] = [];
   for (const id of passageIds) {
     const passage = SOURCE_PASSAGES.find((entry) => entry.id === id);

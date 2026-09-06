@@ -1,7 +1,11 @@
 import { buildRetrievalChunks, type RetrievalChunk } from "./chunks";
-import { normalizeExtraction, type NormalizedApplicability, type NormalizedExtraction } from "./normalize";
+import {
+  normalizeExtraction,
+  type NormalizedApplicability,
+  type NormalizedExtraction,
+} from "./normalize";
 import { scoreRepairCases, type CaseQuality } from "./quality";
-import { blocksPublication, reviewTriggers, type ReviewFlag } from "./review";
+import { reviewTriggers, type ReviewFlag } from "./review";
 import { validateExtraction, type EvidenceIssue } from "./validate";
 
 /**
@@ -14,8 +18,7 @@ import { validateExtraction, type EvidenceIssue } from "./validate";
  *
  * Two rules the store itself enforces:
  *   1. Nothing enters the store that has not passed `validateExtraction`.
- *   2. Anything carrying a severity-1 review flag is stored but held back from
- *      publication until a human clears it.
+ *   2. Every import is held until an explicit review decision publishes it.
  */
 
 export interface IngestionResult {
@@ -26,11 +29,13 @@ export interface IngestionResult {
   quality: CaseQuality[];
   normalized?: NormalizedExtraction;
   chunks: RetrievalChunk[];
-  /** True when a severity-1 flag means nothing here may be surfaced yet. */
+  /** Every new or revised import starts in the review queue. */
   heldForReview: boolean;
+  duplicate?: boolean;
 }
 
 export interface EvidenceSnapshotSummary {
+  documentId: string;
   canonicalUrl: string;
   documentTitle: string;
   authorityTier: number;
@@ -45,7 +50,10 @@ export interface EvidenceSnapshotSummary {
 export class EvidenceStore {
   private readonly extractions = new Map<string, NormalizedExtraction>();
   private readonly chunksByDocument = new Map<string, RetrievalChunk[]>();
-  private readonly applicabilityById = new Map<string, NormalizedApplicability>();
+  private readonly applicabilityById = new Map<
+    string,
+    NormalizedApplicability
+  >();
   private readonly published = new Set<string>();
   private readonly openFlags = new Map<string, ReviewFlag[]>();
 
@@ -66,14 +74,18 @@ export class EvidenceStore {
     const parsed = validation.payload;
     const quality = scoreRepairCases(parsed);
     const reviewFlags = reviewTriggers(parsed);
-    const heldForReview = blocksPublication(reviewFlags);
+    const heldForReview = true;
 
     const needsReviewLocalIds = new Set(
-      reviewFlags.flatMap((flag) => (flag.severity === 1 ? flag.relatedLocalIds : [])),
+      reviewFlags.flatMap((flag) =>
+        flag.severity === 1 ? flag.relatedLocalIds : [],
+      ),
     );
 
     const normalized = normalizeExtraction(parsed, {
-      qualityByCase: new Map(quality.map((entry) => [entry.caseLocalId, entry.score])),
+      qualityByCase: new Map(
+        quality.map((entry) => [entry.caseLocalId, entry.score]),
+      ),
       needsReviewLocalIds,
     });
 
@@ -139,6 +151,7 @@ export class EvidenceStore {
 
   summaries(): EvidenceSnapshotSummary[] {
     return [...this.extractions.values()].map((extraction) => ({
+      documentId: extraction.documentId,
       canonicalUrl: extraction.canonicalUrl,
       documentTitle: extraction.documentTitle,
       authorityTier: extraction.authorityTier,

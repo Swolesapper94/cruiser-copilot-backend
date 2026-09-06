@@ -12,7 +12,9 @@ const identifiedVehicle: Vehicle = {
   identificationConfidence: "user-confirmed",
 };
 
-function session(overrides: Partial<DiagnosticSession> = {}): DiagnosticSession {
+function session(
+  overrides: Partial<DiagnosticSession> = {},
+): DiagnosticSession {
   return {
     id: "ses-1",
     createdAt: NOW,
@@ -73,14 +75,55 @@ describe("nextQuestionFor", () => {
 });
 
 describe("evaluateSession", () => {
+  it("does not apply the combustion workflow to unimplemented or non-cranking branches", () => {
+    for (const category of [
+      "overheating",
+      "power-loss",
+      "leak",
+      "noise",
+      "warning-light",
+      "other",
+    ]) {
+      const result = evaluateSession(
+        session({ answers: [answer("complaint-category", category)] }),
+      );
+      expect(result.hypotheses).toEqual([]);
+      expect(result.recommendedTest).toBeNull();
+      expect(result.safetyGates[0].id).toBe("gate-unsupported-branch");
+    }
+    for (const cranking of ["slow", "very-slow", "no-crank"]) {
+      const result = evaluateSession(
+        session({
+          answers: [
+            answer("complaint-category", "hard-start"),
+            answer("cranking-speed", cranking),
+            answer("does-it-start", "never-starts"),
+          ],
+        }),
+      );
+      expect(result.hypotheses).toEqual([]);
+      expect(result.recommendedTest).toBeNull();
+      expect(result.nextQuestion).toBeNull();
+    }
+  });
   it("emits a schema-valid update for an empty session", () => {
-    const update = evaluateSession(session({ vehicle: { ...identifiedVehicle, series: "unknown", engineCode: "unknown" } }));
+    const update = evaluateSession(
+      session({
+        vehicle: {
+          ...identifiedVehicle,
+          series: "unknown",
+          engineCode: "unknown",
+        },
+      }),
+    );
     expect(update.stage).toBe("vehicle");
     expect(update.vehicleStatus.identified).toBe(false);
     expect(update.recommendedTest).toBeNull();
     expect(
       update.safetyGates.some(
-        (gate) => gate.id === "gate-vehicle-unidentified" && gate.severity === "blocking",
+        (gate) =>
+          gate.id === "gate-vehicle-unidentified" &&
+          gate.severity === "blocking",
       ),
     ).toBe(true);
   });
@@ -97,7 +140,9 @@ describe("evaluateSession", () => {
         evidence: [measurementEvidence],
       }),
     );
-    expect(update.hypotheses.every((item) => item.status !== "confirmed")).toBe(true);
+    expect(update.hypotheses.every((item) => item.status !== "confirmed")).toBe(
+      true,
+    );
   });
 
   it("ranks hypotheses relatively and never as probabilities summing above one", () => {
@@ -132,7 +177,9 @@ describe("evaluateSession", () => {
       }),
     );
 
-    expect(withMedia.hypotheses.map((item) => [item.id, item.relativeScore])).toEqual(
+    expect(
+      withMedia.hypotheses.map((item) => [item.id, item.relativeScore]),
+    ).toEqual(
       withoutMedia.hypotheses.map((item) => [item.id, item.relativeScore]),
     );
     expect(withMedia.progress.evidenceCaptured).toBe(true);
@@ -151,15 +198,20 @@ describe("evaluateSession", () => {
     );
 
     expect(update.specificationLocked).toBe(true);
-    const timing = update.hypotheses.find((item) => item.id === "injection-timing");
+    const timing = update.hypotheses.find(
+      (item) => item.id === "injection-timing",
+    );
     expect(timing?.status).toBe("partially-tested");
     expect(
       timing?.rationale.some(
-        (link) => link.ref === measurementEvidence.id && link.direction === "context",
+        (link) =>
+          link.ref === measurementEvidence.id && link.direction === "context",
       ),
     ).toBe(true);
     expect(
-      update.safetyGates.some((gate) => gate.id === "gate-measurement-uninterpretable"),
+      update.safetyGates.some(
+        (gate) => gate.id === "gate-measurement-uninterpretable",
+      ),
     ).toBe(true);
   });
 
@@ -170,7 +222,9 @@ describe("evaluateSession", () => {
     expect(update.sourceConflicts[0].resolutionStatus).toBe("unresolved");
     expect(update.vehicleStatus.missingFields.length).toBeGreaterThan(0);
     expect(
-      update.safetyGates.some((gate) => gate.id === "gate-specification-locked"),
+      update.safetyGates.some(
+        (gate) => gate.id === "gate-specification-locked",
+      ),
     ).toBe(true);
   });
 
@@ -190,8 +244,12 @@ describe("evaluateSession", () => {
       }),
     );
     expect(later.recommendedTest).not.toBeNull();
-    expect(later.recommendedTest!.targetsHypothesisIds.length).toBeGreaterThan(0);
-    expect(later.recommendedTest!.possibleInterpretations.length).toBeGreaterThan(0);
+    expect(later.recommendedTest!.targetsHypothesisIds.length).toBeGreaterThan(
+      0,
+    );
+    expect(
+      later.recommendedTest!.possibleInterpretations.length,
+    ).toBeGreaterThan(0);
   });
 
   it("always warns that the source library is placeholder material", () => {
@@ -199,7 +257,9 @@ describe("evaluateSession", () => {
     expect(
       update.safetyGates.some((gate) => gate.id === "gate-placeholder-sources"),
     ).toBe(true);
-    expect(update.citations.every((citation) => citation.isPlaceholder)).toBe(true);
+    expect(update.citations.every((citation) => citation.isPlaceholder)).toBe(
+      true,
+    );
   });
 
   it("marks the session complete once an outcome is recorded", () => {

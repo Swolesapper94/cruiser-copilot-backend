@@ -53,6 +53,10 @@ Pair it with `cruiser-copilot-frontend` running on `http://localhost:3000` (its 
 | POST | `/api/ingestion/forum/crawl` | Admin-only crawl of an approved registry source |
 | POST | `/api/ingestion/extractions` | Admin-only validation and storage of an extraction |
 | POST | `/api/ingestion/documents/:id/approve` | Admin-only human-review approval |
+| GET | `/api/ingestion/documents/:id` | Admin-only claims, passages, applicability and decision history |
+| POST | `/api/ingestion/documents/:id/review` | Revision-checked approval, rejection or withdrawal |
+| DELETE | `/api/ingestion/documents/:id` | Revision-checked source deletion |
+| GET | `/api/ingestion/evaluation` | Admin-only synthetic diagnostic baseline |
 | GET | `/api/ingestion/status` | Admin-only evidence and review-queue status |
 
 `POST /api/sessions` returns a random `sessionAccessToken` exactly once. Every
@@ -93,3 +97,24 @@ Use `packages/database/schema.sql` and
 `packages/database/evidence-schema.sql` (Postgres + pgvector) before running
 multiple API processes or indexing a large corpus. The JSON stores are not a
 distributed database.
+
+## Evidence review and pilot
+
+Open `/review` in the frontend and enter the backend `INGESTION_ADMIN_TOKEN`.
+All imports now start pending. Approval requires `revision`, `reviewer`, `note`,
+`rights: { basis, reference }`, and all four `checks` (provenance, applicability,
+quotations, flags) set to true. The `/review` endpoint also requires `decision`
+(`approved`, `rejected`, or `withdrawn`); `/approve` fixes that field to approved.
+Legacy reviewer-only approval requests no longer pass validation.
+
+Set `EVIDENCE_STORE_PATH=data/runtime/evidence.json` for persistence. The v2 catalog
+retains review history and exact revisions. Legacy approvals return to pending;
+back up real stores before upgrading. Use one API process per file.
+
+`npm run evidence -- import <extraction.json>` imports a validated local extraction
+into a persistent catalog. Stop the API before running this CLI against its file;
+the web import is the supported path while the server runs.
+
+`npm run evaluate` executes all six synthetic diagnostic cases; these are software
+regressions, not real-world diagnostic accuracy evidence. See
+[the pilot plan](docs/PILOT_PLAN.md) and [ADR-003](docs/ADR-003-REVIEWED-EVIDENCE.md).

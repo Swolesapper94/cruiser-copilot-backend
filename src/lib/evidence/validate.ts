@@ -63,6 +63,62 @@ export function validateExtraction(input: unknown): ExtractionValidationResult {
   const errors: EvidenceIssue[] = [];
   const warnings: EvidenceIssue[] = [];
 
+  const authorityByKind: Record<string, number> = {
+    service_bulletin: 1,
+    oem_manual: 2,
+    oem_technical: 3,
+    verified_case: 4,
+    technician: 5,
+    forum: 6,
+    article: 7,
+    general: 7,
+  };
+  if (
+    payload.source.authority_tier !==
+    authorityByKind[payload.source.source_kind]
+  ) {
+    errors.push(
+      error(
+        "source_authority_mismatch",
+        "Authority tier must match the source kind; an extraction cannot promote community material to OEM authority.",
+        ["source"],
+      ),
+    );
+  }
+  const urls = [
+    payload.source.base_url,
+    payload.snapshot.canonical_url,
+    payload.snapshot.retrieved_url,
+    payload.document.canonical_url,
+  ];
+  const protocols =
+    payload.document.document_kind === "manual" ||
+    payload.document.document_kind === "service_bulletin"
+      ? ["http:", "https:", "file:"]
+      : ["http:", "https:"];
+  if (urls.some((value) => !protocols.includes(new URL(value).protocol))) {
+    errors.push(
+      error(
+        "invalid_source_protocol",
+        "Use HTTP(S) references, or file references for locally imported manuals and bulletins.",
+        ["source", "snapshot", "document"],
+      ),
+    );
+  }
+  if (
+    payload.document.canonical_url !== payload.snapshot.canonical_url ||
+    new URL(payload.snapshot.canonical_url).origin !==
+      new URL(payload.source.base_url).origin
+  ) {
+    errors.push(
+      error(
+        "source_identity_mismatch",
+        "Document, snapshot and source identities must agree.",
+        ["source", "snapshot", "document"],
+      ),
+    );
+  }
+
   /* ---------------- identifier uniqueness ---------------- */
 
   const unitIds = payload.content_units.map((unit) => unit.local_id);
@@ -84,7 +140,10 @@ export function validateExtraction(input: unknown): ExtractionValidationResult {
     ["claims", claimIds],
     ["media", mediaIds],
     ["observations", payload.observations.map((entry) => entry.local_id)],
-    ["procedure_fragments", payload.procedure_fragments.map((entry) => entry.local_id)],
+    [
+      "procedure_fragments",
+      payload.procedure_fragments.map((entry) => entry.local_id),
+    ],
   ];
 
   for (const [collection, ids] of uniquenessChecks) {
@@ -119,14 +178,19 @@ export function validateExtraction(input: unknown): ExtractionValidationResult {
   const requireBlocks = (ids: readonly string[], owner: string): void => {
     if (ids.length === 0) {
       errors.push(
-        error("missing_citation", `${owner} does not cite any source block.`, [owner]),
+        error("missing_citation", `${owner} does not cite any source block.`, [
+          owner,
+        ]),
       );
       return;
     }
     for (const id of ids) {
       if (!blockSet.has(id)) {
         errors.push(
-          error("orphan_block_ref", `${owner} cites unknown block ${id}.`, [owner, id]),
+          error("orphan_block_ref", `${owner} cites unknown block ${id}.`, [
+            owner,
+            id,
+          ]),
         );
       }
     }
@@ -141,13 +205,21 @@ export function validateExtraction(input: unknown): ExtractionValidationResult {
     if (id === null || id === undefined) return;
     if (!set.has(id)) {
       errors.push(
-        error("orphan_ref", `${owner} references unknown ${label} ${id}.`, [owner, id]),
+        error("orphan_ref", `${owner} references unknown ${label} ${id}.`, [
+          owner,
+          id,
+        ]),
       );
     }
   };
 
   for (const unit of payload.content_units) {
-    requireRef(unit.parent_unit_local_id, unitSet, unit.local_id, "parent unit");
+    requireRef(
+      unit.parent_unit_local_id,
+      unitSet,
+      unit.local_id,
+      "parent unit",
+    );
     for (const block of unit.blocks) {
       requireRef(block.quoted_unit_local_id, unitSet, block.local_id, "unit");
     }
@@ -162,8 +234,18 @@ export function validateExtraction(input: unknown): ExtractionValidationResult {
   }
 
   for (const repairCase of payload.repair_cases) {
-    requireRef(repairCase.vehicle_local_id, vehicleSet, repairCase.local_id, "vehicle");
-    requireRef(repairCase.opened_unit_local_id, unitSet, repairCase.local_id, "unit");
+    requireRef(
+      repairCase.vehicle_local_id,
+      vehicleSet,
+      repairCase.local_id,
+      "vehicle",
+    );
+    requireRef(
+      repairCase.opened_unit_local_id,
+      unitSet,
+      repairCase.local_id,
+      "unit",
+    );
     requireRef(
       repairCase.resolution_unit_local_id,
       unitSet,
@@ -180,7 +262,10 @@ export function validateExtraction(input: unknown): ExtractionValidationResult {
       observation.local_id,
       "repair case",
     );
-    if (observation.value_numeric !== null && observation.value_numeric !== undefined) {
+    if (
+      observation.value_numeric !== null &&
+      observation.value_numeric !== undefined
+    ) {
       if (!observation.unit) {
         errors.push(
           error(
@@ -195,7 +280,12 @@ export function validateExtraction(input: unknown): ExtractionValidationResult {
 
   for (const claim of payload.claims) {
     requireBlocks(claim.source_block_local_ids, claim.local_id);
-    requireRef(claim.repair_case_local_id, caseSet, claim.local_id, "repair case");
+    requireRef(
+      claim.repair_case_local_id,
+      caseSet,
+      claim.local_id,
+      "repair case",
+    );
     requireRef(
       claim.applicability_local_id,
       applicabilitySet,
@@ -243,8 +333,10 @@ export function validateExtraction(input: unknown): ExtractionValidationResult {
       claim.value_numeric_max !== null &&
       claim.value_numeric_max !== undefined;
     const hasAnyRangeEndpoint =
-      (claim.value_numeric_min !== null && claim.value_numeric_min !== undefined) ||
-      (claim.value_numeric_max !== null && claim.value_numeric_max !== undefined);
+      (claim.value_numeric_min !== null &&
+        claim.value_numeric_min !== undefined) ||
+      (claim.value_numeric_max !== null &&
+        claim.value_numeric_max !== undefined);
 
     if (hasAnyRangeEndpoint && !hasRange) {
       errors.push(
@@ -300,7 +392,10 @@ export function validateExtraction(input: unknown): ExtractionValidationResult {
     }
 
     // An exact value with no applicability is unusable and dangerous.
-    if ((hasNumber || hasRange) && EXACT_VALUE_CLAIM_KINDS.has(claim.claim_kind)) {
+    if (
+      (hasNumber || hasRange) &&
+      EXACT_VALUE_CLAIM_KINDS.has(claim.claim_kind)
+    ) {
       const applicability = payload.applicability.find(
         (entry) => entry.local_id === claim.applicability_local_id,
       );
@@ -340,7 +435,10 @@ export function validateExtraction(input: unknown): ExtractionValidationResult {
       );
     }
 
-    if (claim.claim_kind === "root_cause" && claim.assertion_strength === "confirmed") {
+    if (
+      claim.claim_kind === "root_cause" &&
+      claim.assertion_strength === "confirmed"
+    ) {
       const owningCase = payload.repair_cases.find(
         (entry) => entry.local_id === claim.repair_case_local_id,
       );
@@ -362,7 +460,12 @@ export function validateExtraction(input: unknown): ExtractionValidationResult {
 
   for (const relation of payload.claim_relations) {
     requireBlocks(relation.source_block_local_ids, "claim_relation");
-    requireRef(relation.from_claim_local_id, claimSet, "claim_relation", "claim");
+    requireRef(
+      relation.from_claim_local_id,
+      claimSet,
+      "claim_relation",
+      "claim",
+    );
     requireRef(relation.to_claim_local_id, claimSet, "claim_relation", "claim");
     if (relation.from_claim_local_id === relation.to_claim_local_id) {
       errors.push(
@@ -374,7 +477,12 @@ export function validateExtraction(input: unknown): ExtractionValidationResult {
   }
 
   for (const fragment of payload.procedure_fragments) {
-    requireRef(fragment.repair_case_local_id, caseSet, fragment.local_id, "repair case");
+    requireRef(
+      fragment.repair_case_local_id,
+      caseSet,
+      fragment.local_id,
+      "repair case",
+    );
     requireRef(
       fragment.applicability_local_id,
       applicabilitySet,
@@ -396,11 +504,13 @@ export function validateExtraction(input: unknown): ExtractionValidationResult {
     for (const step of fragment.steps) {
       const owner = `${fragment.local_id}#${step.step_order}`;
       requireBlocks(step.source_block_local_ids, owner);
-      for (const id of step.tool_claim_local_ids) requireRef(id, claimSet, owner, "claim");
+      for (const id of step.tool_claim_local_ids)
+        requireRef(id, claimSet, owner, "claim");
       for (const id of step.specification_claim_local_ids) {
         requireRef(id, claimSet, owner, "claim");
       }
-      for (const id of step.media_local_ids) requireRef(id, mediaSet, owner, "media");
+      for (const id of step.media_local_ids)
+        requireRef(id, mediaSet, owner, "media");
     }
   }
 
@@ -489,7 +599,9 @@ export function validateExtraction(input: unknown): ExtractionValidationResult {
   /* ---------------- unused structure ---------------- */
 
   const citedBlocks = new Set<string>([
-    ...payload.vehicle_mentions.flatMap((entry) => entry.source_block_local_ids),
+    ...payload.vehicle_mentions.flatMap(
+      (entry) => entry.source_block_local_ids,
+    ),
     ...payload.observations.flatMap((entry) => entry.source_block_local_ids),
     ...payload.claims.flatMap((entry) => entry.source_block_local_ids),
   ]);

@@ -50,9 +50,37 @@ export interface RetrievalChunk {
 }
 
 const STOP_WORDS = new Set([
-  "the", "and", "for", "with", "that", "this", "from", "have", "has", "was", "were",
-  "are", "not", "but", "you", "your", "its", "it's", "any", "all", "can", "will",
-  "would", "there", "their", "when", "what", "which", "into", "onto", "over",
+  "the",
+  "and",
+  "for",
+  "with",
+  "that",
+  "this",
+  "from",
+  "have",
+  "has",
+  "was",
+  "were",
+  "are",
+  "not",
+  "but",
+  "you",
+  "your",
+  "its",
+  "it's",
+  "any",
+  "all",
+  "can",
+  "will",
+  "would",
+  "there",
+  "their",
+  "when",
+  "what",
+  "which",
+  "into",
+  "onto",
+  "over",
 ]);
 
 /** Tokens that must survive verbatim: codes, part numbers, measurements. */
@@ -71,7 +99,10 @@ const CLAIM_BASIS_SCORE: Record<NormalizedClaim["claimBasis"], number> = {
   speculation: 0,
 };
 
-export function extractKeywords(text: string, extra: readonly string[] = []): string[] {
+export function extractKeywords(
+  text: string,
+  extra: readonly string[] = [],
+): string[] {
   const keywords = new Set<string>();
   for (const match of text.matchAll(CODE_PATTERN)) {
     keywords.add(match[0].toLowerCase());
@@ -87,11 +118,13 @@ export function extractKeywords(text: string, extra: readonly string[] = []): st
 }
 
 function claimSentence(claim: NormalizedClaim): string {
-  const value = claim.valueNumeric !== undefined
-    ? `${claim.valueNumeric}`
-    : claim.valueNumericMin !== undefined && claim.valueNumericMax !== undefined
-      ? `${claim.valueNumericMin}-${claim.valueNumericMax}`
-      : undefined;
+  const value =
+    claim.valueNumeric !== undefined
+      ? `${claim.valueNumeric}`
+      : claim.valueNumericMin !== undefined &&
+          claim.valueNumericMax !== undefined
+        ? `${claim.valueNumericMin}-${claim.valueNumericMax}`
+        : undefined;
   const renderedValue = value
     ? ` (${value}${claim.unit ? ` ${claim.unit}` : ""})`
     : "";
@@ -102,8 +135,12 @@ export function buildRetrievalChunks(
   normalized: NormalizedExtraction,
 ): RetrievalChunk[] {
   const chunks: RetrievalChunk[] = [];
-  const unitById = new Map(normalized.contentUnits.map((unit) => [unit.id, unit]));
-  const caseById = new Map(normalized.repairCases.map((entry) => [entry.id, entry]));
+  const unitById = new Map(
+    normalized.contentUnits.map((unit) => [unit.id, unit]),
+  );
+  const caseById = new Map(
+    normalized.repairCases.map((entry) => [entry.id, entry]),
+  );
   const assessmentByUnit = new Map(
     normalized.forumUnitAssessments.map((entry) => [entry.unitId, entry]),
   );
@@ -134,7 +171,8 @@ export function buildRetrievalChunks(
   };
 
   const url = (contentUnitId?: string): string =>
-    (contentUnitId ? unitById.get(contentUnitId)?.canonicalUrl : undefined) ?? normalized.canonicalUrl;
+    (contentUnitId ? unitById.get(contentUnitId)?.canonicalUrl : undefined) ??
+    normalized.canonicalUrl;
 
   /* ------------------------- source passages ------------------------- */
 
@@ -150,11 +188,11 @@ export function buildRetrievalChunks(
     const text = ordered.map((block) => block.text).join("\n\n");
     const assessment = assessmentByUnit.get(contentUnitId);
     const forumQuality = assessment
-      ? (assessment.helpfulness * 0.35 +
-          assessment.constructiveness * 0.2 +
-          assessment.automotiveRelevance * 0.2 +
-          assessment.threadTopicRelevance * 0.15 +
-          assessment.extractionConfidence * 0.1)
+      ? assessment.helpfulness * 0.35 +
+        assessment.constructiveness * 0.2 +
+        assessment.automotiveRelevance * 0.2 +
+        assessment.threadTopicRelevance * 0.15 +
+        assessment.extractionConfidence * 0.1
       : 0;
     chunks.push({
       ...base,
@@ -169,11 +207,7 @@ export function buildRetrievalChunks(
       claimIds: [],
       qualityScore: forumQuality,
       credibilityScore:
-        normalized.authorityTier <= 3
-          ? 0.6
-          : assessment
-            ? forumQuality
-            : 0.2,
+        normalized.authorityTier <= 3 ? 0.6 : assessment ? forumQuality : 0.2,
       keywords: extractKeywords(text, [
         ...(assessment?.systems ?? []),
         ...(assessment?.components ?? []),
@@ -208,8 +242,12 @@ export function buildRetrievalChunks(
       `Case: ${repairCase.caseTitle}`,
       vehicleLine,
       `Complaint: ${repairCase.complaintSummary}`,
-      repairCase.rootCauseSummary ? `Reported root cause: ${repairCase.rootCauseSummary}` : "",
-      repairCase.repairSummary ? `Repair performed: ${repairCase.repairSummary}` : "",
+      repairCase.rootCauseSummary
+        ? `Reported root cause: ${repairCase.rootCauseSummary}`
+        : "",
+      repairCase.repairSummary
+        ? `Repair performed: ${repairCase.repairSummary}`
+        : "",
       repairCase.outcomeSummary ? `Outcome: ${repairCase.outcomeSummary}` : "",
       `Status: ${repairCase.caseStatus} (basis: ${repairCase.resolutionBasis}).`,
     ].filter(Boolean);
@@ -229,7 +267,9 @@ export function buildRetrievalChunks(
       documentId: normalized.documentId,
       contentUnitId: repairCase.resolutionUnitId ?? repairCase.openedUnitId,
       citationUrl: url(repairCase.resolutionUnitId ?? repairCase.openedUnitId),
-      citationLabel: label(repairCase.resolutionUnitId ?? repairCase.openedUnitId),
+      citationLabel: label(
+        repairCase.resolutionUnitId ?? repairCase.openedUnitId,
+      ),
       repairCaseId: repairCase.id,
       text,
       sourceBlockIds: [
@@ -276,13 +316,16 @@ export function buildRetrievalChunks(
 
     const qualityScore = Math.max(
       0,
-      ...ordered.map((claim) => caseById.get(claim.repairCaseId ?? "")?.qualityScore ?? 0),
+      ...ordered.map(
+        (claim) => caseById.get(claim.repairCaseId ?? "")?.qualityScore ?? 0,
+      ),
     );
 
     const numeric = ordered.filter(
       (claim) =>
         claim.valueNumeric !== undefined ||
-        (claim.valueNumericMin !== undefined && claim.valueNumericMax !== undefined),
+        (claim.valueNumericMin !== undefined &&
+          claim.valueNumericMax !== undefined),
     );
     const isSpecification = numeric.length > 0;
     const specificationValueKey = numeric
@@ -303,6 +346,7 @@ export function buildRetrievalChunks(
         isSpecification ? "spec" : "claims",
         normalized.canonicalUrl,
         groupKey,
+        ordered.map((claim) => claim.id).join(","),
       ),
       chunkKind: isSpecification ? "specification" : "claim_bundle",
       documentId: normalized.documentId,
@@ -310,9 +354,12 @@ export function buildRetrievalChunks(
       citationUrl: url(ordered[0].unitId),
       citationLabel: label(ordered[0].unitId),
       repairCaseId: ordered[0].repairCaseId,
-      applicabilityId: ordered.find((claim) => claim.applicabilityId)?.applicabilityId,
+      applicabilityId: ordered.find((claim) => claim.applicabilityId)
+        ?.applicabilityId,
       text,
-      sourceBlockIds: [...new Set(ordered.flatMap((claim) => claim.sourceBlockIds))],
+      sourceBlockIds: [
+        ...new Set(ordered.flatMap((claim) => claim.sourceBlockIds)),
+      ],
       claimIds: ordered.map((claim) => claim.id),
       qualityScore,
       credibilityScore:
@@ -325,11 +372,15 @@ export function buildRetrievalChunks(
         ordered.flatMap((claim) => [claim.unit ?? "", claim.objectText]),
       ),
       specificationSubject: isSpecification ? ordered[0].subject : undefined,
-      specificationValueKey: isSpecification ? specificationValueKey : undefined,
+      specificationValueKey: isSpecification
+        ? specificationValueKey
+        : undefined,
       contentHash: contentHash(text),
       active:
         unitAssessments.length === 0 ||
-        unitAssessments.some((entry) => entry.retrievalDisposition !== "exclude"),
+        unitAssessments.some(
+          (entry) => entry.retrievalDisposition !== "exclude",
+        ),
     });
   }
 
@@ -341,7 +392,9 @@ export function buildRetrievalChunks(
       fragment.prerequisites.length
         ? `Prerequisites: ${fragment.prerequisites.join("; ")}`
         : "",
-      fragment.safetyNotes.length ? `Safety: ${fragment.safetyNotes.join("; ")}` : "",
+      fragment.safetyNotes.length
+        ? `Safety: ${fragment.safetyNotes.join("; ")}`
+        : "",
       ...fragment.steps.map(
         (step) =>
           `${step.stepOrder}. ${step.instruction}${step.expectedResult ? ` → ${step.expectedResult}` : ""}${step.isSafetyCritical ? " [safety critical]" : ""}`,
@@ -359,12 +412,16 @@ export function buildRetrievalChunks(
       id: stableId("chk", "proc", fragment.id),
       chunkKind: "procedure_fragment",
       documentId: normalized.documentId,
-      contentUnitId: normalized.blocks.find((block) => block.id === sourceBlockIds[0])?.unitId,
+      contentUnitId: normalized.blocks.find(
+        (block) => block.id === sourceBlockIds[0],
+      )?.unitId,
       citationUrl: url(
-        normalized.blocks.find((block) => block.id === sourceBlockIds[0])?.unitId,
+        normalized.blocks.find((block) => block.id === sourceBlockIds[0])
+          ?.unitId,
       ),
       citationLabel: label(
-        normalized.blocks.find((block) => block.id === sourceBlockIds[0])?.unitId,
+        normalized.blocks.find((block) => block.id === sourceBlockIds[0])
+          ?.unitId,
       ),
       repairCaseId: fragment.repairCaseId,
       applicabilityId: fragment.applicabilityId,
@@ -378,7 +435,8 @@ export function buildRetrievalChunks(
           ]),
         ),
       ],
-      qualityScore: caseById.get(fragment.repairCaseId ?? "")?.qualityScore ?? 0,
+      qualityScore:
+        caseById.get(fragment.repairCaseId ?? "")?.qualityScore ?? 0,
       credibilityScore:
         caseById.get(fragment.repairCaseId ?? "")?.qualityScore ??
         (normalized.authorityTier <= 3 ? 0.7 : 0.3),

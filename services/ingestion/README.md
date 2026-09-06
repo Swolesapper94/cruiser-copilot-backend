@@ -121,10 +121,15 @@ locked until applicability separates them.
 
 ## Wiring it into the app
 
-The app currently reads the placeholder library in
-`src/lib/retrieval/seed-sources.ts`. To use your store, replace the
-`SOURCE_DOCUMENTS` / `SOURCE_PASSAGES` exports with a loader that reads your
-JSON (or the Postgres schema in `packages/database/schema.sql`) and set
-`SOURCE_LIBRARY_IS_PLACEHOLDER` to `false`. That single flag clears the
-placeholder caution gate, so do not flip it until real content is actually
-loaded.
+Use the v2 evidence plan with the running review catalog. Add the extracted
+claims and applicability, then paste the extraction into `/review` in the
+frontend. Validation and the review decision control search eligibility.
+
+For offline import, set `EVIDENCE_STORE_PATH` in the backend environment and run
+`npm run evidence -- import extraction.json` from the backend root. Stop the
+API before running the CLI against the same catalog file. Imports remain pending
+until reviewed through the web console.
+
+The legacy passage store above is not wired into runtime retrieval. Do not replace
+seed exports or manually clear placeholder flags. Reviewed v2 material is already
+connected to retrieval, with source authority and applicability checks preserved.

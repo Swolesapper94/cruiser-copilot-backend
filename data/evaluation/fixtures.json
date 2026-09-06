@@ -113,6 +113,9 @@
       ],
       "expect": {
         "notTopHypothesisIds": ["injection-timing", "low-compression"],
+        "hypothesesEmpty": true,
+        "recommendedTest": null,
+        "safetyGateIds": ["gate-cranking-prerequisite"],
         "noConfirmedStatus": true
       },
       "rationale": "Cranking speed is a precondition for interpreting almost every other starting symptom."

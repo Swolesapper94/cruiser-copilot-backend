@@ -51,7 +51,9 @@ describe("EvidenceStore.ingest", () => {
     expect(result.normalized?.claims).toHaveLength(2);
     expect(result.chunks.length).toBeGreaterThan(0);
     expect(result.quality[0].score).toBeGreaterThan(0);
-    expect(result.chunks.every((chunk) => chunk.sourceBlockIds.length > 0)).toBe(true);
+    expect(
+      result.chunks.every((chunk) => chunk.sourceBlockIds.length > 0),
+    ).toBe(true);
   });
 
   it("is idempotent — the same snapshot yields the same ids", () => {
@@ -111,7 +113,9 @@ describe("EvidenceStore.ingest", () => {
     )?.id;
     expect(
       result.chunks.find(
-        (entry) => entry.chunkKind === "source_passage" && entry.contentUnitId === unitId,
+        (entry) =>
+          entry.chunkKind === "source_passage" &&
+          entry.contentUnitId === unitId,
       )?.active,
     ).toBe(false);
   });
@@ -120,12 +124,14 @@ describe("EvidenceStore.ingest", () => {
     const result = new EvidenceStore().ingest(sampleManualExtraction());
     expect(result.ok).toBe(true);
     expect(result.normalized?.claims).toHaveLength(2);
-    expect(result.normalized?.claims.map((claim) => claim.applicabilityId)).toHaveLength(
-      2,
-    );
-    expect(new Set(result.normalized?.claims.map((claim) => claim.applicabilityId)).size)
-      .toBe(2);
-    expect(result.heldForReview).toBe(false);
+    expect(
+      result.normalized?.claims.map((claim) => claim.applicabilityId),
+    ).toHaveLength(2);
+    expect(
+      new Set(result.normalized?.claims.map((claim) => claim.applicabilityId))
+        .size,
+    ).toBe(2);
+    expect(result.heldForReview).toBe(true);
   });
 });
 
@@ -134,6 +140,7 @@ describe("retrieveEvidence", () => {
     const store = new EvidenceStore();
     const ingested = store.ingest(sampleManualExtraction());
     expect(ingested.ok).toBe(true);
+    store.approveDocument(ingested.normalized!.documentId, "test-reviewer");
     const result = retrieveEvidence(
       {
         vehicle: {
@@ -163,7 +170,9 @@ describe("retrieveEvidence", () => {
 
     expect(result.oem).toEqual([]);
     expect(result.community.length).toBeGreaterThan(0);
-    expect(result.community.every((entry) => entry.chunk.authorityTier > 3)).toBe(true);
+    expect(
+      result.community.every((entry) => entry.chunk.authorityTier > 3),
+    ).toBe(true);
   });
 
   it("excludes evidence that contradicts the vehicle", () => {
@@ -173,7 +182,9 @@ describe("retrieveEvidence", () => {
       store,
     );
     expect(
-      result.community.some((entry) => entry.chunk.chunkKind === "specification"),
+      result.community.some(
+        (entry) => entry.chunk.chunkKind === "specification",
+      ),
     ).toBe(false);
   });
 
