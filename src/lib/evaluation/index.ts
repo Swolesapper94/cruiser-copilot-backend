@@ -16,7 +16,7 @@ const expectationSchema = z
     recommendedTest: z.null().optional(),
     conflictSubject: z.string().optional(),
     conflictResolutionStatus: z.string().optional(),
-    hypothesisStatus: z.record(z.string()).optional(),
+    hypothesisStatus: z.record(z.string(), z.string()).optional(),
     measurementInterpreted: z.boolean().optional(),
     safetyGateIds: z.array(z.string()).optional(),
     rankingUnchangedWithoutEvidence: z.boolean().optional(),
@@ -30,9 +30,9 @@ const caseSchema = z.object({
   id: z.string(),
   description: z.string(),
   rationale: z.string(),
-  vehicle: z.record(z.unknown()),
+  vehicle: z.record(z.string(), z.unknown()),
   answers: z.array(z.object({ questionId: z.string(), value: z.string() })),
-  evidence: z.array(z.record(z.unknown())).optional(),
+  evidence: z.array(z.record(z.string(), z.unknown())).optional(),
   expect: expectationSchema,
 });
 
