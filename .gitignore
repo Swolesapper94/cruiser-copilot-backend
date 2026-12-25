@@ -46,3 +46,10 @@ venv/
 .DS_Store
 .vscode/
 .idea/
+
+# Vercel project metadata and owner imports
+.vercel/
+*.cruiser.json
+*.cruiser.html
+LC80-fuel.json
+1HD-T-ontology.json

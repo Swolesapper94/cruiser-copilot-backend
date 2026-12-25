@@ -1,0 +1,16 @@
+.vercel
+.env*
+data/runtime
+data/manuals
+data/sources
+data/raw
+data/evaluation/private
+**/*.pdf
+**/*.cruiser.json
+**/*.cruiser.html
+**/*.heic
+LC80-fuel.json
+1HD-T-ontology.json
+node_modules
+dist
+coverage

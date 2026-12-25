@@ -1,4 +1,6 @@
 import "dotenv/config";
+import "express-async-errors";
+import { BlobPreconditionFailedError, BlobError } from "@vercel/blob";
 import { pathToFileURL } from "node:url";
 
 import cors from "cors";
@@ -23,7 +25,12 @@ const LOCALHOST_ORIGIN = /^https?:\/\/(localhost|127\.0\.0\.1):\d+$/;
 export function createApp(): express.Express {
   const app = express();
   app.disable("x-powered-by");
+  if (process.env.VERCEL === "1") app.set("trust proxy", 1);
   app.use(helmet());
+  app.use((_req, res, next) => {
+    res.setHeader("Cache-Control", "private, no-store");
+    next();
+  });
   app.use(
     rateLimit({
       windowMs: 60_000,
@@ -36,7 +43,8 @@ export function createApp(): express.Express {
     cors({
       origin(origin, callback) {
         if (!origin) return callback(null, true);
-        if (explicitOrigins) return callback(null, explicitOrigins.includes(origin));
+        if (explicitOrigins)
+          return callback(null, explicitOrigins.includes(origin));
         if (env.NODE_ENV !== "production") {
           return callback(null, LOCALHOST_ORIGIN.test(origin));
         }
@@ -78,11 +86,26 @@ export function createApp(): express.Express {
   });
 
   // Deliberately generic: never echo request bodies, headers or stack traces.
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  app.use((err: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
-    console.error("[cruiser-copilot] unhandled error", err instanceof Error ? err.message : err);
-    res.status(500).json({ error: { code: "internal_error" } });
-  });
+  app.use(
+    (
+      err: unknown,
+      _req: express.Request,
+      res: express.Response,
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      _next: express.NextFunction,
+    ) => {
+      if (err instanceof BlobPreconditionFailedError) {
+        res.status(409).json({ error: { code: "case_changed" } });
+        return;
+      }
+      if (err instanceof BlobError) {
+        res.status(503).json({ error: { code: "case_storage_unavailable" } });
+        return;
+      }
+      console.error("[cruiser-copilot] unhandled error");
+      res.status(500).json({ error: { code: "internal_error" } });
+    },
+  );
 
   return app;
 }
@@ -93,6 +116,8 @@ const isDirectRun =
 
 if (isDirectRun) {
   createApp().listen(env.PORT, process.env.HOST || "0.0.0.0", () => {
-    console.log(`Cruiser Copilot backend listening on http://localhost:${env.PORT}`);
+    console.log(
+      `Cruiser Copilot backend listening on http://localhost:${env.PORT}`,
+    );
   });
 }

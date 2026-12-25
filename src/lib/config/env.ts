@@ -76,8 +76,14 @@ const envSchema = z.object({
   INGESTION_ADMIN_TOKEN: optionalSecret,
 
   SESSION_STORE: z
-    .enum(["memory", "file"])
-    .default(process.env.NODE_ENV === "test" ? "memory" : "file"),
+    .enum(["memory", "file", "blob"])
+    .default(
+      process.env.NODE_ENV === "test"
+        ? "memory"
+        : process.env.VERCEL === "1"
+          ? "blob"
+          : "file",
+    ),
   SESSION_STORE_PATH: z.string().min(1).default("data/runtime/sessions.json"),
   EVIDENCE_STORE_PATH: optionalString,
   PUMP_CATALOGUE_PATH: optionalString,

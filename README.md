@@ -136,3 +136,23 @@ a case removes its own history. Older cases have no invented event history.
 
 Local session files contain private workshop notes in plain text. Limit filesystem
 access and use persistent storage for real data. Keep a single API process.
+
+### Vercel API
+
+The Vercel function uses the same Express application as the local server.
+The build resolves the TypeScript imports into `dist/server.mjs`. Deploy
+from Git with the included `vercel.json` and use a private Vercel Blob store
+in the API project. Keep its credentials server-side, scoped to production.
+The frontend has no storage credentials. Use a separate store for previews.
+
+On Vercel the default session store is `blob`. Local development still uses
+a file. The cloud store uses one private object per case, an independent
+access token per case, an uncached read for each lookup and conditional
+writes. A storage outage fails the request. Do not set a fallback to
+memory or a temporary file. Keep the optional admin and ingestion features
+off unless separately configured. Do not deploy source manuals, photographs,
+case exports, workshop records, or the private catalogue.
+
+Test the production host using a synthetic complaint. Check that opening
+a case without its bearer returns 404 and a valid bearer can read, update
+and delete the case. The health route alone checks only the process.

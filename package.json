@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=20.9.0"
+    "node": ">=22.0.0"
   },
   "scripts": {
     "dev": "tsx watch src/server.ts",
@@ -14,12 +14,15 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "evaluate": "tsx src/scripts/evaluate.ts",
-    "evidence": "tsx src/scripts/evidence-cli.ts"
+    "evidence": "tsx src/scripts/evidence-cli.ts",
+    "build": "esbuild src/server.ts --bundle --platform=node --format=esm --packages=external --target=node22 --outfile=dist/server.mjs"
   },
   "dependencies": {
+    "@vercel/blob": "3.0.1",
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
     "express": "^4.21.1",
+    "express-async-errors": "3.1.1",
     "express-rate-limit": "^8.7.0",
     "helmet": "^8.3.0",
     "zod": "^4.6.7"
@@ -30,6 +33,7 @@
     "@types/express": "^5.0.0",
     "@types/node": "^20.17.6",
     "@types/supertest": "^7.2.1",
+    "esbuild": "0.28.1",
     "eslint": "^9.14.0",
     "supertest": "^7.2.2",
     "tsx": "^4.19.2",
