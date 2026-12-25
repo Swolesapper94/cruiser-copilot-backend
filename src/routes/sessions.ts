@@ -20,6 +20,7 @@ import {
   sessionStore,
 } from "@/lib/store";
 import {
+  actionRequestSchema,
   createSessionRequestSchema,
   patchVehicleRequestSchema,
   postAnswerRequestSchema,
@@ -40,17 +41,28 @@ function send(res: Response, result: ApiResult) {
   res.status(result.status).json(result.body);
 }
 
-function stripUndefined<T extends Record<string, unknown>>(value: T): Partial<T> {
+function stripUndefined<T extends Record<string, unknown>>(
+  value: T,
+): Partial<T> {
   return Object.fromEntries(
     Object.entries(value).filter(([, entry]) => entry !== undefined),
   ) as Partial<T>;
 }
 
-sessionsRouter.post("/", async (req, res) => {
+sessionsRouter.post(["/", "/:id/cases"], async (req, res) => {
   const parsed = parseBody(createSessionRequestSchema, req.body);
   if (!parsed.ok) return send(res, parsed.result);
 
   const session = newSession(createId("ses"), parsed.data.complaint ?? "");
+  if (typeof req.params.id === "string") {
+    const source = await sessionStore.authorize(
+      req.params.id,
+      bearerToken(req.header("authorization")),
+    );
+    if (!source) return send(res, errorResult(404, "session_not_found"));
+    // Copy identity only. Each case requires its own bearer token.
+    session.vehicle = structuredClone(source.vehicle);
+  }
   const access = createSessionAccess();
   await sessionStore.create(session, access.tokenHash);
 
@@ -65,8 +77,8 @@ sessionsRouter.get("/:id", async (req, res) => {
     req.params.id,
     bearerToken(req.header("authorization")),
     async (session) => ({
-    status: 200,
-    body: await buildPayload(session),
+      status: 200,
+      body: await buildPayload(session),
     }),
   );
   send(res, result);
@@ -100,35 +112,35 @@ sessionsRouter.patch("/:id/vehicle", async (req, res) => {
     req.params.id,
     bearerToken(req.header("authorization")),
     (session) => {
-    const merged = { ...session.vehicle, ...stripUndefined(patch) };
+      const merged = { ...session.vehicle, ...stripUndefined(patch) };
 
-    // A model code implies its series. Inferred values are labelled as such.
-    const inferredSeries = merged.modelCode
-      ? seriesForModelCode(merged.modelCode)
-      : undefined;
-    if (merged.series === "unknown" && inferredSeries) {
-      merged.series = inferredSeries;
-    }
+      // A model code implies its series. Inferred values are labelled as such.
+      const inferredSeries = merged.modelCode
+        ? seriesForModelCode(merged.modelCode)
+        : undefined;
+      if (merged.series === "unknown" && inferredSeries) {
+        merged.series = inferredSeries;
+      }
 
-    const userSuppliedIdentity =
-      patch.manufacturer !== undefined ||
-      patch.modelName !== undefined ||
-      patch.submodel !== undefined ||
-      patch.vin !== undefined ||
-      patch.series !== undefined ||
-      patch.modelCode !== undefined ||
-      patch.chassisCode !== undefined ||
-      patch.engineCode !== undefined;
+      const userSuppliedIdentity =
+        patch.manufacturer !== undefined ||
+        patch.modelName !== undefined ||
+        patch.submodel !== undefined ||
+        patch.vin !== undefined ||
+        patch.series !== undefined ||
+        patch.modelCode !== undefined ||
+        patch.chassisCode !== undefined ||
+        patch.engineCode !== undefined;
 
-    return {
-      ...session,
-      vehicle: {
-        ...merged,
-        identificationConfidence: userSuppliedIdentity
-          ? "user-confirmed"
-          : merged.identificationConfidence,
-      },
-    };
+      return {
+        ...session,
+        vehicle: {
+          ...merged,
+          identificationConfidence: userSuppliedIdentity
+            ? "user-confirmed"
+            : merged.identificationConfidence,
+        },
+      };
     },
   );
   send(res, result);
@@ -160,18 +172,18 @@ sessionsRouter.post("/:id/answers", async (req, res) => {
     req.params.id,
     bearerToken(req.header("authorization")),
     (session) => ({
-    ...session,
-    answers: [
-      ...session.answers.filter(
-        (answer) => answer.questionId !== parsed.data.questionId,
-      ),
-      {
-        questionId: parsed.data.questionId,
-        value: parsed.data.value,
-        freeText: parsed.data.freeText,
-        answeredAt: new Date().toISOString(),
-      },
-    ],
+      ...session,
+      answers: [
+        ...session.answers.filter(
+          (answer) => answer.questionId !== parsed.data.questionId,
+        ),
+        {
+          questionId: parsed.data.questionId,
+          value: parsed.data.value,
+          freeText: parsed.data.freeText,
+          answeredAt: new Date().toISOString(),
+        },
+      ],
     }),
   );
   send(res, result);
@@ -192,7 +204,10 @@ sessionsRouter.post("/:id/evidence", async (req, res) => {
     if (body.sizeBytes && body.sizeBytes > uploadLimits.maxUploadBytes) {
       return send(res, errorResult(413, "file_too_large"));
     }
-    if (body.mimeType && !uploadLimits.allowedMimeTypes.includes(body.mimeType)) {
+    if (
+      body.mimeType &&
+      !uploadLimits.allowedMimeTypes.includes(body.mimeType)
+    ) {
       return send(res, errorResult(415, "unsupported_media_type"));
     }
     if (
@@ -233,8 +248,8 @@ sessionsRouter.post("/:id/evidence", async (req, res) => {
     req.params.id,
     bearerToken(req.header("authorization")),
     (session) => ({
-    ...session,
-    evidence: [...session.evidence, item],
+      ...session,
+      evidence: [...session.evidence, item],
     }),
   );
   send(res, result);
@@ -245,11 +260,45 @@ sessionsRouter.post("/:id/analyze", async (req, res) => {
     req.params.id,
     bearerToken(req.header("authorization")),
     async (session) => ({
-    status: 200,
-    body: await buildPayload(session, { explain: true }),
+      status: 200,
+      body: await buildPayload(session, { explain: true }),
     }),
   );
   send(res, result);
+});
+
+sessionsRouter.post("/:id/actions", async (req, res) => {
+  const parsed = parseBody(actionRequestSchema, req.body);
+  if (!parsed.ok) return send(res, parsed.result);
+  const action = parsed.data;
+  if (Date.parse(action.occurredAt) > Date.now() + 60000)
+    return send(res, errorResult(422, "future_action"));
+
+  let conflict = false;
+  const result = await mutateSession(
+    req.params.id,
+    bearerToken(req.header("authorization")),
+    (session) => {
+      const actions = session.actions ?? [];
+      const existing = actions.find((item) => item.id === action.id);
+      if (existing) {
+        conflict =
+          existing.note !== action.note ||
+          existing.kind !== action.kind ||
+          existing.occurredAt !== action.occurredAt ||
+          existing.odometerKm !== action.odometerKm;
+        return session;
+      }
+      return {
+        ...session,
+        actions: [
+          ...actions,
+          { ...action, recordedAt: new Date().toISOString() },
+        ],
+      };
+    },
+  );
+  send(res, conflict ? errorResult(409, "action_id_conflict") : result);
 });
 
 sessionsRouter.post("/:id/steps", async (req, res) => {
@@ -265,10 +314,26 @@ sessionsRouter.post("/:id/steps", async (req, res) => {
     req.params.id,
     bearerToken(req.header("authorization")),
     (session) => ({
-    ...session,
-    completedStepIds: completed
-      ? Array.from(new Set([...session.completedStepIds, stepId]))
-      : session.completedStepIds.filter((value) => value !== stepId),
+      ...session,
+      actions:
+        session.completedStepIds.includes(stepId) === completed
+          ? session.actions
+          : [
+              ...(session.actions ?? []),
+              {
+                id: crypto.randomUUID(),
+                kind: completed ? "Step completed" : "Step reopened",
+                stepId,
+                note: PROCEDURES.flatMap((p) => p.steps).find(
+                  (step) => step.id === stepId,
+                )!.instruction,
+                occurredAt: new Date().toISOString(),
+                recordedAt: new Date().toISOString(),
+              },
+            ],
+      completedStepIds: completed
+        ? Array.from(new Set([...session.completedStepIds, stepId]))
+        : session.completedStepIds.filter((value) => value !== stepId),
     }),
   );
   send(res, result);
@@ -287,13 +352,16 @@ sessionsRouter.post("/:id/outcome", async (req, res) => {
     req.params.id,
     bearerToken(req.header("authorization")),
     (session) => ({
-    ...session,
-    outcome: {
-      resolved: body.resolved,
-      performedTestIds: body.performedTestIds ?? [],
-      notes: body.notes,
-      recordedAt: new Date().toISOString(),
-    },
+      ...session,
+      previousOutcomes: session.outcome
+        ? [...(session.previousOutcomes ?? []), session.outcome]
+        : session.previousOutcomes,
+      outcome: {
+        resolved: body.resolved,
+        performedTestIds: body.performedTestIds ?? [],
+        notes: body.notes,
+        recordedAt: new Date().toISOString(),
+      },
     }),
   );
   send(res, result);

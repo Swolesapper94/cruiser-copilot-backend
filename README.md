@@ -87,7 +87,7 @@ docs/                    policy, data model, rules and acceptance tests
 
 ## Storage
 
-`SESSION_STORE=memory` is the default for disposable local sessions.
+`SESSION_STORE=file` is the single-process default outside tests. Choose `SESSION_STORE=memory` for disposable sessions.
 `SESSION_STORE=file` atomically persists validated sessions and token hashes to
 `SESSION_STORE_PATH` for a single server process. Set `EVIDENCE_STORE_PATH` to
 persist validated extractions and human approvals. Neither file contains media
@@ -118,3 +118,20 @@ the web import is the supported path while the server runs.
 `npm run evaluate` executes all six synthetic diagnostic cases; these are software
 regressions, not real-world diagnostic accuracy evidence. See
 [the pilot plan](docs/PILOT_PLAN.md) and [ADR-003](docs/ADR-003-REVIEWED-EVIDENCE.md).
+
+## Workshop history
+
+Use POST /api/sessions/:id/actions with the session bearer token, a stable UUID
+id, kind (Inspection, Test, Repair, Skipped, Follow-up or Note), note, occurredAt
+(UTC ISO timestamp), and optional integer odometerKm. The server assigns
+recordedAt. Retrying the same event preserves a single entry. A changed payload
+with the same ID returns 409. Checklist transitions append step entries. Saving
+an outcome moves the preceding result into previousOutcomes.
+
+POST /api/sessions/:id/cases accepts a complaint and the original case token.
+It copies the vehicle snapshot including its stable ID and issues an independent
+case token. It never copies evidence or grants access to sibling cases. Deleting
+a case removes its own history. Older cases have no invented event history.
+
+Local session files contain private workshop notes in plain text. Limit filesystem
+access and use persistent storage for real data. Keep a single API process.

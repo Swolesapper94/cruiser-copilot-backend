@@ -35,18 +35,16 @@ keywords used for exact retrieval.
 note}]`. Scores are summed, floored at zero, then normalised across all
 hypotheses into `relativeScore`.
 
-`relativeScore` is a **relative weight, not a probability**. The API says so
-directly in `summary`, and the frontend renders it as a labelled meter, never as
-a percentage of certainty.
+`relativeScore` is a **relative weight, not a probability**.
+The UI presents the order and supporting observations without confidence meters.
 
 Rules that are deliberately absent are as important as the ones present:
 
 - **Media never scores.** Photos, video and audio are context only.
-  `NON_DIAGNOSTIC_EVIDENCE_TYPES` enforces this.
-- **A blocked measurement never scores.** If a `MEASUREMENT_RULE` is marked
-  `requiresApplicability` and the specification is locked, the measurement is
-  recorded as a `context` rationale link, the hypothesis becomes
-  `partially-tested`, and a caution gate is raised.
+  Only measurement entries with matching units receive measurement context.
+- **Measurements are context only.** Validate keys and units on entry. No numerical
+  comparator has been reviewed. A reading can mark a check partially tested but
+  cannot support or contradict a fault, even when the timing lock clears.
 
 ## Status
 

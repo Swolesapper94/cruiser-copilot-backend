@@ -39,7 +39,6 @@ interface WorkingHypothesis {
   supporting: Set<string>;
   contradicting: Set<string>;
   rationale: EvidenceLink[];
-  tested: boolean;
   testedButUninterpretable: boolean;
 }
 
@@ -71,7 +70,6 @@ export function nextQuestionFor(session: DiagnosticSession): Question | null {
 
 function scoreHypotheses(
   session: DiagnosticSession,
-  specificationLocked: boolean,
 ): Map<string, WorkingHypothesis> {
   const working = new Map<string, WorkingHypothesis>();
   for (const definition of HYPOTHESES) {
@@ -80,7 +78,6 @@ function scoreHypotheses(
       supporting: new Set<string>(),
       contradicting: new Set<string>(),
       rationale: [],
-      tested: false,
       testedButUninterpretable: false,
     });
   }
@@ -107,32 +104,21 @@ function scoreHypotheses(
   }
 
   for (const evidence of session.evidence) {
-    if (!evidence.measurement) {
-      // Photo, video, audio and written observations are context only. They can
-      // never move a ranking on their own.
-      continue;
-    }
+    const reading = evidence.measurement;
+    if (evidence.type !== "measurement" || !reading) continue;
     const rule = MEASUREMENT_RULES.find(
-      (candidate) => candidate.key === evidence.measurement?.key,
+      (candidate) =>
+        candidate.key === reading.key && candidate.unit === reading.unit,
     );
     if (!rule) continue;
     const entry = working.get(rule.hypothesisId);
     if (!entry) continue;
-
-    const blocked = rule.requiresApplicability && specificationLocked;
-    entry.tested = rule.marksTested;
-    entry.testedButUninterpretable = blocked;
-    if (!blocked) {
-      entry.score += rule.delta;
-      entry.supporting.add(evidence.id);
-    }
+    entry.testedButUninterpretable = true;
     entry.rationale.push({
       ref: evidence.id,
-      label: `Measurement: ${evidence.measurement.key} = ${evidence.measurement.value} ${evidence.measurement.unit}`,
-      direction: blocked ? "context" : "supports",
-      note: blocked
-        ? "Recorded, but it cannot be interpreted until the applicable specification is resolved for this exact vehicle."
-        : rule.note,
+      label: `Measurement: ${reading.key} = ${reading.value} ${reading.unit}`,
+      direction: "context",
+      note: "This reading cannot be interpreted without a reviewed comparison for this test, vehicle and method. It has no effect on ranking.",
     });
   }
 
@@ -144,9 +130,8 @@ function statusFor(
   relativeScore: number,
   baseWeight: number,
 ): Hypothesis["status"] {
-  if (entry.tested && entry.testedButUninterpretable) return "partially-tested";
-  if (entry.tested) return "supported";
   if (entry.score <= baseWeight * 0.5) return "contradicted";
+  if (entry.testedButUninterpretable) return "partially-tested";
   if (entry.contradicting.size > 0 && entry.supporting.size > 0) {
     return "partially-tested";
   }
@@ -323,7 +308,7 @@ export function evaluateSession(
     missingFields.length > 0 ||
     retrieval.placeholderOnly;
 
-  const working = scoreHypotheses(session, specificationLocked);
+  const working = scoreHypotheses(session);
 
   const positiveTotal = Array.from(working.values()).reduce(
     (sum, entry) => sum + Math.max(entry.score, 0),
@@ -334,13 +319,11 @@ export function evaluateSession(
     const entry = working.get(definition.id)!;
     const relativeScore =
       positiveTotal > 0 ? Math.max(entry.score, 0) / positiveTotal : 0;
-    const missingEvidence = entry.tested
-      ? entry.testedButUninterpretable
-        ? [
-            "An applicable, vehicle-matched specification to interpret the measured value",
-            ...definition.requiredEvidence.slice(1),
-          ]
-        : definition.requiredEvidence.slice(1)
+    const missingEvidence = entry.testedButUninterpretable
+      ? [
+          "A reviewed comparison for this test and vehicle",
+          ...definition.requiredEvidence,
+        ]
       : definition.requiredEvidence;
 
     return {
@@ -461,7 +444,7 @@ function buildSummary(input: {
     return "Answer a few more questions so the ranking is based on evidence rather than assumptions.";
   }
   const lead = input.topName
-    ? `The evidence so far ranks ${input.topName.toLowerCase()} highest, but nothing has been confirmed.`
+    ? `Interview rules rank ${input.topName.toLowerCase()} highest, but nothing has been confirmed.`
     : "The evidence so far does not favour a single cause.";
   const tail = input.specificationLocked
     ? " No exact specification will be selected until vehicle applicability is resolved and a licensed source is imported."

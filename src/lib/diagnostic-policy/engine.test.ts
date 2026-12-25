@@ -278,3 +278,40 @@ describe("evaluateSession", () => {
     expect(update.progress.testingStarted).toBe(true);
   });
 });
+
+import { postEvidenceRequestSchema } from "@/lib/validation/schemas";
+
+it("keeps readings neutral including repeats and rejects incompatible payloads", () => {
+  const measurement = { key: "glow-plug-resistance", value: 1, unit: "ohm" };
+  const reading = { ...measurementEvidence, measurement };
+  const mixed = { ...reading, type: "photo" as const };
+  const wrong = { ...reading, measurement: { ...measurement, unit: "kg" } };
+  expect(postEvidenceRequestSchema.safeParse(reading).success).toBe(true);
+  for (const item of [mixed, wrong, { type: "measurement" }])
+    expect(postEvidenceRequestSchema.safeParse(item).success).toBe(false);
+  const assess = (evidence: EvidenceItem[]) =>
+    evaluateSession(
+      session({
+        answers: [
+          answer("complaint-category", "hard-start"),
+          answer("cranking-speed", "normal"),
+          answer("does-it-start", "starts-after-long-crank"),
+        ],
+        evidence,
+      }),
+    ).hypotheses.find((h) => h.id === "glow-plug-fault")!;
+  const baseline = assess([]);
+  for (const items of [
+    [reading],
+    [reading, reading],
+    [{ ...reading, measurement: { ...measurement, value: 999 } }],
+    [mixed],
+    [wrong],
+  ]) {
+    const h = assess(items);
+    expect(h.relativeScore).toBe(baseline.relativeScore);
+    expect(h.supportingEvidenceIds).toEqual(baseline.supportingEvidenceIds);
+    expect(h.status).not.toBe("supported");
+  }
+  expect(assess([mixed, wrong])).toEqual(baseline);
+});

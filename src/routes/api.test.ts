@@ -47,7 +47,9 @@ describe("HTTP API boundaries", () => {
       .set(auth)
       .send({ manufacturer: "Nissan" })
       .expect(422)
-      .expect(({ body }) => expect(body.error.code).toBe("unsupported_vehicle"));
+      .expect(({ body }) =>
+        expect(body.error.code).toBe("unsupported_vehicle"),
+      );
 
     await request(app)
       .patch(`/api/sessions/${created.id}/vehicle`)
@@ -118,7 +120,9 @@ describe("HTTP API boundaries", () => {
       })
       .expect(200);
     expect(saved.body.session.evidence[0].machineObservation).toBeUndefined();
-    expect(saved.body.session.evidence[0].observationLimit).toMatch(/not uploaded/i);
+    expect(saved.body.session.evidence[0].observationLimit).toMatch(
+      /not uploaded/i,
+    );
   });
 
   it("protects session-scoped procedure state", async () => {
@@ -129,12 +133,76 @@ describe("HTTP API boundaries", () => {
       .get(path)
       .set("authorization", `Bearer ${created.token}`)
       .expect(200)
-      .expect(({ body }) => expect(body.contractVersion).toBe(API_CONTRACT_VERSION));
+      .expect(({ body }) =>
+        expect(body.contractVersion).toBe(API_CONTRACT_VERSION),
+      );
   });
 
   it("publishes only an inactive, reviewable forum-source registry", async () => {
-    const response = await request(app).get("/api/ingestion/forum/sources").expect(200);
+    const response = await request(app)
+      .get("/api/ingestion/forum/sources")
+      .expect(200);
     expect(response.body.sources.length).toBeGreaterThan(0);
-    expect(response.body.sources.every((source: { active: boolean }) => !source.active)).toBe(true);
+    expect(
+      response.body.sources.every(
+        (source: { active: boolean }) => !source.active,
+      ),
+    ).toBe(true);
   });
+});
+
+it("keeps case history private, preserves recurrence and isolates new cases", async () => {
+  const { id, token, response } = await createSession();
+  const root = "/api/sessions/" + id;
+  const auth = { authorization: "Bearer " + token };
+  const action = {
+    id: crypto.randomUUID(),
+    kind: "Repair",
+    note: "Filter replaced",
+    odometerKm: 230000,
+    occurredAt: new Date().toISOString(),
+  };
+  for (const path of ["actions", "cases"])
+    await request(app)
+      .post(root + "/" + path)
+      .send(action)
+      .expect(404);
+  for (let i = 0; i < 2; i++)
+    await request(app)
+      .post(root + "/actions")
+      .set(auth)
+      .send(action)
+      .expect(200)
+      .expect(({ body }) => expect(body.session.actions).toHaveLength(1));
+  await request(app)
+    .post(root + "/actions")
+    .set(auth)
+    .send({ ...action, note: "different" })
+    .expect(409);
+  await request(app)
+    .post(root + "/actions")
+    .set(auth)
+    .send({ ...action, note: " " })
+    .expect(422);
+  for (const resolved of ["yes", "no"])
+    await request(app)
+      .post(root + "/outcome")
+      .set(auth)
+      .send({ resolved })
+      .expect(200);
+  const saved = await request(app).get(root).set(auth).expect(200);
+  expect(saved.body.session.previousOutcomes[0].resolved).toBe("yes");
+  expect(saved.body.session.outcome.resolved).toBe("no");
+  const next = await request(app)
+    .post(root + "/cases")
+    .set(auth)
+    .send({ complaint: "Cold again" })
+    .expect(201);
+  expect(next.body.session.vehicle).toEqual(response.body.session.vehicle);
+  expect(next.body.session.actions).toBeUndefined();
+  expect(next.body.session.outcome).toBeUndefined();
+  await request(app)
+    .get("/api/sessions/" + next.body.session.id)
+    .set(auth)
+    .expect(404);
 });

@@ -1,3 +1,4 @@
+import { MEASUREMENT_RULES } from "../diagnostic-policy/rules";
 import { z } from "zod";
 
 /**
@@ -392,6 +393,34 @@ export const outcomeSchema = z.object({
 
 export type Outcome = z.infer<typeof outcomeSchema>;
 
+export const actionRequestSchema = z
+  .object({
+    id: z.string().uuid(),
+    kind: z.enum([
+      "Inspection",
+      "Test",
+      "Repair",
+      "Skipped",
+      "Follow-up",
+      "Note",
+    ]),
+    note: z.string().trim().min(1).max(2000),
+    occurredAt: z.string().datetime(),
+    odometerKm: z.number().int().nonnegative().max(9999999).optional(),
+  })
+  .strict();
+
+const actionSchema = actionRequestSchema.extend({
+  kind: z.enum([
+    ...actionRequestSchema.shape.kind.options,
+    "Step completed",
+    "Step reopened",
+  ]),
+  recordedAt: z.string().datetime(),
+  stepId: z.string().optional(),
+  note: z.string(),
+});
+
 export const diagnosticSessionSchema = z.object({
   id: z.string().min(1),
   createdAt: z.string(),
@@ -403,6 +432,8 @@ export const diagnosticSessionSchema = z.object({
   evidence: z.array(evidenceItemSchema).default([]),
   completedStepIds: z.array(z.string()).default([]),
   outcome: outcomeSchema.optional(),
+  previousOutcomes: z.array(outcomeSchema).optional(),
+  actions: z.array(actionSchema).optional(),
   mode: z.enum(["scripted", "live"]),
 });
 
@@ -470,24 +501,36 @@ export const postAnswerRequestSchema = z.object({
   freeText: z.string().max(2000).optional(),
 });
 
-export const postEvidenceRequestSchema = z.object({
-  type: evidenceTypeSchema,
-  userDescription: z.string().max(2000).optional(),
-  captureConditions: captureConditionsSchema.partial().optional(),
-  fileName: z.string().max(240).optional(),
-  mimeType: z.string().max(120).optional(),
-  sizeBytes: z.number().int().nonnegative().optional(),
-  durationSeconds: z.number().positive().optional(),
-  measurement: z
-    .object({
-      key: z.string().min(1),
-      value: z.number(),
-      unit: z.string().min(1),
-    })
-    .optional(),
-  /** User must explicitly consent before any media leaves the device. */
-  allowModelAnalysis: z.boolean().default(false),
-});
+export const postEvidenceRequestSchema = z
+  .object({
+    type: evidenceTypeSchema,
+    userDescription: z.string().max(2000).optional(),
+    captureConditions: captureConditionsSchema.partial().optional(),
+    fileName: z.string().max(240).optional(),
+    mimeType: z.string().max(120).optional(),
+    sizeBytes: z.number().int().nonnegative().optional(),
+    durationSeconds: z.number().positive().optional(),
+    measurement: z
+      .object({
+        key: z.string().min(1),
+        value: z.number(),
+        unit: z.string().min(1),
+      })
+      .optional(),
+    /** User must explicitly consent before any media leaves the device. */
+    allowModelAnalysis: z.boolean().default(false),
+  })
+  .refine(({ type, measurement }) => {
+    if (type !== "measurement") return measurement === undefined;
+    return (
+      measurement &&
+      Number.isFinite(measurement.value) &&
+      MEASUREMENT_RULES.some(
+        (rule) =>
+          rule.key === measurement.key && rule.unit === measurement.unit,
+      )
+    );
+  }, "Expected a measurement with a supported key and matching unit only on a measurement entry.");
 
 export const postOutcomeRequestSchema = z.object({
   resolved: z.enum(["yes", "no", "partially", "unknown"]),
@@ -525,4 +568,6 @@ export const mediaObservationOutputSchema = z.object({
   isDiagnosis: z.literal(false),
 });
 
-export type MediaObservationOutput = z.infer<typeof mediaObservationOutputSchema>;
+export type MediaObservationOutput = z.infer<
+  typeof mediaObservationOutputSchema
+>;

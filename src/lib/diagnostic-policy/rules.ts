@@ -460,44 +460,12 @@ export const SCORE_RULES: ScoreRule[] = [
   },
 ];
 
-export interface MeasurementRule {
-  key: string;
-  hypothesisId: string;
-  /** Applied when a measurement with this key has been recorded. */
-  delta: number;
-  note: string;
-  /** Marks the hypothesis as tested rather than merely suspected. */
-  marksTested: boolean;
-  /** The value cannot be interpreted until applicability is settled. */
-  requiresApplicability: boolean;
-}
-
-export const MEASUREMENT_RULES: MeasurementRule[] = [
-  {
-    key: "plunger-stroke",
-    hypothesisId: "injection-timing",
-    delta: 0.6,
-    note: "A measured plunger stroke is stronger evidence than any appearance-based clue.",
-    marksTested: true,
-    requiresApplicability: true,
-  },
-  {
-    key: "glow-plug-resistance",
-    hypothesisId: "glow-plug-fault",
-    delta: 0.5,
-    note: "Measured glow-plug resistance directly tests the preheat circuit.",
-    marksTested: true,
-    requiresApplicability: false,
-  },
-  {
-    key: "compression",
-    hypothesisId: "low-compression",
-    delta: 0.6,
-    note: "Measured compression directly tests cylinder sealing.",
-    marksTested: true,
-    requiresApplicability: true,
-  },
-];
+// Maps observations to context only. No reviewed numerical comparators exist yet.
+export const MEASUREMENT_RULES = [
+  { key: "plunger-stroke", unit: "mm", hypothesisId: "injection-timing" },
+  { key: "glow-plug-resistance", unit: "ohm", hypothesisId: "glow-plug-fault" },
+  { key: "compression", unit: "kPa", hypothesisId: "low-compression" },
+] as const;
 
 /** Evidence types that only ever add context, never a conclusion. */
 export const NON_DIAGNOSTIC_EVIDENCE_TYPES = new Set([
