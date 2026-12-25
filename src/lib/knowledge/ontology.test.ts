@@ -107,6 +107,10 @@ it("joins approved topics to test IDs without changing diagnosis and honors with
     },
   ]);
   expect(edges[0].testIds).toContain("measure-plunger-stroke");
+  expect(edges[0].pumpComponentIds).toContain("timer");
+  const otherFrame = scenario();
+  otherFrame.vehicle.modelCode = "HDJ81V";
+  expect(knowledgeForSession(otherFrame, catalog)).toEqual([]);
   expect(JSON.stringify(edges)).not.toContain("Synthetic heading");
   expect(catalog.store.activeChunks()).toEqual([]);
   expect(evaluateSession(session, catalog.store)).toEqual(
@@ -137,6 +141,6 @@ it("rejects incomplete scope, other engines and delayed starts", async () => {
 });
 it("maps only existing hypotheses", () => {
   for (const t of Object.values(topics))
-    if (t.hypothesis)
+    if ("hypothesis" in t && t.hypothesis)
       expect(HYPOTHESES.map((h) => h.id)).toContain(t.hypothesis);
 });

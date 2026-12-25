@@ -6,6 +6,8 @@ import express from "express";
 import rateLimit from "express-rate-limit";
 import helmet from "helmet";
 
+import { pumpListing, readPumpNumbers } from "@/lib/knowledge/pump-catalogue";
+import { injectionPump } from "@/lib/knowledge/pump";
 import { env } from "@/lib/config/env";
 import { ingestionRouter } from "@/routes/ingestion";
 import { proceduresRouter } from "@/routes/procedures";
@@ -44,6 +46,17 @@ export function createApp(): express.Express {
 
   app.get("/health", (_req, res) => {
     res.json({ ok: true });
+  });
+
+  app.get("/api/assemblies/1hd-t/injection-pump", (_req, res) => {
+    res.json(injectionPump);
+  });
+
+  const pumpNumbers = readPumpNumbers(env.PUMP_CATALOGUE_PATH);
+  app.get("/api/assemblies/1hd-t/injection-pump/catalogue", (req, res) => {
+    res.json({
+      candidate: pumpListing(req.query.model, req.query.month, pumpNumbers),
+    });
   });
 
   app.use("/api/sessions", sessionsRouter);

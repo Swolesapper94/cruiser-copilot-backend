@@ -80,6 +80,7 @@ const envSchema = z.object({
     .default(process.env.NODE_ENV === "test" ? "memory" : "file"),
   SESSION_STORE_PATH: z.string().min(1).default("data/runtime/sessions.json"),
   EVIDENCE_STORE_PATH: optionalString,
+  PUMP_CATALOGUE_PATH: optionalString,
 
   ENABLE_LIVE_LLM: boolish,
   ENABLE_SEMANTIC_RETRIEVAL: boolish,
