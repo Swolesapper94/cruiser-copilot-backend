@@ -1,0 +1,760 @@
+// Component identities are stable across the viewer and community case index.
+// Page locators establish functional context. Relationships are curated navigation
+// aids. They are neither factory geometry nor a diagnosis or disassembly order.
+import { injectionPump } from "./pump";
+
+type Component = [label: string, role: string];
+type Assembly = {
+  name: string;
+  scope: string;
+  refs: string[];
+  parts: Record<string, Component>;
+};
+const pumpNames = {
+  body: "Pump body",
+  shaft: "Drive shaft",
+  feed: "Feed pump",
+  rollers: "Roller ring",
+  cam: "Face camplate",
+  plunger: "Plunger & spill ring",
+  head: "Distributive head",
+  delivery: "Delivery valves",
+  timer: "Hydraulic timer",
+  governor: "Governor",
+  boost: "Boost compensator",
+  solenoid: "Fuel cut solenoid",
+};
+export const systems = {
+  engine: {
+    name: "Diesel engine",
+    scope:
+      "Inline six. The view groups the long block, valve gear and crank train.",
+    refs: ["EM-54", "EM-84"],
+    parts: {
+      cover: [
+        "Rocker cover",
+        "Closes the top of the cylinder head and contains oil splash.",
+      ],
+      head: [
+        "Cylinder head",
+        "Carries the valves and locates the nozzles above the cylinders.",
+      ],
+      block: [
+        "Cylinder block",
+        "Locates the six bores and supports the crankshaft.",
+      ],
+      pistons: [
+        "Pistons & rods",
+        "Transmit combustion loads to the crankshaft. All six are shown at one illustrative position.",
+      ],
+      crank: [
+        "Crankshaft",
+        "Converts rod motion to rotation. Throw phasing is schematic.",
+      ],
+      pulley: [
+        "Crank pulley",
+        "Drives the accessory belts at the front of the engine.",
+      ],
+      sump: ["Oil pan", "Collects returning oil below the crankcase."],
+    },
+  },
+  pump: {
+    name: "Injection pump",
+    scope:
+      "VE distributor pump. The fitted pump tag and calibration plan remain unconfirmed.",
+    refs: ["FU-3", "FU-30", "FU-31", "FU-32"],
+    parts: Object.fromEntries(
+      injectionPump.components.map((c) => [
+        c.id,
+        [pumpNames[c.id], c.role] as Component,
+      ]),
+    ),
+  },
+  injectors: {
+    name: "Injection nozzles",
+    scope:
+      "One enlarged two-stage 1HD-T injector represents the six on the truck. Keep matched needle and body pairs together. All spray and opening checks require a guarded diesel test bench.",
+    refs: ["FU-18", "FU-19", "FU-20", "FU-22", "FU-24", "FU-25", "FU-26"],
+    parts: {
+      nut: [
+        "Retaining nut",
+        "Clamps the nozzle stack to the holder, leaving the spray tip exposed.",
+      ],
+      nozzle: [
+        "Nozzle body",
+        "Guides its matched needle. A poor spray pattern can also follow incorrect opening pressure.",
+      ],
+      needle: [
+        "Needle",
+        "Lifts from the seat under fuel pressure. Binding and seat leakage are distinct checks.",
+      ],
+      distance: [
+        "Distance piece",
+        "Locates the nozzle relative to the holder and provides the pre-lift reference.",
+      ],
+      dowels: [
+        "Straight pins",
+        "Align the nozzle, distance piece and holder. Preserve original orientation.",
+      ],
+      pin: [
+        "No. 1 pressure pin",
+        "Transfers the first spring load to the needle.",
+      ],
+      spring: [
+        "No. 1 pressure spring",
+        "Opposes initial needle lift. Check first opening separately from the second stage.",
+      ],
+      shim: [
+        "Spring shim",
+        "Sets the first spring preload. This shim and the capsule shim serve different functions.",
+      ],
+      capsule: [
+        "Capsule subassembly",
+        "Provides second-stage loading. Distinguish opening pressure from needle pre-lift.",
+      ],
+      adjust: [
+        "Capsule shim",
+        "Locates the capsule in the holder. Its selection depends on the measured pre-lift.",
+      ],
+      seal: [
+        "Holder O-ring",
+        "Seals the outside of the holder. It is separate from the internal needle seat.",
+      ],
+      holder: [
+        "Nozzle holder",
+        "Receives the high-pressure supply and houses the capsule and spring stack.",
+      ],
+    },
+  },
+  filter: {
+    name: "Fuel filter",
+    scope:
+      "Fuel filter and sedimenter. Primer response alone cannot distinguish inlet drain-back from a leaking filter seal.",
+    refs: ["FU-2", "FU-4", "FU-5"],
+    parts: {
+      primer: ["Hand primer", "Draws fuel through the inlet to restore prime."],
+      head: [
+        "Filter head",
+        "Routes incoming and filtered fuel through separate galleries.",
+      ],
+      can: [
+        "Filter canister",
+        "Traps contamination and separates water before fuel reaches the pump.",
+      ],
+      ring: ["Switch O-ring", "Seals the switch at the bottom of the filter."],
+      switch: [
+        "Water warning switch",
+        "Signals collected water. Inspect the connector separately from the float.",
+      ],
+      drain: [
+        "Drain cock",
+        "Provides the drain path at the bottom of the sedimenter.",
+      ],
+    },
+  },
+  tank: {
+    name: "Fuel tank",
+    scope:
+      "Single tank shown. Auxiliary tanks and changeover hardware depend on fitment.",
+    refs: ["FU-2", "BO-96"],
+    parts: {
+      shell: ["Tank shell", "Stores fuel and receives the return flow."],
+      straps: [
+        "Support straps",
+        "Locate the tank against its mounting points.",
+      ],
+      filler: ["Filler neck", "Routes fuel from the body opening to the tank."],
+      pickup: [
+        "Pickup & return",
+        "Connects the supply and overflow circuits to the tank.",
+      ],
+    },
+  },
+  turbo: {
+    name: "Turbocharger",
+    scope:
+      "Air and exhaust sides of one turbo, shown with a common shaft. Internal shapes illustrate function only.",
+    refs: ["TC-9"],
+    parts: {
+      compressor: [
+        "Compressor housing",
+        "Collects charge air around the compressor wheel.",
+      ],
+      rotor: [
+        "Rotor & shaft",
+        "The exhaust turbine and air compressor share a shaft.",
+      ],
+      centre: [
+        "Bearing housing",
+        "Supports the rotating shaft between compressor and turbine.",
+      ],
+      turbine: [
+        "Turbine housing",
+        "Routes hot exhaust across the turbine wheel.",
+      ],
+      intake: ["Intake pipe", "Carries charge air to the engine."],
+      oil: [
+        "Oil pipe",
+        "Provides the lubrication path to the bearing housing.",
+      ],
+      water: [
+        "Water pipe",
+        "Connects the turbo housing to the engine cooling circuit.",
+      ],
+    },
+  },
+  exhaust: {
+    name: "Exhaust",
+    scope:
+      "Functional route. Silencer position and pipe bends are illustrative.",
+    refs: ["TC-9"],
+    parts: {
+      down: ["Downpipe", "Takes exhaust from the turbine outlet."],
+      silencer: ["Silencer", "Attenuates exhaust pulses."],
+      tail: ["Tailpipe", "Routes gas past the rear axle."],
+    },
+  },
+  battery: {
+    name: "Battery",
+    scope:
+      "One battery shown. Verify battery count and starting voltage on the truck.",
+    refs: ["ST-13", "ST-14"],
+    parts: {
+      case: ["Battery case", "Contains the cell pack."],
+      lid: ["Top cover", "Locates the terminal posts."],
+      posts: [
+        "Terminal posts",
+        "Connect the battery to the starting and charging circuits.",
+      ],
+      clamp: ["Hold-down", "Restrains the battery in its tray."],
+    },
+  },
+  starter: {
+    name: "Starter motor",
+    scope:
+      "Reduction starter. A click can occur with insufficient current at the motor.",
+    refs: ["ST-13", "ST-15"],
+    parts: {
+      switch: [
+        "Magnetic switch",
+        "Operates the drive mechanism and motor contacts.",
+      ],
+      field: ["Field frame", "Carries the windings around the armature."],
+      armature: ["Armature", "Produces rotation inside the field frame."],
+      brushes: [
+        "Brush holder",
+        "Maintains electrical contact with the commutator.",
+      ],
+      idler: ["Idler gear", "Transfers armature rotation to the clutch drive."],
+      clutch: [
+        "Starter clutch",
+        "Transmits cranking torque and allows the running engine to overrun the drive.",
+      ],
+      pinion: [
+        "Pinion & housing",
+        "Engages the engine ring gear during starting.",
+      ],
+    },
+  },
+  alternator: {
+    name: "Alternator",
+    scope:
+      "Common elements of the two charging-system variants. Confirm the fitted regulator and brush holder.",
+    refs: ["CH-8"],
+    parts: {
+      pulley: ["Drive pulley", "Receives rotation from the engine belt."],
+      frame: [
+        "Drive frame & stator",
+        "Holds the stationary windings and front bearing.",
+      ],
+      rotor: [
+        "Field rotor",
+        "Produces a rotating magnetic field within the stator.",
+      ],
+      rectifier: [
+        "Rectifier & rear frame",
+        "Converts the stator output to DC.",
+      ],
+      regulator: [
+        "Regulator & brushes",
+        "Controls rotor field current through the slip rings.",
+      ],
+      cover: ["Rear cover", "Protects the rectifier and regulator."],
+    },
+  },
+  glow: {
+    name: "Glow plugs",
+    scope: "Six plugs shown. Relay and timer configuration vary with market.",
+    refs: ["ST-2", "ST-9"],
+    parts: {
+      tips: ["Heater tips", "Provide local heat for a cold start."],
+      bodies: [
+        "Plug bodies",
+        "Thread into the head and provide an electrical return.",
+      ],
+      rail: [
+        "Connecting bar",
+        "Distributes the preheat supply to the plug terminals.",
+      ],
+    },
+  },
+  radiator: {
+    name: "Radiator & cooling",
+    scope:
+      "Airflow and coolant circulation share the same heat rejection path. Check only when cold and depressurised.",
+    refs: ["CO-2", "CO-6", "CO-10", "CO-12"],
+    parts: {
+      core: [
+        "Radiator core",
+        "Transfers coolant heat to air through tubes and fins.",
+      ],
+      tanks: [
+        "Tanks & cap",
+        "Distribute coolant through the core. The cap controls system pressure.",
+      ],
+      fan: ["Cooling fan", "Draws air through the core at low road speed."],
+      hub: [
+        "Fan coupling",
+        "Transfers torque to the fan. Its behaviour varies with temperature.",
+      ],
+      water: [
+        "Water pump",
+        "Circulates coolant through the block and radiator circuit.",
+      ],
+      thermostat: [
+        "Thermostat",
+        "Controls flow to the radiator as temperature changes.",
+      ],
+    },
+  },
+  gearbox: {
+    name: "Transmission",
+    scope:
+      "Generic housing layout only. Manual, automatic, part-time and full-time mechanisms differ.",
+    refs: ["MT-2", "AT-2", "TF-4", "TF-49"],
+    parts: {
+      bell: ["Bell housing", "Connects the transmission to the engine."],
+      case: [
+        "Transmission case",
+        "Houses the gear train and supports the input and output shafts.",
+      ],
+      transfer: [
+        "Transfer case",
+        "Routes torque to the front and rear propeller shafts according to drive configuration.",
+      ],
+    },
+  },
+  axles: {
+    name: "Axles & shafts",
+    scope:
+      "Live axle housings and propeller shafts. Differential offsets and lock options are schematic.",
+    refs: ["PR-2", "SA-23"],
+    parts: {
+      front: [
+        "Front housing",
+        "Supports the front axle shafts and steering knuckles.",
+      ],
+      rear: ["Rear housing", "Supports the rear axle shafts and wheel ends."],
+      diff: [
+        "Differential carriers",
+        "Turn propeller shaft rotation into axle drive.",
+      ],
+      prop: [
+        "Propeller shafts",
+        "Connect the transfer case to the axle inputs through articulated joints.",
+      ],
+    },
+  },
+  chassis: {
+    name: "Frame & suspension",
+    scope:
+      "Ladder frame and live-axle suspension. Datum drawings alone cannot establish surface geometry.",
+    refs: ["BO-100", "SA-67", "SA-145"],
+    parts: {
+      rails: [
+        "Frame rails",
+        "Carry suspension and body loads along the vehicle.",
+      ],
+      members: ["Crossmembers", "Tie the longitudinal rails together."],
+      springs: ["Coil springs", "Carry sprung weight above the axle seats."],
+      dampers: [
+        "Shock absorbers",
+        "Damp suspension movement between axle and frame.",
+      ],
+    },
+  },
+  wheels: {
+    name: "Wheels & tyres",
+    scope:
+      "A representative wheel end is enlarged here. Wheel style, offset and tyre dimensions are unverified.",
+    refs: ["SA-15"],
+    parts: {
+      tyre: ["Tyre", "Carries load through the tread and sidewalls."],
+      rim: [
+        "Wheel rim",
+        "Seats the tyre beads and connects the wheel centre to the tyre.",
+      ],
+      hub: ["Hub", "Supports the wheel on its bearings."],
+      nuts: ["Wheel nuts", "Clamp the rim to the studs."],
+    },
+  },
+  brakes: {
+    name: "Front disc brakes",
+    scope:
+      "One front brake shown in isolation. Confirm the installed caliper and disc before ordering parts.",
+    refs: ["BR-34", "BR-35", "SA-15"],
+    parts: {
+      disc: [
+        "Brake disc",
+        "Rotates with the hub and provides two friction surfaces.",
+      ],
+      pads: ["Pad pair", "Clamps opposing faces of the disc."],
+      caliper: ["Caliper", "Converts hydraulic pressure into clamping force."],
+      pins: ["Retaining pins", "Locate the pad pair in the caliper."],
+    },
+  },
+  steering: {
+    name: "Steering",
+    scope:
+      "Steering wheel to linkage. Handedness and shaft bends are illustrative.",
+    refs: ["SR-4", "SR-56", "SR-71"],
+    parts: {
+      wheel: ["Steering wheel", "Provides driver input to the column."],
+      column: ["Column & shaft", "Transmits rotation to the steering gear."],
+      gear: ["Steering gear", "Converts shaft rotation to pitman arm motion."],
+      arm: ["Pitman arm", "Transfers sector shaft movement to the linkage."],
+      rods: ["Steering linkage", "Transfers steering force to the knuckles."],
+    },
+  },
+  cabin: {
+    name: "Body shell",
+    scope:
+      "Exterior envelope and closures. This view omits the interior and crash structure.",
+    refs: ["BO-7", "BO-18", "BO-60"],
+    parts: {
+      shell: ["Main shell", "Locates roof, pillars and doors."],
+      roof: ["Roof panel", "Spans the body above the side openings."],
+      glass: ["Glazing", "Includes windscreen, side and rear glass."],
+      trim: ["Trim & mirrors", "Exterior fittings on the side panels."],
+      lights: ["Rear lamps", "Provide rear lighting and signalling."],
+    },
+  },
+  bonnet: {
+    name: "Bonnet",
+    scope:
+      "Panel and mounting points. Hinge and latch positions are approximate.",
+    refs: ["BO-5", "BO-6"],
+    parts: {
+      panel: ["Bonnet panel", "Covers the engine compartment."],
+      ribs: ["Panel reinforcements", "Stiffen the bonnet skin."],
+      hinges: ["Hinges", "Locate the bonnet at the cowl."],
+      latch: ["Latch", "Secures the front edge when closed."],
+    },
+  },
+  grille: {
+    name: "Front fascia",
+    scope:
+      "Representative exterior styling. Lens patterns and grille vary by model and year.",
+    refs: [],
+    parts: {
+      frame: ["Grille surround", "Carries trim around the front air opening."],
+      slats: [
+        "Grille slats",
+        "Protect the opening while admitting cooling air.",
+      ],
+      lights: [
+        "Front lamps",
+        "Headlights and turn signals define the outboard corners.",
+      ],
+      bumper: ["Bumper", "Spans the front frame ends."],
+    },
+  },
+} satisfies Record<string, Assembly>;
+
+type Link = { relation: string; target: string };
+const links: Record<string, Link[]> = {};
+const nodes = new Set(
+  Object.entries(systems).flatMap(([key, a]) => [
+    key,
+    ...Object.keys(a.parts).map((k) => key + "." + k),
+  ]),
+);
+function link(a: string, r: string, b: string) {
+  if (!nodes.has(a) || !nodes.has(b) || a === b)
+    throw Error("Invalid vehicle edge " + a + " / " + b);
+  const list = (links[a] ??= []);
+  if (!list.some((x) => x.target === b)) list.push({ relation: r, target: b });
+}
+function pair(a: string, r: string, b: string, back: string) {
+  link(a, r, b);
+  link(b, back, a);
+}
+for (const c of injectionPump.components)
+  for (const e of c.links) link("pump." + c.id, e.relation, "pump." + e.target);
+pair("pump.shaft", "Runs in", "pump.body", "Supports");
+pair("pump.timer", "Positions", "pump.rollers", "Positioned by");
+pair("pump.solenoid", "Controls flow into", "pump.head", "Admitted by");
+pair("pump.boost", "Acts through", "pump.governor", "Influenced by");
+pair("pump.body", "Supplies", "pump.plunger", "Filled from");
+pair("pump.feed", "Regulated in", "pump.body", "Houses");
+pair("pump.delivery", "Feeds", "injectors.holder", "Supplied by");
+pair("pump.feed", "Draws through", "filter.head", "Supplies");
+pair("pump.boost", "Receives pressure from", "turbo.intake", "Signals");
+pair("pump.shaft", "Timed to", "engine.crank", "Synchronises");
+pair("pump.body", "Returns fuel to", "tank.pickup", "Receives overflow from");
+pair(
+  "pump.solenoid",
+  "Powered via switch by",
+  "battery.posts",
+  "Powers via switch",
+);
+pair("injectors.nozzle", "Sprays into", "engine.head", "Locates");
+pair(
+  "injectors.holder",
+  "Returns excess to",
+  "tank.pickup",
+  "Receives leak-off from",
+);
+pair("filter.head", "Draws from", "tank.pickup", "Feeds");
+pair("starter.pinion", "Cranks via ring gear", "engine.crank", "Cranked by");
+pair("starter.switch", "Draws from", "battery.posts", "Supplies");
+pair("alternator.rectifier", "Charges", "battery.posts", "Charged by");
+pair("alternator.pulley", "Belt driven by", "engine.pulley", "Drives by belt");
+pair("glow.rail", "Fed via relay by", "battery.posts", "Supplies via relay");
+pair("glow.bodies", "Seated in", "engine.head", "Grounds");
+pair("turbo.intake", "Supplies air to", "engine.head", "Receives air from");
+pair("turbo.turbine", "Discharges to", "exhaust.down", "Receives gas from");
+pair("turbo.oil", "Returns oil to", "engine.sump", "Receives oil from");
+pair(
+  "turbo.water",
+  "Shares coolant with",
+  "radiator.water",
+  "Circulates through",
+);
+pair("radiator.water", "Circulates through", "engine.block", "Cooled by");
+pair("radiator.hub", "Belt driven by", "engine.pulley", "Drives via belt");
+pair("radiator.core", "Receives air via", "grille.slats", "Admits air to");
+pair(
+  "engine.crank",
+  "Transmits torque to",
+  "gearbox.bell",
+  "Receives torque from",
+);
+pair("gearbox.transfer", "Drives", "axles.prop", "Driven by");
+pair("axles.front", "Locates", "wheels.hub", "Supported by");
+pair("axles.front", "Carries", "steering.rods", "Moves knuckles on");
+pair("axles.rear", "Supports", "chassis.springs", "Seat on");
+pair("axles.front", "Damped by", "chassis.dampers", "Act on");
+pair("brakes.disc", "Turns with", "wheels.hub", "Carries");
+pair("brakes.caliper", "Mounts at", "axles.front", "Supports");
+pair("chassis.rails", "Support", "cabin.shell", "Mounted on");
+pair("chassis.members", "Support", "gearbox.case", "Supported by");
+pair("tank.straps", "Anchor to", "chassis.rails", "Carry");
+pair("steering.column", "Passes through", "cabin.shell", "Accommodates");
+pair("bonnet.hinges", "Attach to", "cabin.shell", "Carries");
+pair("bonnet.latch", "Behind", "grille.frame", "In front of");
+pair("grille.bumper", "Mounts to", "chassis.rails", "Support");
+type Edge = [string, string, string, string];
+function within(group: keyof typeof systems, ...pairs: Edge[]) {
+  for (const [from, r, to, back] of pairs)
+    pair(group + "." + from, r, group + "." + to, back);
+}
+within(
+  "engine",
+  ["cover", "Seals", "head", "Closed by"],
+  ["head", "Bolts to", "block", "Supports"],
+  ["block", "Guides", "pistons", "Run in"],
+  ["pistons", "Drive", "crank", "Driven by"],
+  ["crank", "Turns", "pulley", "Driven by"],
+  ["sump", "Bolts to", "block", "Sealed below by"],
+);
+within(
+  "injectors",
+  ["nut", "Clamps", "nozzle", "Retained by"],
+  ["nut", "Threads onto", "holder", "Accepts"],
+  ["nozzle", "Guides", "needle", "Slides in"],
+  ["nozzle", "Seats against", "distance", "Locates"],
+  ["dowels", "Align", "distance", "Located by"],
+  ["dowels", "Index", "holder", "Indexed by"],
+  ["needle", "Loaded by", "pin", "Loads"],
+  ["pin", "Loaded by", "spring", "Acts through"],
+  ["spring", "Preloaded by", "shim", "Preloads"],
+  ["capsule", "Acts through", "shim", "Seats against"],
+  ["adjust", "Positions", "capsule", "Positioned by"],
+  ["capsule", "Housed in", "holder", "Houses"],
+  ["seal", "Seals", "holder", "Sealed by"],
+);
+within(
+  "filter",
+  ["primer", "Mounted on", "head", "Carries"],
+  ["can", "Seals against", "head", "Supports"],
+  ["ring", "Seals", "switch", "Sealed by"],
+  ["switch", "Threads into", "can", "Houses"],
+  ["drain", "Drains", "can", "Drained by"],
+);
+within(
+  "tank",
+  ["filler", "Fills", "shell", "Filled via"],
+  ["shell", "Held by", "straps", "Secure"],
+  ["pickup", "Draws from", "shell", "Supplies"],
+);
+within(
+  "turbo",
+  ["rotor", "Runs in", "centre", "Supports"],
+  ["turbine", "Routes gas to", "rotor", "Driven via"],
+  ["compressor", "Houses cold end of", "rotor", "Compresses air in"],
+  ["compressor", "Feeds", "intake", "Supplied by"],
+  ["oil", "Lubricates", "centre", "Lubricated via"],
+  ["water", "Cools", "centre", "Cooled by"],
+);
+within(
+  "exhaust",
+  ["down", "Feeds", "silencer", "Supplied by"],
+  ["silencer", "Discharges to", "tail", "Receives from"],
+);
+within(
+  "battery",
+  ["case", "Closed by", "lid", "Seals"],
+  ["lid", "Locates", "posts", "Located by"],
+  ["clamp", "Secures", "case", "Held by"],
+);
+within(
+  "starter",
+  ["field", "Surrounds", "armature", "Runs within"],
+  ["brushes", "Supply", "armature", "Fed via"],
+  ["armature", "Drives", "idler", "Driven by"],
+  ["idler", "Drives", "clutch", "Driven by"],
+  ["clutch", "Drives", "pinion", "Driven by"],
+  ["switch", "Engages", "clutch", "Engaged by"],
+  ["switch", "Energises", "field", "Switched by"],
+);
+within(
+  "alternator",
+  ["pulley", "Drives", "rotor", "Driven by"],
+  ["frame", "Surrounds", "rotor", "Runs in"],
+  ["regulator", "Excites", "rotor", "Controlled by"],
+  ["rectifier", "Takes AC from", "frame", "Feeds"],
+  ["cover", "Protects", "regulator", "Protected by"],
+);
+within(
+  "glow",
+  ["rail", "Powers", "tips", "Supplied by"],
+  ["bodies", "Support", "tips", "Mounted in"],
+);
+within(
+  "radiator",
+  ["tanks", "Distribute to", "core", "Connected to"],
+  ["fan", "Pulls air through", "core", "Air drawn by"],
+  ["hub", "Drives", "fan", "Driven by"],
+  ["water", "Circulates through", "core", "Supplied via"],
+  ["thermostat", "Controls flow to", "core", "Regulated by"],
+);
+within(
+  "gearbox",
+  ["bell", "Joins to", "case", "Bolts to"],
+  ["case", "Outputs to", "transfer", "Driven from"],
+);
+within(
+  "axles",
+  ["prop", "Drives", "diff", "Driven by"],
+  ["front", "Locates front", "diff", "Mounted in"],
+  ["rear", "Locates rear", "diff", "Mounted in"],
+);
+within(
+  "chassis",
+  ["rails", "Tied by", "members", "Join"],
+  ["springs", "Support", "rails", "Supported by"],
+  ["dampers", "Control motion of", "springs", "Damped by"],
+);
+within(
+  "wheels",
+  ["tyre", "Seats on", "rim", "Carries"],
+  ["rim", "Locates on", "hub", "Supports"],
+  ["nuts", "Clamp", "rim", "Clamped by"],
+);
+within(
+  "brakes",
+  ["pads", "Clamp", "disc", "Slowed by"],
+  ["caliper", "Applies", "pads", "Actuated by"],
+  ["pins", "Locate", "pads", "Retained by"],
+);
+within(
+  "steering",
+  ["wheel", "Turns", "column", "Turned by"],
+  ["column", "Drives", "gear", "Driven by"],
+  ["gear", "Moves", "arm", "Moved by"],
+  ["arm", "Moves", "rods", "Moved by"],
+);
+within(
+  "cabin",
+  ["shell", "Supports", "roof", "Supported by"],
+  ["shell", "Locates", "glass", "Located by"],
+  ["shell", "Carries", "trim", "Attached to"],
+  ["lights", "Fitted to", "shell", "Carries"],
+);
+within(
+  "bonnet",
+  ["panel", "Stiffened by", "ribs", "Reinforce"],
+  ["panel", "Pivots on", "hinges", "Support"],
+  ["latch", "Secures", "panel", "Secured by"],
+);
+within(
+  "grille",
+  ["frame", "Holds", "slats", "Held by"],
+  ["frame", "Surrounded by", "lights", "Flank"],
+  ["bumper", "Sits below", "frame", "Above"],
+);
+// Lift cross-assembly edges to the overview, retaining precise endpoints
+// at component level. A link is navigational, never a fitment assertion.
+for (const [id, edges] of Object.entries(links))
+  for (const e of edges) {
+    const from = id.split(".")[0],
+      to = e.target.split(".")[0];
+    if (from !== to) link(from, e.relation, to);
+  }
+const offsets: Record<string, number> = {
+  EM: 11,
+  TC: 124,
+  FU: 139,
+  CO: 235,
+  ST: 268,
+  CH: 298,
+  BO: 715,
+  SA: 250,
+  SR: 480,
+  PR: 241,
+  BR: 408,
+  MT: 44,
+  AT: 100,
+  TF: 149,
+};
+function page(code: string) {
+  const [section, n] = code.split("-");
+  return {
+    manual: ["EM", "TC", "FU", "CO", "ST", "CH"].includes(section)
+      ? "RM172E"
+      : "RM184E",
+    printedPage: code,
+    pdfPage: offsets[section] + Number(n),
+  };
+}
+export const vehicleGraph = {
+  version: "lc80.components.1",
+  status: "reference-only",
+  links,
+  systems: Object.fromEntries(
+    Object.entries(systems).map(([id, a]) => [
+      id,
+      {
+        name: a.name,
+        scope: a.scope,
+        sources: a.refs.map(page),
+        parts: Object.entries(a.parts).map(([key, [name, role]]) => ({
+          id: key,
+          name,
+          role,
+        })),
+      },
+    ]),
+  ),
+};

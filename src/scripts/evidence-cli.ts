@@ -1,4 +1,5 @@
 #!/usr/bin/env tsx
+import { inspectForumParts } from "@/lib/knowledge/forum-parts";
 import { inspectTopics } from "@/lib/knowledge/ontology";
 import "dotenv/config";
 import { readFile } from "node:fs/promises";
@@ -102,6 +103,13 @@ async function parseCommand(path: string, url: string): Promise<void> {
 const [command, ...args] = process.argv.slice(2);
 
 switch (command) {
+  case "forum-parts": {
+    const record = evidenceCatalog.detail(args[0]);
+    if (!record || record.normalized.sourceKind !== "forum")
+      fail("usage: evidence forum-parts <forum-document-id>");
+    console.log(JSON.stringify({ state: record.state, candidates: inspectForumParts(record) }, null, 2));
+    break;
+  }
   case "topics": {
     const record = evidenceCatalog.detail(args[0]);
     if (!record) fail("usage: evidence topics <catalog-document-id>");
@@ -147,5 +155,5 @@ switch (command) {
     await parseCommand(args[0], args[1]);
     break;
   default:
-    fail("usage: evidence <validate|parse|import|topics> ...");
+    fail("usage: evidence <validate|parse|import|topics|forum-parts> ...");
 }

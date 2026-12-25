@@ -211,3 +211,36 @@ re-published into retrieval after restart.
 Move to `packages/database/evidence-schema.sql` (Supabase or any Postgres with
 `pgvector`) when you need durable HTML snapshots, concurrent workers, indexes at
 scale, real embeddings, or a review queue operated by more than one process.
+
+## Mapping an authorised thread to the vehicle
+
+Run this offline against an existing private evidence catalogue. Keep
+extractions, URLs, personal identifiers and content outside Git. Source
+admission remains governed by the [source register](FORUM_SOURCE_REGISTER.md).
+
+1. Validate the authorised extraction and retain post boundaries, individual
+   quotations and revision identity. Assess the author's report separately
+   from replies. A question, a suggested repair, a measurement, a repair
+   performed and a reported outcome are distinct discourse roles.
+2. Put stable IDs such as `injectors.capsule` or `pump.delivery` into the
+   relevant post assessment's `components` array. An unambiguous display
+   label is also accepted. Use source blocks from that post only. Do not
+   carry the thread starter's engine identity into another owner's reply.
+3. With the private catalog configured, run the review command below.
+
+```sh
+npm run -s evidence -- forum-parts DOCUMENT_ID
+```
+
+The output gives proposed component paths, post and block IDs, source
+revision, evidence roles and the post's engine mention status. It omits
+text, author, measurements and root-cause assertions. Empty candidates
+can mean unassessed posts, excluded material, unresolved component labels,
+quotations, mismatched engines or a withdrawn revision. A missing engine
+mention stays unresolved. A 1HD-T mention alone cannot establish fitment.
+
+A reviewer should check the source and whether the author followed up
+after the repair. Check duplicate threads, engine changes, conflicting
+replies, concurrent interventions and recurrence. Regenerate the review
+list after any revision or withdrawal. This command neither fetches posts
+nor adds them to diagnostic evidence, modifies scores or releases values.

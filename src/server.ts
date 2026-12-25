@@ -8,6 +8,7 @@ import helmet from "helmet";
 
 import { pumpListing, readPumpNumbers } from "@/lib/knowledge/pump-catalogue";
 import { injectionPump } from "@/lib/knowledge/pump";
+import { vehicleGraph } from "@/lib/knowledge/vehicle";
 import { env } from "@/lib/config/env";
 import { ingestionRouter } from "@/routes/ingestion";
 import { proceduresRouter } from "@/routes/procedures";
@@ -46,6 +47,10 @@ export function createApp(): express.Express {
 
   app.get("/health", (_req, res) => {
     res.json({ ok: true });
+  });
+
+  app.get("/api/assemblies/1hd-t", (_req, res) => {
+    res.json(vehicleGraph);
   });
 
   app.get("/api/assemblies/1hd-t/injection-pump", (_req, res) => {

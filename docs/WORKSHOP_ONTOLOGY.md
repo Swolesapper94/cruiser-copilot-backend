@@ -179,3 +179,26 @@ them against a corrected source and matched test sheet before release.
 The API never reads the private export. Only the owner's browser displays
 it. The reference cannot unlock the production specification gate. Never
 commit either private export or generated HTML.
+
+## Truck assembly graph
+
+`GET /api/assemblies/1hd-t` returns the reference graph for the 80 Series
+explorer. The stable component address is the assembly ID, a dot and the
+component ID. A link from `pump.delivery` to `injectors.holder` expresses
+fuel delivery. The return link identifies the upstream assembly. Group-level
+edges provide a shorter route across systems. Traversing a link records no
+observation and never changes the diagnostic score.
+
+The current revision covers 21 illustrative assemblies. Scope and printed
+and PDF locators belong to the assembly. A citation locates information
+about that mechanism, not a drawing of the rendered mesh. Styling references
+may have no manual locator. The front brake, wheel and nozzle views enlarge
+one representative unit. The gearbox is a schematic shared envelope pending
+the transmission code. The engine and chassis manuals support different
+models. No HDJ81V fitment decision follows from membership in this graph.
+
+The pump-specific endpoint retains its failure modes and check catalogue.
+Its internal IDs also address the pump nodes here. Other groups have roles,
+physical relationships and scope but do not inherit the pump's specifications.
+After changing the graph, run backend tests, regenerate the frontend snapshot
+as described in the frontend README and run `npm run check:model`.
