@@ -189,7 +189,7 @@ fuel delivery. The return link identifies the upstream assembly. Group-level
 edges provide a shorter route across systems. Traversing a link records no
 observation and never changes the diagnostic score.
 
-The current revision covers 21 illustrative assemblies. Scope and printed
+The current revision covers 23 illustrative assemblies. Scope and printed
 and PDF locators belong to the assembly. A citation locates information
 about that mechanism, not a drawing of the rendered mesh. Styling references
 may have no manual locator. The front brake, wheel and nozzle views enlarge
@@ -202,3 +202,50 @@ Its internal IDs also address the pump nodes here. Other groups have roles,
 physical relationships and scope but do not inherit the pump's specifications.
 After changing the graph, run backend tests, regenerate the frontend snapshot
 as described in the frontend README and run `npm run check:model`.
+
+## Fuel paths, variants and test evidence
+
+`GET /api/assemblies/1hd-t/fuel` returns the reference graph in
+`src/lib/knowledge/fuel.ts`. Join `parts` and route steps to the vehicle
+graph by exact component address. Join `pumpModes` by ID to the pump
+diagnostics of the specified version. A route is a functional trace.
+The pipe groups identify the receiving cylinder. Pump outlet sites use
+the manual's separate letter convention. Verify each tube on the vehicle.
+
+Each diagnostic path lists observations, direct and alternative checks,
+what would support the hypothesis and what else to consider. The objects
+are authored interpretations. Check references point to printed and PDF
+pages in the owner's editions of RM172E and RM184E. In particular:
+
+- FU-16 through FU-26 cover 1HD-T injectors. FU-17 measures leakage relative
+  to first opening. FU-22–23 test the capsule in a special fixture state.
+  FU-24–25 restore the full assembly for first opening. Keep these separate.
+- FU-6–8 separate the optional heater, vacuum switch and HDJ80 relay.
+  The alternate chassis circuit and the HDB30 control system do not
+  establish HDJ81V equipment. Verify wiring and installed voltage.
+- BO-96–98 and BE-57–60 supplement the engine manual for the tank layout,
+  connections, senders and warning circuits. No electric pump, tank capacity
+  or sub-tank transfer strategy is inferred from these shared drawings.
+- EM-6–13 support differential checks. EM-23–31 distinguish installed timing,
+  transmission-specific warm idle and the compression alternative.
+
+For comparison only, `requires` entries address a field and the zero-based
+option index separated by a colon. Unset choices retain conditional references.
+An explicit conflict suppresses the branch. Preserve option ordering when
+refreshing the private library. Neither a comparison nor a reference click
+selects a scored observation, modifies a session or unlocks calibration.
+
+The Japanese catalogue dates refer to the complete holder and nozzle set
+in [group 22-01](https://www.toyodiy.com/parts/p_J_1992_TOYOTA_LAND+CRUISER_HDJ81V-RNPEX_2201.html).
+RNMEX and RNPEX have entries through July 1992, August–September 1992 and
+October 1992–June 1993. RNPGX starts in August 1992. The remaining dates
+are unresolved here. The filter support, drain seal and suction strainer are
+catalogue leads from [23-02](https://www.toyodiy.com/parts/p_J_1992_TOYOTA_LAND+CRUISER_HDJ81V-RNPEX_2302.html)
+and [77-51](https://www.toyodiy.com/parts/p_J_1992_TOYOTA_LAND+CRUISER_HDJ81V-RNPEX_7751.html).
+Their installed versions still require inspection. Never transfer a holder
+production interval to an individual seat, pump, filter head or service value.
+
+Run `npx tsx src/scripts/export-explorer.ts ../cruiser-copilot-frontend/src/components/explorer`
+after graph changes. Only the two public reference snapshots are written.
+Keep the owner's combined book, PDFs, serial numbers, correspondence and
+exported HTML outside Git. Forum admission remains a separate review.

@@ -74,7 +74,22 @@ export const systems = {
     name: "Injection nozzles",
     scope:
       "One enlarged two-stage 1HD-T injector represents the six on the truck. Keep matched needle and body pairs together. All spray and opening checks require a guarded diesel test bench.",
-    refs: ["FU-18", "FU-19", "FU-20", "FU-22", "FU-24", "FU-25", "FU-26"],
+    refs: [
+      "FU-18",
+      "FU-16",
+      "FU-17",
+      "FU-19",
+      "FU-20",
+      "FU-21",
+      "FU-22",
+      "FU-23",
+      "FU-24",
+      "FU-25",
+      "FU-26",
+      "A-10",
+      "A-11",
+      "A-20",
+    ],
     parts: {
       nut: [
         "Retaining nut",
@@ -120,9 +135,107 @@ export const systems = {
         "Holder O-ring",
         "Seals the outside of the holder. It is separate from the internal needle seat.",
       ],
+      plug: [
+        "Capsule plug screw",
+        "Its bench position changes between isolated capsule inspection and full-stack testing.",
+      ],
+      seat: ["Nozzle seat", "Renewable seal between nozzle and cylinder head."],
+      clamp: ["Holder clamp", "Retains the holder against the seat."],
+      washer: ["Clamp washer", "Distributes bolt load on the fork."],
+      bolt: ["Clamp bolt", "Anchors the clamp in the cylinder head."],
       holder: [
         "Nozzle holder",
         "Receives the high-pressure supply and houses the capsule and spring stack.",
+      ],
+    },
+  },
+  lines: {
+    name: "Supply & return lines",
+    scope:
+      "Suction feed with recirculation for lubrication and cooling. Route and distances are illustrative. Verify any added lift pump, extra filters or tank switching separately.",
+    refs: ["FU-2", "FU-3", "EM-6", "EM-11", "BO-98"],
+    parts: {
+      main: [
+        "Tank supply tube",
+        "Carries unfiltered fuel along the frame under suction.",
+      ],
+      inlet: [
+        "Filter inlet hose",
+        "Joins the chassis tube to the dirty side of the filter.",
+      ],
+      clips: [
+        "Low-pressure hose clips",
+        "Retain the low-pressure hose ends. Inspect with the hose and tube.",
+      ],
+      clean: [
+        "Filter outlet hose",
+        "Feeds filtered fuel to the pump inlet. A suction leak can admit air without a puddle.",
+      ],
+      union: [
+        "Pump inlet fitting",
+        "Unmetered inlet. Identify separately from the marked overflow screw.",
+      ],
+      overflow: [
+        "Overflow screw",
+        "Metered outlet on the pump. Verify the OUT mark and orifice.",
+      ],
+      bypass: [
+        "Pump overflow hose",
+        "Routes excess pump fuel to the return circuit.",
+      ],
+      return: [
+        "Tank return tube",
+        "Carries spill and nozzle leakage fuel back to the tank.",
+      ],
+    },
+  },
+  pipes: {
+    name: "Injection pipes & leak-off",
+    scope:
+      "Six separate steel injection pipes and one low-pressure leakage manifold. Trace each pipe on the truck. The drawing shows the cylinder ends in order, with schematic pump ends.",
+    refs: ["FU-16", "FU-17", "FU-26", "FU-94", "A-11", "A-20", "EM-6"],
+    parts: {
+      line1: [
+        "Cylinder 1 pipe",
+        "Dedicated delivery to cylinder 1. Preserve the actual routing and cylinder identity.",
+      ],
+      line2: [
+        "Cylinder 2 pipe",
+        "Dedicated delivery to cylinder 2. Preserve the actual routing and cylinder identity.",
+      ],
+      line3: [
+        "Cylinder 3 pipe",
+        "Dedicated delivery to cylinder 3. Preserve the actual routing and cylinder identity.",
+      ],
+      line4: [
+        "Cylinder 4 pipe",
+        "Dedicated delivery to cylinder 4. Preserve the actual routing and cylinder identity.",
+      ],
+      line5: [
+        "Cylinder 5 pipe",
+        "Dedicated delivery to cylinder 5. Preserve the actual routing and cylinder identity.",
+      ],
+      line6: [
+        "Cylinder 6 pipe",
+        "Dedicated delivery to cylinder 6. Preserve the actual routing and cylinder identity.",
+      ],
+
+      unions: [
+        "Pipe union nuts",
+        "Seat the high-pressure pipes at the pump and nozzle ends.",
+      ],
+      leakage: ["Nozzle leakage pipe", "Collects spill from all six holders."],
+      bolts: [
+        "Leak-off hollow bolts",
+        "Pass return fuel from each holder into the leakage pipe.",
+      ],
+      washers: [
+        "Leak-off gaskets",
+        "Seal both sides of each banjo connection. Renew as a set.",
+      ],
+      tail: [
+        "Leak-off hose",
+        "Connects the leakage manifold to the return pipe.",
       ],
     },
   },
@@ -130,7 +243,7 @@ export const systems = {
     name: "Fuel filter",
     scope:
       "Fuel filter and sedimenter. Primer response alone cannot distinguish inlet drain-back from a leaking filter seal.",
-    refs: ["FU-2", "FU-4", "FU-5"],
+    refs: ["FU-2", "FU-4", "FU-5", "BE-60", "FU-6", "FU-7", "FU-8"],
     parts: {
       primer: ["Hand primer", "Draws fuel through the inlet to restore prime."],
       head: [
@@ -141,10 +254,42 @@ export const systems = {
         "Filter canister",
         "Traps contamination and separates water before fuel reaches the pump.",
       ],
+      gasket: [
+        "Filter gasket",
+        "Seals the canister against the cleaned filter head.",
+      ],
+      connector: [
+        "Warning connector",
+        "Connects the float switch to the lamp and buzzer circuit.",
+      ],
+      heater: [
+        "Fuel heater",
+        "Optional resistive heater, serviced with the vacuum switch. Shown separated for identification.",
+      ],
+      vacuum: [
+        "Vacuum switch",
+        "Closes the heater circuit under sufficient suction if fitted.",
+      ],
+      relay: [
+        "Fuel heater relay",
+        "The HDJ80 diagram shows this in the engine room relay box. Shown beside the filter for circuit tracing only.",
+      ],
+      fuses: [
+        "Heater circuit fuses",
+        "Protect control and load branches in the HDJ80 heater diagram. Confirm the wiring edition.",
+      ],
       ring: ["Switch O-ring", "Seals the switch at the bottom of the filter."],
       switch: [
         "Water warning switch",
         "Signals collected water. Inspect the connector separately from the float.",
+      ],
+      drainRing: [
+        "Drain plug O-ring",
+        "Seals the drain plug separately from the warning switch gasket. Verify the fitted cap and element using Japan catalogue 23-02.",
+      ],
+      support: [
+        "Filter support",
+        "Secures the head to the vehicle. Check bracket alignment against the fitted filter. Japan catalogue 23-02 lists more than one support.",
       ],
       drain: [
         "Drain cock",
@@ -155,8 +300,8 @@ export const systems = {
   tank: {
     name: "Fuel tank",
     scope:
-      "Single tank shown. Auxiliary tanks and changeover hardware depend on fitment.",
-    refs: ["FU-2", "BO-96"],
+      "Compare main and optional sub-tank layouts. The BO-96 drawing includes a pump on some configurations. Do not infer an electric feed pump on this diesel.",
+    refs: ["FU-2", "BO-96", "BO-97", "BO-98", "BE-57", "BE-58", "BE-59"],
     parts: {
       shell: ["Tank shell", "Stores fuel and receives the return flow."],
       straps: [
@@ -164,6 +309,52 @@ export const systems = {
         "Locate the tank against its mounting points.",
       ],
       filler: ["Filler neck", "Routes fuel from the body opening to the tank."],
+      cap: [
+        "Filler cap",
+        "Closes the inlet assembly. Verify the fitted neck and seal.",
+      ],
+      breather: [
+        "Breather tube",
+        "Vents the tank through a dedicated connection.",
+      ],
+      valve: [
+        "Vent valve & gasket",
+        "Seats below the breather tube. Confirm layout before tracing.",
+      ],
+      sender: [
+        "Main sender",
+        "A float moves the variable resistor for the main gauge.",
+      ],
+      flange: ["Sender gasket", "Seals the main sender flange to the tank."],
+      plug: ["Main drain plug", "Closes the low point in the main tank."],
+      seal: ["Drain gasket", "Renewable seal under the main drain plug."],
+      guard: ["Tank protector", "Shields the main fuel tank."],
+      pads: ["Tank cushions", "Isolate the shell from its mounting points."],
+      sub: [
+        "Sub-tank",
+        "Optional additional reservoir. Verify transfer or selection plumbing on the actual vehicle.",
+      ],
+      subBands: ["Sub-tank bands", "Support the auxiliary tank independently."],
+      subSender: [
+        "Sub-tank sender",
+        "Feeds the separate sub gauge. The float dimensions differ from the main sender.",
+      ],
+      subTube: [
+        "Sub-tank main tube",
+        "Separate connection on the auxiliary tank. Confirm where it leads before diagnosing flow.",
+      ],
+      subHose: [
+        "Sub-tank inlet hose",
+        "Branch of the filler on the dual-tank diagram.",
+      ],
+      subPlug: [
+        "Sub-tank drain & gasket",
+        "Separate sub-tank drain. Never borrow the main plug torque.",
+      ],
+      screen: [
+        "Pickup strainer",
+        "First coarse barrier at the suction tube. ToyoDIY Japan 77-51 lists this on HDJ81V examples. Confirm the actual pickup before assuming fitment.",
+      ],
       pickup: [
         "Pickup & return",
         "Connects the supply and overflow circuits to the tank.",
@@ -508,7 +699,83 @@ pair(
   "battery.posts",
   "Powers via switch",
 );
-pair("injectors.nozzle", "Sprays into", "engine.head", "Locates");
+pair("injectors.nozzle", "Located by", "engine.head", "Locates");
+pair(
+  "injectors.nozzle",
+  "Sprays toward",
+  "engine.pistons",
+  "Receive spray from",
+);
+pair("injectors.seat", "Seals against", "engine.head", "Seats");
+pair("injectors.bolt", "Anchored to", "engine.head", "Anchors");
+pair("tank.pickup", "Feeds", "lines.main", "Draws from");
+pair("lines.inlet", "Enters", "filter.head", "Fed via");
+pair("filter.head", "Discharges via", "lines.clean", "Supplied by");
+pair("lines.union", "Feeds", "pump.feed", "Draws through");
+pair("pump.body", "Discharges via", "lines.overflow", "Meters spill from");
+pair("lines.return", "Returns via", "tank.pickup", "Receives from");
+pair("pipes.tail", "Returns via", "lines.return", "Collects from");
+pair("injectors.holder", "Drains through", "pipes.bolts", "Thread into");
+pair("pipes.unions", "Seat at", "injectors.holder", "Receives via");
+pair("pipes.unions", "Seat at", "pump.delivery", "Clamped by");
+for (let n = 1; n <= 6; n++) {
+  const line = "pipes.line" + n;
+  pair("pump.delivery", "Pressurise", line, "Supplied by");
+  pair(line, "Feeds one of six", "injectors.holder", "Connected through");
+  pair(line, "Secured by", "pipes.unions", "Retain");
+}
+within(
+  "pipes",
+  ["washers", "Seal", "bolts", "Sealed by"],
+  ["bolts", "Connect to", "leakage", "Receives from"],
+  ["leakage", "Drains through", "tail", "Collects from"],
+  ["washers", "Seal", "leakage", "Sealed by"],
+);
+within(
+  "lines",
+  ["main", "Feeds", "inlet", "Fed by"],
+  ["clips", "Retain", "inlet", "Secured by"],
+  ["clips", "Retain", "clean", "Secured by"],
+  ["clean", "Feeds", "union", "Supplied by"],
+  ["overflow", "Discharges via", "bypass", "Receives from"],
+  ["bypass", "Joins", "return", "Collects from"],
+);
+within(
+  "injectors",
+  ["plug", "Threads into", "capsule", "Closed by"],
+  ["seat", "Seals", "nut", "Rests against"],
+  ["clamp", "Retains", "holder", "Secured by"],
+  ["washer", "Bears on", "clamp", "Loaded via"],
+  ["bolt", "Loads", "washer", "Under"],
+);
+within(
+  "filter",
+  ["gasket", "Seals", "can", "Sealed by"],
+  ["gasket", "Seats on", "head", "Supports"],
+  ["connector", "Connects to", "switch", "Signals via"],
+  ["heater", "Warms fuel at", "head", "May carry"],
+  ["vacuum", "Controls", "heater", "Switched by"],
+  ["relay", "Supplies", "vacuum", "Powered via"],
+  ["fuses", "Protect", "relay", "Protected by"],
+);
+within(
+  "tank",
+  ["cap", "Closes", "filler", "Closed by"],
+  ["breather", "Vents", "shell", "Vented by"],
+  ["valve", "Seats under", "breather", "Connects to"],
+  ["sender", "Measures level in", "shell", "Monitored by"],
+  ["flange", "Seals", "sender", "Sealed by"],
+  ["plug", "Drains", "shell", "Drained by"],
+  ["seal", "Seals", "plug", "Sealed by"],
+  ["guard", "Shields", "shell", "Protected by"],
+  ["pads", "Cushion", "shell", "Rests against"],
+  ["subBands", "Carry", "sub", "Secured by"],
+  ["subSender", "Gauges", "sub", "Monitored by"],
+  ["subTube", "Connects to", "sub", "Plumbed via"],
+  ["subHose", "Fills", "sub", "Filled via"],
+  ["subHose", "Branches from", "filler", "Can fill via"],
+  ["subPlug", "Drains", "sub", "Drained by"],
+);
 pair(
   "injectors.holder",
   "Returns excess to",
@@ -586,6 +853,8 @@ within(
 );
 within(
   "filter",
+  ["support", "Carries", "head", "Secured by"],
+  ["drainRing", "Seals", "drain", "Sealed by"],
   ["primer", "Mounted on", "head", "Carries"],
   ["can", "Seals against", "head", "Supports"],
   ["ring", "Seals", "switch", "Sealed by"],
@@ -596,6 +865,8 @@ within(
   "tank",
   ["filler", "Fills", "shell", "Filled via"],
   ["shell", "Held by", "straps", "Secure"],
+  ["pickup", "Draws through", "screen", "Screens flow to"],
+  ["screen", "Submerged in", "shell", "Houses"],
   ["pickup", "Draws from", "shell", "Supplies"],
 );
 within(
@@ -713,6 +984,8 @@ for (const [id, edges] of Object.entries(links))
     if (from !== to) link(from, e.relation, to);
   }
 const offsets: Record<string, number> = {
+  BE: 553,
+  A: 317,
   EM: 11,
   TC: 124,
   FU: 139,
@@ -728,10 +1001,10 @@ const offsets: Record<string, number> = {
   AT: 100,
   TF: 149,
 };
-function page(code: string) {
+export function page(code: string) {
   const [section, n] = code.split("-");
   return {
-    manual: ["EM", "TC", "FU", "CO", "ST", "CH"].includes(section)
+    manual: ["EM", "TC", "FU", "CO", "ST", "CH", "A"].includes(section)
       ? "RM172E"
       : "RM184E",
     printedPage: code,
