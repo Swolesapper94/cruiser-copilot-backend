@@ -53,3 +53,109 @@ it("limits Japanese catalogue leads by model suffix and production interval", ()
   expect(pumpListing("HDJ81V-RNPEW", "1995-01")).toBeNull();
   expect(pumpListing("HDJ81V", "1992-07")).toBeNull();
 });
+
+it("connects every pump group to its own modes and reaches every check, with no orphan or cyclic setup", () => {
+  const { components, diagnostics: g } = injectionPump;
+  const checkIds = Object.keys(g.checks);
+  const reachable = new Set<string>();
+  const ids = g.modes.map((m) => m.id);
+  expect(new Set(ids).size).toBe(38);
+  expect(ids.length).toBe(38);
+  expect(components.flatMap((c) => c.failureModeIds).sort()).toEqual(
+    ids.sort(),
+  );
+  for (const c of components) {
+    expect(c.failureModeIds.length).toBeGreaterThan(0);
+    expect(c.failureModeIds).toEqual(
+      g.modes.filter((m) => m.group === c.id).map((m) => m.id),
+    );
+  }
+  for (const m of g.modes) {
+    expect(
+      components.find((c) => c.id === m.group)?.topics.map((t) => t.topic),
+    ).toContain(m.topic.topic);
+    expect(m.observations.length).toBeGreaterThan(0);
+    expect(m.checks.length).toBeGreaterThan(0);
+    for (const observation of m.observations)
+      expect(g.symptoms[observation]).toBeTruthy();
+    expect(m.supports && m.alternative && m.topic.component).toBeTruthy();
+    for (const page of m.branches) expect(page.printedPage).toMatch(/^EM-/);
+    for (const id of m.checks) {
+      const check = g.checks[id];
+      reachable.add(id);
+      expect(check.prerequisites).toEqual(
+        check.setting === "stand" ? ["baseline"] : [],
+      );
+      for (const dep of check.prerequisites) reachable.add(dep);
+    }
+  }
+  expect(g.checks.baseline.prerequisites).toEqual([]);
+  expect([...reachable].sort()).toEqual(checkIds.sort());
+  for (const check of Object.values(g.checks)) {
+    expect(check.sources.length).toBeGreaterThan(0);
+    expect(check.caution && check.tool && check.observe).toBeTruthy();
+    for (const source of check.sources) {
+      const [section, page] = source.printedPage.split("-");
+      expect(source.pdfPage).toBe(
+        Number(page) + (section === "A" ? 317 : section === "EM" ? 11 : 139),
+      );
+    }
+  }
+});
+
+it("keeps installed lift, internal geometry and stand advance separate and flags disputed rows", () => {
+  const { checks, modes, warnings, specificationLocked } =
+    injectionPump.diagnostics;
+  expect(specificationLocked).toBe(true);
+  expect(checks.static.setting).toBe("vehicle");
+  expect(checks.static.relatedTests.map((t) => t.id)).toContain(
+    "measure-plunger-stroke",
+  );
+  expect(checks.preStroke.setting).toBe("inspection");
+  expect(checks.advance.setting).toBe("stand");
+  expect(checks.advance.sources).toContainEqual({
+    printedPage: "FU-78",
+    pdfPage: 217,
+  });
+  expect(modes.find((m) => m.id === "wax-delay")?.option).toBe("ACSD");
+  expect(modes.find((m) => m.id === "valve-open")?.observations).toContain(
+    "stop",
+  );
+  expect(warnings.map((w) => w.check)).toEqual(
+    expect.arrayContaining([
+      "advance",
+      "preStroke",
+      "fittings",
+      "boostCurve",
+      "balance",
+    ]),
+  );
+  for (const w of warnings) {
+    const check = checks[w.check as keyof typeof checks];
+    for (const source of w.sources)
+      expect(check.sources).toContainEqual(source);
+  }
+  expect(JSON.stringify(injectionPump.diagnostics)).not.toMatch(
+    /"(score|weight|values|limits|threshold|facts)":/,
+  );
+});
+
+it("distinguishes direct checks, effects and competing explanations at each physical delivery site", () => {
+  const { modes } = injectionPump.diagnostics;
+  for (const m of modes) {
+    expect(Object.values(m.checkRoles)).toContain("direct");
+    expect(Object.keys(m.checkRoles)).toEqual(m.checks);
+    expect(m.sites.map((s) => s.site)).toEqual(
+      m.group === "delivery" ? Array.from("ABCDEF") : [],
+    );
+  }
+  expect(modes.find((m) => m.id === "valve-drag")?.checkRoles).toEqual({
+    balance: "effect",
+    valve: "direct",
+    valveSpring: "alternative",
+  });
+  expect(modes.find((m) => m.id === "timer-drag")?.checkRoles).toMatchObject({
+    pressure: "alternative",
+    advance: "direct",
+  });
+});

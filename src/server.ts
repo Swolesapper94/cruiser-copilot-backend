@@ -82,7 +82,7 @@ const isDirectRun =
   import.meta.url === pathToFileURL(process.argv[1]).href;
 
 if (isDirectRun) {
-  createApp().listen(env.PORT, () => {
+  createApp().listen(env.PORT, process.env.HOST || "0.0.0.0", () => {
     console.log(`Cruiser Copilot backend listening on http://localhost:${env.PORT}`);
   });
 }

@@ -108,6 +108,7 @@ it("joins approved topics to test IDs without changing diagnosis and honors with
   ]);
   expect(edges[0].testIds).toContain("measure-plunger-stroke");
   expect(edges[0].pumpComponentIds).toContain("timer");
+  expect(edges[0].relatedPumpModeIds).toEqual(["mounted-timing"]);
   const otherFrame = scenario();
   otherFrame.vehicle.modelCode = "HDJ81V";
   expect(knowledgeForSession(otherFrame, catalog)).toEqual([]);

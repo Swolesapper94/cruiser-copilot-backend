@@ -1,5 +1,6 @@
 // Original reference graph. This is a map of the VE mechanism, never an
 // evidence packet, a parts order, a teardown sequence or a test result.
+import { pumpDiagnostics, failureModes } from "./pump-diagnostics";
 import { catalogue } from "./pump-catalogue";
 import { topicDetail, type Topic } from "./topics";
 
@@ -14,7 +15,7 @@ const components = {
   body: {
     role: "The housing carries the shaft seal, inlet and pressure regulator. Internal fuel pressure also operates the timing mechanism.",
     pages: [31, 3, 49],
-    topics: ["pump-supply"],
+    topics: ["pump-supply", "speed-signal"],
     links: [
       ["Houses", "feed"],
       ["Supports", "timer"],
@@ -70,7 +71,7 @@ const components = {
   head: {
     role: "The distributive head guides the plunger. Six delivery ports surround a central plug. The plug is separate from the fuel outlets.",
     pages: [41, 57, 64],
-    topics: ["nozzle-supply"],
+    topics: ["nozzle-supply", "metering", "pipe-leak"],
     links: [
       ["Guides", "plunger"],
       ["Feeds", "delivery"],
@@ -85,7 +86,7 @@ const components = {
   timer: {
     role: "Fuel pressure moves a transverse piston below the shaft. Its slide pin turns the roller ring to change injection timing. Cold-start hardware varies by pump.",
     pages: [51, 3, 44],
-    topics: ["timing"],
+    topics: ["timing", "cold-advance"],
     links: [
       ["Moves", "rollers"],
       ["Supplied by", "feed"],
@@ -114,8 +115,8 @@ const components = {
   },
 } satisfies Record<string, Component>;
 
-type Id = keyof typeof components;
-const ids = Object.keys(components) as Id[];
+export type PumpGroup = keyof typeof components;
+const ids = Object.keys(components) as PumpGroup[];
 
 export function pumpComponentsForTopic(topic: string) {
   return ids.filter((id) =>
@@ -133,6 +134,9 @@ export const injectionPump = {
     return {
       id,
       role: component.role,
+      failureModeIds: failureModes
+        .filter((mode) => mode.group === id)
+        .map((mode) => mode.id),
       sources: component.pages.map((page) => ({
         printedPage: "FU-" + page,
         pdfPage: 139 + page,
@@ -144,5 +148,6 @@ export const injectionPump = {
       })),
     };
   }),
+  diagnostics: pumpDiagnostics,
   catalogue,
 };

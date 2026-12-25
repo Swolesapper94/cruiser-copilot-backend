@@ -5,6 +5,7 @@ import { evaluateApplicability } from "@/lib/retrieval/applicability";
 import { toApplicabilityShape } from "@/lib/evidence/retrieval";
 
 import { topics, topicDetail, type Topic } from "./topics";
+import { failureModes } from "./pump-diagnostics";
 import { pumpComponentsForTopic } from "./pump";
 export { topics };
 
@@ -141,9 +142,29 @@ export function knowledgeForSession(
         vehicle.engineCode === "1HD-T"
           ? pumpComponentsForTopic(edge.topic)
           : [];
+      // These links are navigation hints only. Narrow by branch as well as
+      // topic, so a no-start cannot surface a failure to shut off.
+      const relatedPumpModeIds =
+        branch === "normal-no-start" && edge.relation === "lists_candidate"
+          ? failureModes
+              .filter(
+                (m) =>
+                  ids.includes(m.group) &&
+                  m.topic.topic === edge.topic &&
+                  m.observations.includes("noStart") &&
+                  m.branches.some(
+                    (b) => b.printedPage === "EM-6" || b.printedPage === "EM-7",
+                  ) &&
+                  (!m.option ||
+                    (m.option === "ACSD" &&
+                      vehicle.acsdConfiguration === "present")),
+              )
+              .map((m) => m.id)
+          : [];
       return [
         {
           ...edge,
+          ...(relatedPumpModeIds.length ? { relatedPumpModeIds } : {}),
           ...(ids.length ? { pumpComponentIds: ids } : {}),
           revision: summary.revision,
         },

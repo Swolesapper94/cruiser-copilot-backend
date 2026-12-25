@@ -3,6 +3,7 @@ import { DIAGNOSTIC_TESTS } from "@/lib/diagnostic-policy/tests-catalog";
 // mappings, not factory instructions or evidence that a particular fault exists.
 type Node = { system: string; component: string; hypothesis?: string };
 export const topics = {
+  "speed-signal": { system: "instrumentation", component: "tachometer pickup" },
   metering: { system: "fuel", component: "fuel metering" },
   "battery-cables": { system: "starting", component: "battery cables" },
   "battery-charge": { system: "starting", component: "battery" },

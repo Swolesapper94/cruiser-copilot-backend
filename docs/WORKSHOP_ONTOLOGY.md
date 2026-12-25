@@ -122,3 +122,60 @@ Use a flat JSON object keyed by full code, slash, and first production
 month of the interval. Each value is a string of five digits, a hyphen and
 five digits. Only use an authorised file suitable for release to every
 caller of this API. A missing or malformed file falls back to links alone.
+
+### RM172E diagnostic graph
+
+The assembly response includes `diagnostics.version = rm172e.pump.1`.
+Each component lists its own `failureModeIds`. Each mode has a physical
+group, part description, observation IDs, topic, optional equipment, local
+interpretation, alternative explanations and check IDs. Delivery positions
+A through F remain distinct locations with their own identifiers. The
+manual branch locators are separate from our proposed failure mechanisms.
+An empty branch list means there is no direct troubleshooting branch
+claimed for the mode.
+
+| Edge | Meaning |
+| --- | --- |
+| `observations` | Symptom that makes this mode relevant for inspection |
+| `direct` | The check addresses the proposed fault |
+| `effect` | The check measures a possible downstream consequence |
+| `alternative` | The check explores a competing explanation |
+| `context` | Related measurement or service reference |
+| `prerequisites` | Required test setup, including the stand baseline |
+| `relatedTests` | Existing application tests that cover related observations |
+
+Read `mode.checkRoles[checkId]` to obtain the role. The order of checks
+is for navigation. No score or prescribed teardown sequence is implied.
+The same measurement can play different roles. Housing pressure directly
+tests the regulator circuit and helps exclude a hydraulic supply issue when
+investigating timer drag. Installed lift, internal pre-stroke, static preset
+and running timer travel have separate IDs and datums. Use printed locators
+with the specific PDF edition before translating them to page numbers.
+
+Approved, applicable candidate edges in the normal-crank no-start branch
+can return `relatedPumpModeIds` for the 1HD-T. These are filtered by topic,
+the relevant EM branch, symptom, component and option. The identifiers lead
+back to the assembly reference. They do not promote any source, satisfy
+a test, select a limit or affect the case ranking. Other symptom links
+remain available in the explorer independently of interview coverage.
+
+### Private reference format
+
+The standalone owner export is a separate, unapproved reference. It uses
+the graph version, `status = reference-only`, `vehicleMatched = false`,
+a `source` with edition, engine, publication and file digest, an `assembly`
+snapshot and `facts`. Each fact has a unique ID, check ID, quantity, unit,
+kind, recorded values, scope, applicability metadata, conditions and printed
+sources resolved against the check. Pump speed, boost, fuel temperature,
+stroke count and delivery variation limits stay attached to the row where
+applicable. A missing variant constraint supplies no evidence of fitment.
+Options are discrete choices. Relative delivery checks use the local measured
+baseline from that test. Keep different lever positions and test stages
+separate even if reported volumes coincide.
+
+The graph flags inconsistent rows for automatic advance, pre-stroke fixture
+pressure, pipe joints, outlet delivery and boost sweep conditions. Resolve
+them against a corrected source and matched test sheet before release.
+The API never reads the private export. Only the owner's browser displays
+it. The reference cannot unlock the production specification gate. Never
+commit either private export or generated HTML.
