@@ -2,6 +2,7 @@
 // Page locators establish functional context. Relationships are curated navigation
 // aids. They are neither factory geometry nor a diagnosis or disassembly order.
 import { injectionPump } from "./pump";
+import { recordModel } from "./records";
 
 type Component = [label: string, role: string];
 type Assembly = {
@@ -1012,6 +1013,7 @@ export function page(code: string) {
   };
 }
 export const vehicleGraph = {
+  recordModel,
   version: "lc80.components.1",
   status: "reference-only",
   links,
@@ -1031,3 +1033,8 @@ export const vehicleGraph = {
     ]),
   ),
 };
+
+// Use the same set of navigable targets for saved actions and the map.
+export function isComponentTarget(value: string) {
+  return Object.hasOwn(vehicleGraph.links, value);
+}

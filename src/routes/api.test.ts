@@ -59,6 +59,22 @@ describe("HTTP API boundaries", () => {
       .expect(({ body }) => expect(body.error.code).toBe("invalid_request"));
   });
 
+  it("stores frame family separately from exact vehicle identification", async () => {
+    const { id, token } = await createSession();
+    const patch = (frameFamily: string) =>
+      request(app)
+        .patch(`/api/sessions/${id}/vehicle`)
+        .set("authorization", `Bearer ${token}`)
+        .send({ series: "80", frameFamily });
+    await patch("HDJ81V").expect(422);
+    const result = await patch("HDJ81").expect(200);
+    const { vehicle } = result.body.session;
+    expect(vehicle.frameFamily).toBe("HDJ81");
+    expect(vehicle.modelCode).toBeUndefined();
+    expect(vehicle.chassisCode).toBeUndefined();
+    expect(vehicle.engineCode).toBe("unknown");
+  });
+
   it("rejects out-of-sequence answers and unknown workflow identifiers", async () => {
     const created = await createSession();
     const auth = { authorization: `Bearer ${created.token}` };
@@ -159,6 +175,7 @@ it("keeps case history private, preserves recurrence and isolates new cases", as
     id: crypto.randomUUID(),
     kind: "Repair",
     note: "Filter replaced",
+    target: "filter.can",
     odometerKm: 230000,
     occurredAt: new Date().toISOString(),
   };
@@ -184,6 +201,19 @@ it("keeps case history private, preserves recurrence and isolates new cases", as
     .set(auth)
     .send({ ...action, note: " " })
     .expect(422);
+  for (const target of ["__proto__", "pump.bogus", "injectors.nozzle.extra"])
+    await request(app)
+      .post(root + "/actions")
+      .set(auth)
+      .send({ ...action, id: crypto.randomUUID(), target })
+      .expect(422);
+  await request(app)
+    .post(root + "/actions")
+    .set(auth)
+    .send({ ...action, target: "pump" })
+    .expect(409);
+  const read = await request(app).get(root).set(auth).expect(200);
+  expect(read.body.session.actions[0].target).toBe("filter.can");
   for (const resolved of ["yes", "no"])
     await request(app)
       .post(root + "/outcome")

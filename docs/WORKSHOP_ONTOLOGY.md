@@ -249,3 +249,26 @@ Run `npx tsx src/scripts/export-explorer.ts ../cruiser-copilot-frontend/src/comp
 after graph changes. Only the two public reference snapshots are written.
 Keep the owner's combined book, PDFs, serial numbers, correspondence and
 exported HTML outside Git. Forum admission remains a separate review.
+
+## Vehicle history links
+
+The component graph exports a versioned `recordModel` with the supported frame
+families, reference manuals and relation labels. A vehicle instance and the
+parts it carries belong to a private profile in the client. The public graph
+contains no owner, vehicle instance, receipt or source link from that profile.
+
+The session API supports two optional fields.
+
+- `PATCH /api/sessions/:id/vehicle` accepts `frameFamily` for HDJ80 or HDJ81.
+  This annotates the session. It cannot fill in `modelCode`, `chassisCode`,
+  engine, production date or any other missing applicability field.
+- `POST /api/sessions/:id/actions` accepts one `target` from the component
+  graph, such as `pump` or `filter.can`. The action stays in the authenticated
+  case. Replaying the same action ID with a changed part returns 409.
+  Unsupported targets return 422. Older actions can omit the part link.
+
+A part link allows navigation in either direction. It adds no evidence to
+diagnostic scoring, approves no source and grants no authority for a repair.
+To add a family, update the graph vocabulary, regenerate the explorer snapshot,
+extend the client contract and test model coverage, including incompatible
+engines. Each new manual and market still needs an independent scope review.

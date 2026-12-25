@@ -1,3 +1,5 @@
+import { recordModel } from "../knowledge/records";
+import { isComponentTarget } from "../knowledge/vehicle";
 import { MEASUREMENT_RULES } from "../diagnostic-policy/rules";
 import { z } from "zod";
 
@@ -29,6 +31,13 @@ export const vehicleSchema = z.object({
   submodel: z.string().max(80).optional(),
   vin: z.string().max(32).optional(),
   series: seriesSchema,
+  // The frame family labels the vehicle only. Exact applicability still needs the model code.
+  frameFamily: z
+    .enum([
+      recordModel.families[0].prefix,
+      ...recordModel.families.slice(1).map((f) => f.prefix),
+    ])
+    .optional(),
   modelCode: z.string().max(32).optional(),
   chassisCode: z.string().max(32).optional(),
   productionYear: z.number().int().min(1960).max(2100).optional(),
@@ -396,6 +405,7 @@ export type Outcome = z.infer<typeof outcomeSchema>;
 export const actionRequestSchema = z
   .object({
     id: z.string().uuid(),
+    target: z.string().max(100).refine(isComponentTarget).optional(),
     kind: z.enum([
       "Inspection",
       "Test",

@@ -286,6 +286,7 @@ sessionsRouter.post("/:id/actions", async (req, res) => {
       if (existing) {
         conflict =
           existing.note !== action.note ||
+          existing.target !== action.target ||
           existing.kind !== action.kind ||
           existing.occurredAt !== action.occurredAt ||
           existing.odometerKm !== action.odometerKm;
