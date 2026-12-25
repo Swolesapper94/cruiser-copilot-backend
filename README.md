@@ -44,6 +44,7 @@ Pair it with `cruiser-copilot-frontend` running on `http://localhost:3000` (its 
 | PATCH | `/api/sessions/:id/vehicle` | Update vehicle identification fields |
 | POST | `/api/sessions/:id/answers` | Record an interview answer |
 | POST | `/api/sessions/:id/evidence` | Record evidence (media or a measurement) |
+| GET | `/api/sessions/:id/knowledge` | [Reviewed workshop topics](docs/WORKSHOP_ONTOLOGY.md) for this case |
 | POST | `/api/sessions/:id/analyze` | Re-evaluate and attach a plain-language explanation |
 | POST | `/api/sessions/:id/steps` | Toggle a repair-procedure step |
 | POST | `/api/sessions/:id/outcome` | Record the outcome |

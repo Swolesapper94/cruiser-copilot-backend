@@ -1,4 +1,5 @@
 #!/usr/bin/env tsx
+import { inspectTopics } from "@/lib/knowledge/ontology";
 import "dotenv/config";
 import { readFile } from "node:fs/promises";
 
@@ -101,6 +102,21 @@ async function parseCommand(path: string, url: string): Promise<void> {
 const [command, ...args] = process.argv.slice(2);
 
 switch (command) {
+  case "topics": {
+    const record = evidenceCatalog.detail(args[0]);
+    if (!record) fail("usage: evidence topics <catalog-document-id>");
+    const edges = inspectTopics(record.normalized);
+    if (!edges.length || edges.length !== record.extraction.claims.length)
+      fail("Unmapped topic or unsupported document");
+    console.log(
+      JSON.stringify(
+        { state: record.state, revision: record.revision, edges },
+        null,
+        2,
+      ),
+    );
+    break;
+  }
   case "import": {
     if (!args[0]) fail("usage: evidence import <extraction.json>");
     if (!evidenceCatalog.persistent)
@@ -131,5 +147,5 @@ switch (command) {
     await parseCommand(args[0], args[1]);
     break;
   default:
-    fail("usage: evidence <validate|parse|import> ...");
+    fail("usage: evidence <validate|parse|import|topics> ...");
 }

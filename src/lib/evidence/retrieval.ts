@@ -75,7 +75,7 @@ export interface EvidenceRetrievalResult {
 }
 
 /** Empty applicability means "not specified", so it can never settle anything. */
-function toApplicabilityShape(entry: NormalizedApplicability | undefined): {
+export function toApplicabilityShape(entry: NormalizedApplicability | undefined): {
   completeness: "unknown" | "partial" | "sufficient";
   manufacturers: string[];
   modelNames: string[];

@@ -206,3 +206,13 @@ it("keeps case history private, preserves recurrence and isolates new cases", as
     .set(auth)
     .expect(404);
 });
+
+it("scopes the context endpoint to a session and abstains with no reviewed topics", async () => {
+  const { id, token } = await createSession();
+  const url = "/api/sessions/" + id + "/knowledge";
+  await request(app).get(url).expect(404);
+  await request(app)
+    .get(url)
+    .set("authorization", "Bearer " + token)
+    .expect(200, { use: "context-only", edges: [] });
+});

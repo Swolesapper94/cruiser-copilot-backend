@@ -134,6 +134,8 @@ function claimSentence(claim: NormalizedClaim): string {
 export function buildRetrievalChunks(
   normalized: NormalizedExtraction,
 ): RetrievalChunk[] {
+  // Graph-only topics must never enter keyword retrieval or unlock specifications.
+  if (normalized.extractorVersion === "workshop-topics.1") return [];
   const chunks: RetrievalChunk[] = [];
   const unitById = new Map(
     normalized.contentUnits.map((unit) => [unit.id, unit]),

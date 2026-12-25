@@ -1,3 +1,5 @@
+import { knowledgeForSession } from "@/lib/knowledge/ontology";
+import { evidenceCatalog } from "@/lib/evidence/catalog";
 import { Router, type Response } from "express";
 import {
   buildPayload,
@@ -361,6 +363,21 @@ sessionsRouter.post("/:id/outcome", async (req, res) => {
         performedTestIds: body.performedTestIds ?? [],
         notes: body.notes,
         recordedAt: new Date().toISOString(),
+      },
+    }),
+  );
+  send(res, result);
+});
+
+sessionsRouter.get("/:id/knowledge", async (req, res) => {
+  const result = await withSession(
+    req.params.id,
+    bearerToken(req.header("authorization")),
+    async (session) => ({
+      status: 200,
+      body: {
+        use: "context-only",
+        edges: knowledgeForSession(session, evidenceCatalog),
       },
     }),
   );
