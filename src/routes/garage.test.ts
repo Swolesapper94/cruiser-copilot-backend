@@ -1,0 +1,182 @@
+import { createHash, randomBytes } from "node:crypto";
+import request from "supertest";
+import { it, expect, vi } from "vitest";
+import { createApp } from "@/server";
+const files = vi.hoisted(() => new Map<string, string>());
+vi.mock("@vercel/blob", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@vercel/blob")>()),
+  get: async (path: string, opts: Record<string, string>) => {
+    expect(opts).toMatchObject({ access: "private", storeId: "test-garage" });
+    const text = files.get(path);
+    if (!text) return null;
+    const response = new Response(text);
+    return {
+      statusCode: 200,
+      stream: response.body,
+      headers: response.headers,
+      blob: { etag: revision(text) },
+    };
+  },
+  put: async (path: string, text: string, opts: Record<string, string>) => {
+    expect(opts).toMatchObject({
+      access: "private",
+      storeId: "test-garage",
+      ifMatch: revision(files.get(path)!),
+    });
+    files.set(path, text);
+    return { etag: revision(text) };
+  },
+}));
+function revision(s: string) {
+  return createHash("sha256").update(s).digest("hex");
+}
+const app = createApp();
+const garage = "/api/garage",
+  headers = { "x-cruiser-garage": "1" };
+const password = randomBytes(18).toString("hex");
+const code = randomBytes(16).toString("hex").toUpperCase();
+async function signIn(first = false) {
+  const r = await request(app)
+    .post(garage + "/login")
+    .set(headers)
+    .send(first ? { password, code } : { password })
+    .expect(200);
+  const value = r.get("set-cookie")![0];
+  expect(value).toMatch(
+    /^__Host-cruiser=.+Path=\/.+HttpOnly; Secure; SameSite=Strict/,
+  );
+  return { ...headers, Cookie: value.split(";")[0] };
+}
+it("protects enrollment, fleet revisions, files, case credentials and two-device logout", async () => {
+  vi.stubEnv("GARAGE_STORE_ID", "test-garage");
+  const owner = "garage/v1/owner.json";
+  files.set(
+    owner,
+    JSON.stringify({
+      key: randomBytes(32).toString("hex"),
+      setup: revision(code),
+      setupUntil: Date.now() + 60000,
+      sessions: [],
+    }),
+  );
+  const fleet = { active: "", trucks: [], cases: {} };
+  files.set("garage/v1/fleet.json", JSON.stringify(fleet));
+  files.set("garage/v1/history.json", "[]");
+  files.set("garage/v1/engine.pdf", "synthetic");
+  await request(app).get(garage).expect(200, { signedIn: false });
+  for (const path of ["library", "files/engine", "files/front"])
+    await request(app)
+      .get(garage + "/" + path)
+      .expect(401);
+  await request(app)
+    .post(garage + "/login")
+    .send({ password, code })
+    .expect(403);
+  await request(app)
+    .post(garage + "/login")
+    .set(headers)
+    .set("Origin", "https://elsewhere.example")
+    .send({ password, code })
+    .expect(403);
+  await request(app)
+    .post(garage + "/login")
+    .set(headers)
+    .send({ password, code: "bad" })
+    .expect(401);
+  const phone = await signIn(true);
+  expect(files.get(owner)).not.toContain(password);
+  expect(files.get(owner)).not.toContain("setup");
+  await request(app)
+    .post(garage + "/login")
+    .set(headers)
+    .send({ password, code })
+    .expect(401);
+  await request(app)
+    .post(garage + "/login")
+    .set(headers)
+    .send({ password: password + "x" })
+    .expect(401);
+  const desktop = await signIn();
+  const first = await request(app).get(garage).set(phone).expect(200);
+  const truck = {
+    version: "cruiser.record.1",
+    id: "demo",
+    name: "Test",
+    family: "HDJ81",
+    entries: [],
+  };
+  const update = {
+    fleet: { ...fleet, active: truck.id, trucks: [truck] },
+    version: first.body.version,
+  };
+  await request(app)
+    .put(garage + "/fleet")
+    .set(phone)
+    .send(update)
+    .expect(200);
+  await request(app)
+    .put(garage + "/fleet")
+    .set(desktop)
+    .send(update)
+    .expect(409);
+  expect((await request(app).get(garage).set(desktop)).body.fleet).toEqual(
+    update.fleet,
+  );
+  await request(app)
+    .get(garage + "/files/engine")
+    .set(phone)
+    .expect("Cache-Control", "private, no-store")
+    .expect(200);
+  await request(app)
+    .get(garage + "/files/owner")
+    .set(phone)
+    .expect(404);
+  const created = await request(app)
+    .post("/api/sessions")
+    .set(phone)
+    .send({ complaint: "Slow start" })
+    .expect(201);
+  const id = created.body.session.id,
+    path = "/api/sessions/" + id;
+  expect(created.body.accountCase).toBe(true);
+  expect(created.body.sessionAccessToken).toBeUndefined();
+  await request(app).get(path).expect(404);
+  await request(app).get(path).set(headers).expect(401);
+  await request(app).get(path).set(desktop).expect(200);
+  await request(app)
+    .patch(path + "/vehicle")
+    .set(phone)
+    .send({ series: "80" })
+    .expect(200);
+  expect(
+    (await request(app).get(garage).set(desktop)).body.history[0],
+  ).toMatchObject({
+    id,
+    complaint: "Slow start",
+    vehicle: "80 Series · unknown",
+  });
+  await request(app).delete(path).set(desktop).expect(204);
+  expect((await request(app).get(garage).set(phone)).body.history).toEqual([]);
+  await request(app)
+    .post(garage + "/logout")
+    .set(phone)
+    .send({})
+    .expect(204);
+  await request(app).get(garage).set(phone).expect(200, { signedIn: false });
+  await request(app)
+    .get(garage + "/files/engine")
+    .set(desktop)
+    .expect(200);
+  const second = await signIn();
+  await request(app)
+    .post(garage + "/logout")
+    .set(desktop)
+    .send({ all: true })
+    .expect(204);
+  for (const device of [second, desktop])
+    await request(app)
+      .get(garage + "/files/engine")
+      .set(device)
+      .expect(401);
+  vi.unstubAllEnvs();
+});

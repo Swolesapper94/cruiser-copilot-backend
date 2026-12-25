@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { API_CONTRACT_VERSION } from "@/lib/api/contract";
-import { bearerToken, errorResult } from "@/lib/api/handlers";
+import { credential } from "./garage";
+import { errorResult } from "@/lib/api/handlers";
 import { evaluateSession } from "@/lib/diagnostic-policy";
 import { getProcedure } from "@/lib/procedures";
 import { citationsForPassageIds } from "@/lib/retrieval";
@@ -28,7 +29,7 @@ proceduresRouter.get("/:id", async (req, res) => {
   const session = sessionId
     ? await sessionStore.authorize(
         sessionId,
-        bearerToken(req.header("authorization")),
+        credential(req, res, sessionId),
       )
     : undefined;
   if (sessionId && !session) {

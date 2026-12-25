@@ -3,7 +3,6 @@ import { evidenceCatalog } from "@/lib/evidence/catalog";
 import { Router, type Response } from "express";
 import {
   buildPayload,
-  bearerToken,
   errorResult,
   mutateSession,
   parseBody,
@@ -30,7 +29,8 @@ import {
   postOutcomeRequestSchema,
   postStepRequestSchema,
 } from "@/lib/validation/schemas";
-import type { EvidenceItem } from "@/types";
+import { accountToken, credential, indexCase } from "./garage";
+import type { DiagnosticSession, EvidenceItem } from "@/types";
 
 export const sessionsRouter = Router();
 
@@ -39,7 +39,11 @@ const VALID_STEP_IDS = new Set(
   PROCEDURES.flatMap((procedure) => procedure.steps.map((step) => step.id)),
 );
 
-function send(res: Response, result: ApiResult) {
+async function send(res: Response, result: ApiResult) {
+  if (res.locals.caseKey && res.req.method !== "GET" && result.status === 200) {
+    const session = (result.body as { session?: DiagnosticSession }).session;
+    if (session) await indexCase(session.id, session);
+  }
   res.status(result.status).json(result.body);
 }
 
@@ -59,41 +63,45 @@ sessionsRouter.post(["/", "/:id/cases"], async (req, res) => {
   if (typeof req.params.id === "string") {
     const source = await sessionStore.authorize(
       req.params.id,
-      bearerToken(req.header("authorization")),
+      credential(req, res, req.params.id),
     );
     if (!source) return send(res, errorResult(404, "session_not_found"));
     // Copy identity only. Each case requires its own bearer token.
     session.vehicle = structuredClone(source.vehicle);
   }
-  const access = createSessionAccess();
+  const access = createSessionAccess(accountToken(res, session.id));
   await sessionStore.create(session, access.tokenHash);
+  if (res.locals.caseKey) await indexCase(session.id, session);
 
   res.status(201).json({
     ...(await buildPayload(session)),
-    sessionAccessToken: access.accessToken,
+    ...(res.locals.caseKey
+      ? { accountCase: true }
+      : { sessionAccessToken: access.accessToken }),
   });
 });
 
 sessionsRouter.get("/:id", async (req, res) => {
   const result = await withSession(
     req.params.id,
-    bearerToken(req.header("authorization")),
+    credential(req, res, req.params.id),
     async (session) => ({
       status: 200,
       body: await buildPayload(session),
     }),
   );
-  send(res, result);
+  await send(res, result);
 });
 
 sessionsRouter.delete("/:id", async (req, res) => {
   const authorized = await sessionStore.authorize(
     req.params.id,
-    bearerToken(req.header("authorization")),
+    credential(req, res, req.params.id),
   );
   if (!authorized) return send(res, errorResult(404, "session_not_found"));
   const deleted = await sessionStore.delete(req.params.id);
   if (!deleted) return send(res, errorResult(404, "session_not_found"));
+  if (res.locals.caseKey) await indexCase(req.params.id);
   res.status(204).end();
 });
 
@@ -112,7 +120,7 @@ sessionsRouter.patch("/:id/vehicle", async (req, res) => {
 
   const result = await mutateSession(
     req.params.id,
-    bearerToken(req.header("authorization")),
+    credential(req, res, req.params.id),
     (session) => {
       const merged = { ...session.vehicle, ...stripUndefined(patch) };
 
@@ -145,7 +153,7 @@ sessionsRouter.patch("/:id/vehicle", async (req, res) => {
       };
     },
   );
-  send(res, result);
+  await send(res, result);
 });
 
 sessionsRouter.post("/:id/answers", async (req, res) => {
@@ -157,7 +165,7 @@ sessionsRouter.post("/:id/answers", async (req, res) => {
 
   const authorized = await sessionStore.authorize(
     req.params.id,
-    bearerToken(req.header("authorization")),
+    credential(req, res, req.params.id),
   );
   if (!authorized) return send(res, errorResult(404, "session_not_found"));
   const currentQuestion = nextQuestionFor(authorized);
@@ -172,7 +180,7 @@ sessionsRouter.post("/:id/answers", async (req, res) => {
 
   const result = await mutateSession(
     req.params.id,
-    bearerToken(req.header("authorization")),
+    credential(req, res, req.params.id),
     (session) => ({
       ...session,
       answers: [
@@ -188,7 +196,7 @@ sessionsRouter.post("/:id/answers", async (req, res) => {
       ],
     }),
   );
-  send(res, result);
+  await send(res, result);
 });
 
 sessionsRouter.post("/:id/evidence", async (req, res) => {
@@ -248,25 +256,25 @@ sessionsRouter.post("/:id/evidence", async (req, res) => {
 
   const result = await mutateSession(
     req.params.id,
-    bearerToken(req.header("authorization")),
+    credential(req, res, req.params.id),
     (session) => ({
       ...session,
       evidence: [...session.evidence, item],
     }),
   );
-  send(res, result);
+  await send(res, result);
 });
 
 sessionsRouter.post("/:id/analyze", async (req, res) => {
   const result = await withSession(
     req.params.id,
-    bearerToken(req.header("authorization")),
+    credential(req, res, req.params.id),
     async (session) => ({
       status: 200,
       body: await buildPayload(session, { explain: true }),
     }),
   );
-  send(res, result);
+  await send(res, result);
 });
 
 sessionsRouter.post("/:id/actions", async (req, res) => {
@@ -279,7 +287,7 @@ sessionsRouter.post("/:id/actions", async (req, res) => {
   let conflict = false;
   const result = await mutateSession(
     req.params.id,
-    bearerToken(req.header("authorization")),
+    credential(req, res, req.params.id),
     (session) => {
       const actions = session.actions ?? [];
       const existing = actions.find((item) => item.id === action.id);
@@ -301,7 +309,7 @@ sessionsRouter.post("/:id/actions", async (req, res) => {
       };
     },
   );
-  send(res, conflict ? errorResult(409, "action_id_conflict") : result);
+  await send(res, conflict ? errorResult(409, "action_id_conflict") : result);
 });
 
 sessionsRouter.post("/:id/steps", async (req, res) => {
@@ -315,7 +323,7 @@ sessionsRouter.post("/:id/steps", async (req, res) => {
 
   const result = await mutateSession(
     req.params.id,
-    bearerToken(req.header("authorization")),
+    credential(req, res, req.params.id),
     (session) => ({
       ...session,
       actions:
@@ -339,7 +347,7 @@ sessionsRouter.post("/:id/steps", async (req, res) => {
         : session.completedStepIds.filter((value) => value !== stepId),
     }),
   );
-  send(res, result);
+  await send(res, result);
 });
 
 sessionsRouter.post("/:id/outcome", async (req, res) => {
@@ -353,7 +361,7 @@ sessionsRouter.post("/:id/outcome", async (req, res) => {
 
   const result = await mutateSession(
     req.params.id,
-    bearerToken(req.header("authorization")),
+    credential(req, res, req.params.id),
     (session) => ({
       ...session,
       previousOutcomes: session.outcome
@@ -367,13 +375,13 @@ sessionsRouter.post("/:id/outcome", async (req, res) => {
       },
     }),
   );
-  send(res, result);
+  await send(res, result);
 });
 
 sessionsRouter.get("/:id/knowledge", async (req, res) => {
   const result = await withSession(
     req.params.id,
-    bearerToken(req.header("authorization")),
+    credential(req, res, req.params.id),
     async (session) => ({
       status: 200,
       body: {
@@ -382,5 +390,5 @@ sessionsRouter.get("/:id/knowledge", async (req, res) => {
       },
     }),
   );
-  send(res, result);
+  await send(res, result);
 });

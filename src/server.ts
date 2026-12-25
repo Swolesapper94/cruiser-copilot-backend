@@ -15,6 +15,7 @@ import { vehicleGraph } from "@/lib/knowledge/vehicle";
 import { env } from "@/lib/config/env";
 import { ingestionRouter } from "@/routes/ingestion";
 import { proceduresRouter } from "@/routes/procedures";
+import { garageRouter, accountCases } from "@/routes/garage";
 import { sessionsRouter } from "@/routes/sessions";
 
 const explicitOrigins = env.CORS_ORIGIN?.split(",")
@@ -77,8 +78,9 @@ export function createApp(): express.Express {
     });
   });
 
-  app.use("/api/sessions", sessionsRouter);
-  app.use("/api/procedures", proceduresRouter);
+  app.use("/api/garage", garageRouter);
+  app.use("/api/sessions", accountCases, sessionsRouter);
+  app.use("/api/procedures", accountCases, proceduresRouter);
   app.use("/api/ingestion", ingestionRouter);
 
   app.use((_req, res) => {
@@ -94,6 +96,7 @@ export function createApp(): express.Express {
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
       _next: express.NextFunction,
     ) => {
+      if (res.headersSent) { res.destroy(); return; }
       if (err instanceof BlobPreconditionFailedError) {
         res.status(409).json({ error: { code: "case_changed" } });
         return;

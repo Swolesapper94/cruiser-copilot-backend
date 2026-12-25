@@ -49,11 +49,10 @@ function tokenMatches(
   return actual.length === expected.length && timingSafeEqual(actual, expected);
 }
 
-export function createSessionAccess(): {
+export function createSessionAccess(accessToken = randomBytes(32).toString("base64url")): {
   accessToken: string;
   tokenHash: string;
 } {
-  const accessToken = randomBytes(32).toString("base64url");
   return { accessToken, tokenHash: hashAccessToken(accessToken) };
 }
 

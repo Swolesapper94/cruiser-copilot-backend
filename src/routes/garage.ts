@@ -1,0 +1,404 @@
+import {
+  createHash,
+  createHmac,
+  randomBytes,
+  scrypt,
+  timingSafeEqual,
+} from "node:crypto";
+import { Readable } from "node:stream";
+import { pipeline } from "node:stream/promises";
+import {
+  Router,
+  type Request,
+  type Response,
+  type RequestHandler,
+} from "express";
+import rateLimit from "express-rate-limit";
+import { BlobPreconditionFailedError, get, put } from "@vercel/blob";
+import { z } from "zod";
+import type { DiagnosticSession } from "@/types";
+import { vehicleGraph, isComponentTarget } from "@/lib/knowledge/vehicle";
+import { bearerToken } from "@/lib/api/handlers";
+
+// Single-owner garage. Only the private store administrator can provision
+// a new setup code. No public registration or case enumeration.
+const prefix = "garage/v1/";
+const cookie = "__Host-cruiser";
+const lifetime = 14 * 24 * 3600 * 1000;
+const codeHash = z.string().regex(/^[a-f0-9]{64}$/);
+const accountSchema = z.strictObject({
+  key: codeHash,
+  setup: codeHash.optional(),
+  setupUntil: z.number().optional(),
+  salt: z
+    .string()
+    .regex(/^[a-f0-9]{32}$/)
+    .optional(),
+  password: codeHash.optional(),
+  sessions: z
+    .array(z.strictObject({ hash: codeHash, until: z.number() }))
+    .max(16),
+});
+type Account = z.infer<typeof accountSchema>;
+const key = z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/);
+const short = (n: number) => z.string().trim().min(1).max(n);
+const event = z
+  .strictObject({
+    id: key,
+    kind: z
+      .string()
+      .refine((k) => Object.hasOwn(vehicleGraph.recordModel.relations, k)),
+    targets: z.array(z.string().refine(isComponentTarget)).min(1).max(16),
+    title: short(150),
+    note: short(1000).optional(),
+    source: short(180),
+    links: z
+      .array(
+        z.strictObject({
+          label: short(70),
+          url: z
+            .url({
+              protocol: /^https$/,
+              hostname: /^(mail|drive|docs)\.google\.com$/,
+            })
+            .max(600),
+        }),
+      )
+      .max(6)
+      .optional(),
+    part: short(80).optional(),
+    setup: short(140).optional(),
+    date: z.iso.date().optional(),
+    odometer: z
+      .strictObject({
+        value: z.number().nonnegative().max(9999999),
+        unit: z.enum(["km", "mi"]),
+      })
+      .optional(),
+  })
+  .refine(
+    (e) =>
+      new Set(e.targets).size === e.targets.length &&
+      (!e.setup || ["factory", "fitted"].includes(e.kind)) &&
+      (!["factory", "fitted", "removed"].includes(e.kind) ||
+        (e.targets.length === 1 &&
+          !!e.part &&
+          !!e.date &&
+          e.date <=
+            new Date(Date.now() + 86400000).toISOString().slice(0, 10))),
+  );
+const truck = z
+  .strictObject({
+    version: z.literal("cruiser.record.1"),
+    id: key,
+    name: short(72),
+    family: z.enum(["HDJ80", "HDJ81"]),
+    model: short(40).optional(),
+    month: z
+      .string()
+      .regex(/^(19|20)\d\d-(0[1-9]|1[0-2])$/)
+      .optional(),
+    market: short(40).optional(),
+    engine: short(32).optional(),
+    year: z.number().int().min(1950).max(2100).optional(),
+    entries: z.array(event).max(2000),
+  })
+  .refine(
+    (t) =>
+      new Set(t.entries.map((e) => e.id)).size === t.entries.length &&
+      (!t.model ||
+        [
+          t.model.toUpperCase(),
+          t.model.toUpperCase().replace(/^[A-Z0-9]{1,4}-/, ""),
+        ].some((v) => v.startsWith(t.family))),
+  );
+const fleetSchema = z
+  .strictObject({
+    active: z.string().max(80),
+    trucks: z.array(truck).max(50),
+    cases: z.record(z.string().regex(/^[\w-]{1,100}$/), z.string().max(80)),
+  })
+  .refine(
+    (f) =>
+      new Set(f.trucks.map((t) => t.id)).size === f.trucks.length &&
+      [f.active, ...Object.values(f.cases)].every(
+        (id) => !id || f.trucks.some((t) => t.id === id),
+      ),
+  );
+
+function options() {
+  const storeId = process.env.GARAGE_STORE_ID;
+  if (!storeId || storeId === process.env.BLOB_STORE_ID)
+    throw Error("Missing separate garage storage");
+  return { access: "private" as const, storeId };
+}
+async function read(name: string) {
+  const file = await get(prefix + name + ".json", {
+    ...options(),
+    useCache: false,
+  });
+  if (!file || file.statusCode !== 200 || !file.blob.etag)
+    throw Error("Garage is not provisioned");
+  return {
+    data: (await new globalThis.Response(file.stream).json()) as unknown,
+    version: file.blob.etag,
+  };
+}
+async function write(name: string, data: unknown, version: string) {
+  if (!version) throw Error("Revision required");
+  return (
+    await put(prefix + name + ".json", JSON.stringify(data), {
+      ...options(),
+      contentType: "application/json",
+      addRandomSuffix: false,
+      ifMatch: version,
+    })
+  ).etag;
+}
+const digest = (value: string) =>
+  createHash("sha256").update(value).digest("hex");
+const equal = (x: string, y: string) =>
+  x.length === y.length && timingSafeEqual(Buffer.from(x), Buffer.from(y));
+function derive(password: string, salt: string) {
+  return new Promise<string>((resolve, reject) =>
+    scrypt(
+      password,
+      Buffer.from(salt, "hex"),
+      32,
+      { N: 32768, r: 8, p: 3, maxmem: 64 * 1024 * 1024 },
+      (e, result) => (e ? reject(e) : resolve(result.toString("hex"))),
+    ),
+  );
+}
+const sessionHash = (req: Request) => {
+  const m = req.headers.cookie?.match(
+    /(?:^|;\s*)__Host-cruiser=([a-zA-Z0-9_-]{43})(?:;|$)/,
+  );
+  return m ? digest(m[1]) : undefined;
+};
+async function account() {
+  const { data, version } = await read("owner");
+  return { owner: accountSchema.parse(data), version };
+}
+function session(owner: Account, hash?: string) {
+  return (
+    hash &&
+    owner.sessions.find((s) => s.until > Date.now() && equal(s.hash, hash))
+  );
+}
+function reject(res: Response, code = 401) {
+  res
+    .status(code)
+    .json({
+      error: { code: code === 401 ? "sign_in_required" : "request_rejected" },
+    });
+}
+function safeRequest(req: Request) {
+  const origin = req.get("origin");
+  return (
+    req.get("x-cruiser-garage") === "1" &&
+    (!origin ||
+      origin ===
+        (process.env.GARAGE_ORIGIN || "https://cruiser-copilot.vercel.app")) &&
+    (!req.get("sec-fetch-site") || req.get("sec-fetch-site") === "same-origin")
+  );
+}
+const flags = {
+  secure: true,
+  httpOnly: true,
+  sameSite: "strict" as const,
+  path: "/",
+};
+export const garageRouter = Router();
+garageRouter.use((req, res, next) => {
+  res.setHeader("Vary", "Cookie");
+  if (!process.env.GARAGE_STORE_ID) {
+    if (req.method === "GET" && req.path === "/") res.json({ signedIn: false });
+    else reject(res, 503);
+    return;
+  }
+  if (req.method !== "GET" && req.method !== "HEAD" && !safeRequest(req))
+    return reject(res, 403);
+  next();
+});
+const loginLimit = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 12,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  skipSuccessfulRequests: true,
+});
+const loginSchema = z.strictObject({
+  password: z.string().min(14).max(128),
+  code: z.string().max(80).optional(),
+});
+garageRouter.post("/login", loginLimit, async (req, res) => {
+  const input = loginSchema.safeParse(req.body);
+  if (!input.success) return reject(res);
+  const { owner, version } = await account();
+  if (input.data.code !== undefined) {
+    const code = input.data.code.replace(/[\s-]/g, "").toUpperCase();
+    if (
+      owner.password ||
+      !owner.setup ||
+      !owner.setupUntil ||
+      owner.setupUntil < Date.now() ||
+      !equal(digest(code), owner.setup)
+    )
+      return reject(res);
+    const salt = randomBytes(16).toString("hex");
+    owner.salt = salt;
+    owner.password = await derive(input.data.password, salt);
+    delete owner.setup;
+    delete owner.setupUntil;
+    owner.sessions = [];
+  } else {
+    if (
+      !owner.password ||
+      !owner.salt ||
+      !equal(await derive(input.data.password, owner.salt), owner.password)
+    )
+      return reject(res);
+  }
+  const token = randomBytes(32).toString("base64url");
+  owner.sessions = [
+    ...owner.sessions.filter((s) => s.until > Date.now()).slice(-15),
+    { hash: digest(token), until: Date.now() + lifetime },
+  ];
+  await write("owner", owner, version);
+  res.cookie(cookie, token, { ...flags, maxAge: lifetime }).json({ ok: true });
+});
+garageRouter.post("/logout", async (req, res) => {
+  const hash = sessionHash(req);
+  if (hash) {
+    const { owner, version } = await account();
+    if (session(owner, hash)) {
+      owner.sessions =
+        req.body?.all === true
+          ? []
+          : owner.sessions.filter((s) => s.hash !== hash);
+      await write("owner", owner, version);
+    }
+  }
+  res.clearCookie(cookie, flags).status(204).end();
+});
+garageRouter.use(async (req, res, next) => {
+  const hash = sessionHash(req);
+  const current = hash ? await account() : null;
+  const device = current && session(current.owner, hash);
+  if (!device) {
+    if (req.path === "/" && req.method === "GET") res.json({ signedIn: false });
+    else reject(res);
+    return;
+  }
+  res.locals.until = device.until;
+  next();
+});
+garageRouter.get("/", async (_req, res) => {
+  const [fleet, history] = await Promise.all([read("fleet"), read("history")]);
+  res.json({
+    signedIn: true,
+    until: res.locals.until,
+    fleet: fleetSchema.parse(fleet.data),
+    version: fleet.version,
+    history: history.data,
+  });
+});
+garageRouter.put("/fleet", async (req, res) => {
+  const parsed = z
+    .strictObject({ version: z.string().min(1).max(150), fleet: fleetSchema })
+    .safeParse(req.body);
+  if (!parsed.success) return reject(res, 422);
+  const current = await read("fleet");
+  if (parsed.data.version !== current.version) return reject(res, 409);
+  const version = await write("fleet", parsed.data.fleet, current.version);
+  res.json({ version });
+});
+garageRouter.get("/library", async (_req, res) => {
+  res.json((await read("library")).data);
+});
+const files: Record<string, string> = {
+  engine: "engine.pdf",
+  chassis: "chassis.pdf",
+  front: "front.jpg",
+  side: "side.jpg",
+};
+garageRouter.get("/files/:id", async (req, res) => {
+  const id = req.params.id;
+  if (!Object.hasOwn(files, id)) return reject(res, 404);
+  const file = files[id],
+    range = req.header("range");
+  if (range && !/^bytes=\d*-\d*$/.test(range)) return reject(res, 416);
+  const data = await get(prefix + file, {
+    ...options(),
+    ...(range ? { headers: { Range: range } } : {}),
+  });
+  if (!data || data.statusCode !== 200) return reject(res, 404);
+  res.type(file.endsWith(".pdf") ? "application/pdf" : "image/jpeg");
+  res.setHeader("Content-Disposition", 'inline; filename="' + file + '"');
+  res.setHeader("Accept-Ranges", "bytes");
+  const bounds = data.headers.get("content-range");
+  if (bounds) {
+    res.status(206);
+    res.setHeader("Content-Range", bounds);
+  }
+  res.flushHeaders();
+  await pipeline(
+    Readable.fromWeb(data.stream as import("node:stream/web").ReadableStream),
+    res,
+  );
+});
+
+// An explicit client signal keeps signed-in cases separate from the legacy
+// guest flow. Never fall back to a guest session when the cookie expires.
+export const accountCases: RequestHandler = async (req, res, next) => {
+  if (!req.get("x-cruiser-garage")) return next();
+  if (!safeRequest(req)) return reject(res, 403);
+  const hash = sessionHash(req);
+  if (!hash) return reject(res);
+  const { owner } = await account();
+  if (!session(owner, hash)) return reject(res);
+  res.locals.caseKey = owner.key;
+  next();
+};
+export function accountToken(res: Response, id: string) {
+  const secret = res.locals.caseKey;
+  return secret
+    ? createHmac("sha256", Buffer.from(secret, "hex"))
+        .update("cruiser-case:" + id)
+        .digest("base64url")
+    : undefined;
+}
+export function credential(req: Request, res: Response, id: string) {
+  return accountToken(res, id) ?? bearerToken(req.header("authorization"));
+}
+export async function indexCase(id: string, s?: DiagnosticSession) {
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const h = await read("history");
+    const before = h.data as { id: string; updatedAt: string }[];
+    if (s && before.some((t) => t.id === id && t.updatedAt >= s.updatedAt))
+      return;
+    const list = before.filter((t) => t.id !== id);
+    const summary = s
+      ? {
+          id,
+          updatedAt: s.updatedAt,
+          vehicleId: s.vehicle.id,
+          complaint: s.complaint,
+          stage: s.stage,
+          vehicle: [
+            s.vehicle.series === "unknown"
+              ? "Series unknown"
+              : s.vehicle.series + " Series",
+            s.vehicle.engineCode,
+          ].join(" · "),
+        }
+      : null;
+    try {
+      await write("history", summary ? [summary, ...list] : list, h.version);
+      return;
+    } catch (e) {
+      if (!(e instanceof BlobPreconditionFailedError) || attempt === 3) throw e;
+    }
+  }
+}
