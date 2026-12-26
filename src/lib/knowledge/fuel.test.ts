@@ -124,6 +124,15 @@ it("covers the running gear and distinguishes hub and steering preload", () => {
     "frontBrake",
     "rearDisc",
     "rearDrum",
+    "battery",
+    "starter",
+    "startControl",
+    "changeover",
+    "alternator",
+    "glow",
+    "preheat",
+    "distribution",
+    "harness",
   ]) {
     for (const { id: part } of g.systems[id].parts) {
       const key = id + "." + part;
@@ -213,4 +222,19 @@ it("follows suspension load, hydraulic assist and the two rear brake layouts", (
     ),
   ))
     expect(parts.has(node), node).toBe(true);
+});
+
+it("keeps cranking, charging and preheat variants independent", () => {
+  expect(f.checks.motor24.requires).toEqual(["cranking:1"]);
+  expect(f.checks.charge12.requires).toEqual(["charging:0"]);
+  expect(f.checks.fixedTime.requires).toEqual(["preheattype:1"]);
+  expect(f.checks.superTime.requires).toEqual(["preheattype:0"]);
+  expect(f.optionalParts["cranking:1"]).not.toContain("alternator");
+  for (let n = 1; n <= 6; n++) {
+    const neighbors = g.links["glow.plug" + n].map((e) => e.target);
+    expect(neighbors.filter((p) => p.startsWith("pipes."))).toEqual([
+      "pipes.line" + n,
+    ]);
+    expect(neighbors).toContain("bottom.piston" + n);
+  }
 });

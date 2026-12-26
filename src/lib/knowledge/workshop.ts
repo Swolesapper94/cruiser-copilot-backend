@@ -30,6 +30,120 @@ type Field = [
   conditionPosition?: number,
 ];
 const table = {
+  cellStd: [
+    [
+      "Cell specific gravity",
+      303,
+      "range",
+      [4, 5],
+      "SG",
+      "Fully charged at {n} °C, excluding 95D31R/L",
+      2,
+    ],
+  ],
+  cellD: [
+    [
+      "Cell specific gravity",
+      303,
+      "range",
+      [10, 11],
+      "SG",
+      "Fully charged at {n} °C, 95D31R/L only",
+      2,
+    ],
+  ],
+  motor12: [
+    [
+      "No-load current",
+      293,
+      "maximum",
+      [8],
+      "A",
+      "Only at {n} V in the guarded ST-25 test",
+      9,
+    ],
+  ],
+  motor24: [
+    [
+      "No-load current",
+      293,
+      "maximum",
+      [11],
+      "A",
+      "Only at {n} V in the guarded ST-25 test",
+      12,
+    ],
+  ],
+  armTest: [
+    ["Commutator runout", 285, "maximum", [6]],
+    ["Commutator diameter", 285, "minimum", [11]],
+    ["Undercut depth", 286, "minimum", [6]],
+  ],
+  brushTest: [
+    ["Starter brush length", 286, "minimum", [14]],
+    ["Brush spring load", 286, "range", [20, 21], "N", "At separation"],
+  ],
+  beltTest: [
+    [
+      "New belt deflection",
+      303,
+      "range",
+      [21, 22],
+      "mm",
+      "At {n} N on the specified span",
+      20,
+    ],
+    [
+      "Used belt deflection",
+      303,
+      "range",
+      [25, 26],
+      "mm",
+      "At {n} N on the specified span",
+      20,
+    ],
+  ],
+  charge12: [
+    ["Regulated voltage", 305, "range", [5, 6], "V", "No load at {n} °C", 7],
+    ["Regulated voltage", 305, "range", [9, 10], "V", "No load at {n} °C", 11],
+  ],
+  charge24: [
+    ["Regulated voltage", 305, "range", [14, 15], "V", "No load at {n} °C", 16],
+    ["Regulated voltage", 305, "range", [18, 19], "V", "No load at {n} °C", 20],
+  ],
+  loadStd: [
+    [
+      "Loaded output",
+      305,
+      "minimum",
+      [30],
+      "A",
+      "Lighting and blower load at the CH-7 speed",
+    ],
+  ],
+  loadHigh: [
+    [
+      "Loaded output",
+      305,
+      "minimum",
+      [33],
+      "A",
+      "Lighting and blower load at the CH-7 speed",
+    ],
+  ],
+  rotor12: [
+    ["Cold field resistance", 310, "range", [3, 4], "Ω"],
+    ["Slip ring diameter", 310, "minimum", [14]],
+  ],
+  rotor24: [
+    ["Cold field resistance", 310, "range", [6, 7], "Ω"],
+    ["Slip ring diameter", 310, "minimum", [14]],
+  ],
+  altBrush: [["Exposed brush length", 311, "minimum", [4]]],
+  fixedTime: [
+    ["Glow indicator duration", 277, "approx", [4], "s"],
+    ["Preheat duration", 277, "approx", [7], "s", "Timer supply interval"],
+  ],
   rideDatum: [
     ["Wheel lateral runout", 253, "maximum", [8]],
     ["Side slip", 255, "maximum", [7], "mm/m", "Reference only"],
@@ -660,7 +774,9 @@ export async function referenceRows(check: WorkshopCheck, read: ReadRange) {
       const condition =
         at === undefined
           ? note
-          : note.replace("{n}", numberAt(at)).replace("{m}", numberAt(at + 1));
+          : note
+              .replace("{n}", numberAt(at))
+              .replace("{m}", () => numberAt(at + 1));
       const values = positions.map((position) => Number(numberAt(position)));
       if (kind === "range" && values[0] > values[1])
         throw Error("Invalid range");

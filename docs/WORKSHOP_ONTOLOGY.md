@@ -189,7 +189,7 @@ fuel delivery. The return link identifies the upstream assembly. Group-level
 edges provide a shorter route across systems. Traversing a link records no
 observation and never changes the diagnostic score.
 
-The current revision covers 45 illustrative assemblies. Scope and printed
+The current revision covers 50 illustrative assemblies. Scope and printed
 and PDF locators belong to the assembly. A citation locates information
 about that mechanism, not a drawing of the rendered mesh. Styling references
 may have no manual locator. The front brake, wheel and nozzle views enlarge
@@ -296,7 +296,7 @@ indexing each compressed stream. Verify token positions in `workshop.ts`
 against those pages. Never substitute another column or auto-match a similar
 page number. Keep the PDF and extracted rows out of source control.
 With matching copies at ignored paths `data/manuals/engine.pdf` and
-`data/manuals/chassis.pdf`, `npm test` also checks all 134 rows and exercises
+`data/manuals/chassis.pdf`, `npm test` also checks all 158 rows and exercises
 signed-in range reads across both manuals.
 The client restricts display by configuration, including the manual gearbox
 condition for the TC-8 boost test. Treat results as reference data until
@@ -356,3 +356,27 @@ Brake comparisons require the early layout and, where applicable, the pad
 market and rear hardware. Later ABS, revised, lifted and converted equipment
 need separate evidence. A graph link alone cannot establish applicability.
 The vehicle record, public examples and comparison switches remain separate.
+
+## Starting, charging, preheat and distribution
+
+The electrical graph covers the battery, starter, start controls,
+changeover, alternator, glow plugs, preheat controls, distribution and
+engine harness. It preserves the original battery, starter, alternator
+and glow component addresses. The 20 paths describe functional sequences
+through the same edges exposed by the explorer. Some steps transmit
+motion or heat. They cannot establish electrical continuity, harness
+routing, connector pin numbers or circuit polarity.
+
+Cranking voltage, alternator voltage and output class, brush holder,
+battery construction and preheat strategy are independent comparisons.
+Transmission selection also filters starter permission. A switched 24 V
+starter may coexist with 12 V charging. A second battery alone confirms
+neither. The six plug positions link to the corresponding injection pipes
+and piston positions.
+
+RM172E ST and CH supply the engine references. RM184E BE supplies early
+body electrical and connector references. A matching electrical wiring
+diagram, build information and observed hardware are still needed for
+a vehicle-specific circuit. Numeric workshop rows are resolved from the
+owner's private files. The public graph has test descriptions and page
+locators. A comparison selection records no observation or fitment.

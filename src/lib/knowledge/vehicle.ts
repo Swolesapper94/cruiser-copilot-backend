@@ -1,3 +1,4 @@
+import { electricalGroups, linkElectrical } from "./electrical";
 import { runningGroups, linkRunning } from "./running";
 import { drivelineGroups, linkDriveline } from "./driveline";
 import { mechanicalGroups, linkMechanicalParts } from "./mechanical";
@@ -556,90 +557,7 @@ export const systems = {
       tail: ["Tailpipe", "Routes gas past the rear axle."],
     },
   },
-  battery: {
-    name: "Battery",
-    scope:
-      "One battery shown. Verify battery count and starting voltage on the truck.",
-    refs: ["ST-13", "ST-14"],
-    parts: {
-      case: ["Battery case", "Contains the cell pack."],
-      lid: ["Top cover", "Locates the terminal posts."],
-      posts: [
-        "Terminal posts",
-        "Connect the battery to the starting and charging circuits.",
-      ],
-      clamp: ["Hold-down", "Restrains the battery in its tray."],
-    },
-  },
-  starter: {
-    name: "Starter motor",
-    scope:
-      "Reduction starter. A click can occur with insufficient current at the motor.",
-    refs: ["ST-13", "ST-15"],
-    parts: {
-      switch: [
-        "Magnetic switch",
-        "Operates the drive mechanism and motor contacts.",
-      ],
-      field: ["Field frame", "Carries the windings around the armature."],
-      armature: ["Armature", "Produces rotation inside the field frame."],
-      brushes: [
-        "Brush holder",
-        "Maintains electrical contact with the commutator.",
-      ],
-      idler: ["Idler gear", "Transfers armature rotation to the clutch drive."],
-      clutch: [
-        "Starter clutch",
-        "Transmits cranking torque and allows the running engine to overrun the drive.",
-      ],
-      pinion: [
-        "Pinion & housing",
-        "Engages the engine ring gear during starting.",
-      ],
-    },
-  },
-  alternator: {
-    name: "Alternator",
-    scope:
-      "Common elements of the two charging-system variants. Confirm the fitted regulator and brush holder.",
-    refs: ["CH-8"],
-    parts: {
-      pulley: ["Drive pulley", "Receives rotation from the engine belt."],
-      frame: [
-        "Drive frame & stator",
-        "Holds the stationary windings and front bearing.",
-      ],
-      rotor: [
-        "Field rotor",
-        "Produces a rotating magnetic field within the stator.",
-      ],
-      rectifier: [
-        "Rectifier & rear frame",
-        "Converts the stator output to DC.",
-      ],
-      regulator: [
-        "Regulator & brushes",
-        "Controls rotor field current through the slip rings.",
-      ],
-      cover: ["Rear cover", "Protects the rectifier and regulator."],
-    },
-  },
-  glow: {
-    name: "Glow plugs",
-    scope: "Six plugs shown. Relay and timer configuration vary with market.",
-    refs: ["ST-2", "ST-9"],
-    parts: {
-      tips: ["Heater tips", "Provide local heat for a cold start."],
-      bodies: [
-        "Plug bodies",
-        "Thread into the head and provide an electrical return.",
-      ],
-      rail: [
-        "Connecting bar",
-        "Distributes the preheat supply to the plug terminals.",
-      ],
-    },
-  },
+  ...electricalGroups,
   radiator: {
     name: "Radiator & cooling",
     scope:
@@ -1210,35 +1128,6 @@ within(
   ["silencer", "Discharges to", "tail", "Receives from"],
 );
 within(
-  "battery",
-  ["case", "Closed by", "lid", "Seals"],
-  ["lid", "Locates", "posts", "Located by"],
-  ["clamp", "Secures", "case", "Held by"],
-);
-within(
-  "starter",
-  ["field", "Surrounds", "armature", "Runs within"],
-  ["brushes", "Supply", "armature", "Fed via"],
-  ["armature", "Drives", "idler", "Driven by"],
-  ["idler", "Drives", "clutch", "Driven by"],
-  ["clutch", "Drives", "pinion", "Driven by"],
-  ["switch", "Engages", "clutch", "Engaged by"],
-  ["switch", "Energises", "field", "Switched by"],
-);
-within(
-  "alternator",
-  ["pulley", "Drives", "rotor", "Driven by"],
-  ["frame", "Surrounds", "rotor", "Runs in"],
-  ["regulator", "Excites", "rotor", "Controlled by"],
-  ["rectifier", "Takes AC from", "frame", "Feeds"],
-  ["cover", "Protects", "regulator", "Protected by"],
-);
-within(
-  "glow",
-  ["rail", "Powers", "tips", "Supplied by"],
-  ["bodies", "Support", "tips", "Mounted in"],
-);
-within(
   "radiator",
   ["tanks", "Sealed by", "cap", "Regulates"],
   ["cap", "Exchanges coolant with", "reservoir", "Returns through"],
@@ -1332,6 +1221,7 @@ within(
 );
 linkMechanicalParts(pair);
 linkRunning(pair);
+linkElectrical(pair);
 linkDriveline(pair);
 // Lift cross-assembly edges to the overview, retaining precise endpoints
 // at component level. A link is navigational, never a fitment assertion.

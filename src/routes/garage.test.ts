@@ -93,6 +93,9 @@ it("protects enrollment, fleet revisions, files, case credentials and two-device
     "reference/hubDrag",
     "reference/autoLag",
     "reference/padAus",
+    "reference/motor24",
+    "reference/charge12",
+    "reference/fixedTime",
     "reference/ppsCircuit",
     "reference/rearLsd",
   ])
@@ -131,6 +134,12 @@ it("protects enrollment, fleet revisions, files, case credentials and two-device
       "oilPressure",
       "mesh",
       "mainFit",
+      "motor12",
+      "motor24",
+      "armTest",
+      "charge12",
+      "rotor12",
+      "fixedTime",
     ],
     chassis: [
       "hubDrag",
