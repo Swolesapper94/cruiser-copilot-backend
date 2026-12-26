@@ -475,6 +475,27 @@ export const diagnosticUpdateSchema = z.object({
     .object({
       id: z.string(),
       title: z.string(),
+      visual: z
+        .object({
+          path: z.array(z.string()),
+          current: z.string(),
+          phase: z.enum(["check", "hold", "review"]),
+          message: z.string(),
+          sites: z.record(
+            z.string(),
+            z.object({
+              topic: z.string(),
+              item: z.number().int().positive(),
+              manual: z.string(),
+              printedPage: z.string(),
+              pdfPage: z.number().int().positive(),
+              related: z.array(z.string().refine(isComponentTarget)),
+              state: z.enum(["clear", "concern", "uncertain"]).optional(),
+              answers: z.tuple([z.string(), z.string()]),
+            }),
+          ),
+        })
+        .optional(),
       steps: z.array(
         z.object({
           target: z.string().refine(isComponentTarget),

@@ -1,10 +1,14 @@
+import { noStartGuide } from "./no-start";
 import type { DiagnosticSession, DiagnosticUpdate, Vehicle } from "@/types";
 
 type Guide = NonNullable<DiagnosticUpdate["guide"]>;
 type Step = Guide["steps"][number];
 type Recipe = {
   applies: (v: Vehicle) => boolean;
-  build: (answers: Record<string, string>) => Guide | undefined;
+  build: (
+    answers: Record<string, string>,
+    session: DiagnosticSession,
+  ) => Guide | undefined;
 };
 
 // A recipe names graph nodes and check IDs. A workshop observation never
@@ -83,7 +87,7 @@ const recipes: Recipe[] = [
       v.engineCode === "1HD-T" &&
       (!v.manufacturer || /^toyota$/i.test(v.manufacturer)) &&
       (!v.modelName || /^land\s*cruiser$/i.test(v.modelName)),
-    build(a) {
+    build(a, session) {
       if (!["wont-start", "hard-start"].includes(a["complaint-category"]))
         return;
       const speed = a["cranking-speed"];
@@ -93,6 +97,8 @@ const recipes: Recipe[] = [
           title: "First separate cranking from firing",
           steps: [],
         };
+      if (speed === "normal" && a["does-it-start"] === "never-starts")
+        return noStartGuide(session);
       if (speed === "normal")
         return {
           id: "lc80.1hdt.firing",
@@ -120,6 +126,7 @@ export function guideFor(session: DiagnosticSession) {
   const recipe = recipes.find((r) => r.applies(session.vehicle));
   return recipe?.build(
     Object.fromEntries(session.answers.map((a) => [a.questionId, a.value])),
+    session,
   );
 }
 export function validInspection(
@@ -141,6 +148,10 @@ export function validInspection(
   return (
     !!guide &&
     guide.id === tag.flow &&
+    (!guide.visual ||
+      (guide.visual.path.includes(tag.check) &&
+        (guide.visual.current === tag.check ||
+          !!guide.visual.sites[tag.check]?.state))) &&
     action.kind === "Inspection" &&
     guide.steps.some((s) => s.target === action.target && s.check === tag.check)
   );

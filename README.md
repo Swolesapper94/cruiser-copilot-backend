@@ -162,3 +162,11 @@ and delete the case. The health route alone checks only the process.
 For the 80 Series 1HD-T, an answer of hard starting or no start can return an optional `update.guide`. The first question separates cranking speed from firing. Slow, absent and uncertain cranking suspend combustion hypotheses. An explicit recheck can establish previously unknown speed or restore normal cranking. The earlier observation stays in the log.
 
 To add a supported vehicle, extend the vehicle schema and identification rules, supply its component graph and cited checks, and register an applicability predicate and branch builder in `src/lib/diagnostic-policy/guides.ts`. Each step references a target ID and a check ID. Add a negative applicability test as well as coverage for each reachable branch. Inspection marks are append-only workshop actions. They do not participate in scoring, clear safety gates or change vehicle fitment.
+
+#### Normal cranking, no start
+
+The 1HD-T guide in `src/lib/diagnostic-policy/no-start.ts` requires confirmed normal cranking and no eventual start. The optional `guide.visual` links check IDs to ontology topics and RM172E EM-6/7 item and page locators. The model context in `related` can include upstream parts. Only the primary target accepts the check result.
+
+Item 1 records a workshop delivery report. Fuel present selects items 4–9. No delivery selects items 2–3 and a return to item 1. Unknown results pause the route. Item 8 requires an explicitly fitted ACSD. The server rejects future and bypassed check results. Changing the delivery report starts a fresh branch while preserving the action log. A visual condition mark is independent of this workflow. Manual contents and service limits stay outside the guide.
+
+Run `npm test` and use `node_modules/.bin/tsx src/scripts/export-explorer.ts ../cruiser-copilot-frontend/src/components/explorer` to refresh the public graph snapshots after a reviewed ontology change.
