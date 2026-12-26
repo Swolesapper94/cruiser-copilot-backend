@@ -156,3 +156,9 @@ case exports, workshop records, or the private catalogue.
 Test the production host using a synthetic complaint. Check that opening
 a case without its bearer returns 404 and a valid bearer can read, update
 and delete the case. The health route alone checks only the process.
+
+### Visual starting checks
+
+For the 80 Series 1HD-T, an answer of hard starting or no start can return an optional `update.guide`. The first question separates cranking speed from firing. Slow, absent and uncertain cranking suspend combustion hypotheses. An explicit recheck can establish previously unknown speed or restore normal cranking. The earlier observation stays in the log.
+
+To add a supported vehicle, extend the vehicle schema and identification rules, supply its component graph and cited checks, and register an applicability predicate and branch builder in `src/lib/diagnostic-policy/guides.ts`. Each step references a target ID and a check ID. Add a negative applicability test as well as coverage for each reachable branch. Inspection marks are append-only workshop actions. They do not participate in scoring, clear safety gates or change vehicle fitment.

@@ -1,3 +1,4 @@
+import { guideFor } from "./guides";
 import type {
   DiagnosticSession,
   DiagnosticUpdate,
@@ -25,7 +26,7 @@ import {
 
 const TIMING_SPEC_SUBJECT = "injection-pump-plunger-stroke-at-tdc";
 const SUPPORTED_COMPLAINTS = new Set(["hard-start", "wont-start", "smoke"]);
-const CRANKING_BLOCKERS = new Set(["slow", "very-slow", "no-crank"]);
+const CRANKING_BLOCKERS = new Set(["slow", "very-slow", "no-crank", "unknown"]);
 
 /** Exact-match keywords handed to retrieval for this diagnostic branch. */
 export const DIAGNOSTIC_SEARCH_KEYWORDS = Array.from(
@@ -378,12 +379,13 @@ export function evaluateSession(
         ? "Starting-system diagnosis needed"
         : "Diagnostic branch not available yet",
       detail: crankingBlocked
-        ? "This branch assumes normal cranking. Slow or absent cranking needs a starting-system assessment before combustion tests are recommended. That branch is not implemented yet."
+        ? "Confirm normal cranking before combustion tests. Check the starting system first. Have a workshop verify the battery supply, return path and starter controls."
         : "The current pilot covers hard starting and related smoke. This complaint can be recorded and exported, but it has no validated diagnostic workflow here yet.",
       missingApplicabilityFields: [],
     });
 
   const update: DiagnosticUpdate = {
+    guide: guideFor(session),
     vehicleStatus: { identified: vehicleIdentified, missingFields },
     summary: !branchAvailable
       ? safetyGates[0].detail

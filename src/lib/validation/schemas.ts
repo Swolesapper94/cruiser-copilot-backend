@@ -404,6 +404,13 @@ export type Outcome = z.infer<typeof outcomeSchema>;
 
 export const actionRequestSchema = z
   .object({
+    inspection: z
+      .strictObject({
+        flow: z.string().min(1).max(80),
+        check: z.string().min(1).max(80),
+        state: z.enum(["clear", "concern", "uncertain", "reopened"]),
+      })
+      .optional(),
     id: z.string().uuid(),
     target: z.string().max(100).refine(isComponentTarget).optional(),
     kind: z.enum([
@@ -464,6 +471,20 @@ export const safetyGateSchema = z.object({
 export type SafetyGate = z.infer<typeof safetyGateSchema>;
 
 export const diagnosticUpdateSchema = z.object({
+  guide: z
+    .object({
+      id: z.string(),
+      title: z.string(),
+      steps: z.array(
+        z.object({
+          target: z.string().refine(isComponentTarget),
+          check: z.string(),
+          label: z.string(),
+          prompt: z.string(),
+        }),
+      ),
+    })
+    .optional(),
   vehicleStatus: z.object({
     identified: z.boolean(),
     missingFields: z.array(z.string()).default([]),

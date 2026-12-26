@@ -1,3 +1,4 @@
+import { validInspection } from "@/lib/diagnostic-policy/guides";
 import { knowledgeForSession } from "@/lib/knowledge/ontology";
 import { evidenceCatalog } from "@/lib/evidence/catalog";
 import { Router, type Response } from "express";
@@ -169,7 +170,19 @@ sessionsRouter.post("/:id/answers", async (req, res) => {
   );
   if (!authorized) return send(res, errorResult(404, "session_not_found"));
   const currentQuestion = nextQuestionFor(authorized);
-  if (currentQuestion?.id !== parsed.data.questionId) {
+  const recheck =
+    parsed.data.questionId === "cranking-speed" &&
+    currentQuestion === null &&
+    authorized.answers.some(
+      (a) =>
+        a.questionId === "cranking-speed" &&
+        ((["slow", "very-slow", "no-crank", "unknown"].includes(a.value) &&
+          parsed.data.value === "normal") ||
+          (a.value === "unknown" &&
+            ["slow", "very-slow", "no-crank"].includes(parsed.data.value))),
+    ) &&
+    !authorized.answers.some((a) => a.questionId === "does-it-start");
+  if (!recheck && currentQuestion?.id !== parsed.data.questionId) {
     return send(res, errorResult(409, "answer_not_current"));
   }
 
@@ -183,6 +196,26 @@ sessionsRouter.post("/:id/answers", async (req, res) => {
     credential(req, res, req.params.id),
     (session) => ({
       ...session,
+      ...(recheck
+        ? {
+            actions: [
+              ...(session.actions ?? []),
+              {
+                id: crypto.randomUUID(),
+                kind: "Follow-up" as const,
+                occurredAt: new Date().toISOString(),
+                recordedAt: new Date().toISOString(),
+                note:
+                  "Cranking rechecked. Previous observation was " +
+                  session.answers.find((a) => a.questionId === "cranking-speed")
+                    ?.value +
+                  ". New observation · " +
+                  parsed.data.value +
+                  ".",
+              },
+            ],
+          }
+        : {}),
       answers: [
         ...session.answers.filter(
           (answer) => answer.questionId !== parsed.data.questionId,
@@ -285,6 +318,7 @@ sessionsRouter.post("/:id/actions", async (req, res) => {
     return send(res, errorResult(422, "future_action"));
 
   let conflict = false;
+  let invalid = false;
   const result = await mutateSession(
     req.params.id,
     credential(req, res, req.params.id),
@@ -293,11 +327,17 @@ sessionsRouter.post("/:id/actions", async (req, res) => {
       const existing = actions.find((item) => item.id === action.id);
       if (existing) {
         conflict =
+          JSON.stringify(existing.inspection) !==
+            JSON.stringify(action.inspection) ||
           existing.note !== action.note ||
           existing.target !== action.target ||
           existing.kind !== action.kind ||
           existing.occurredAt !== action.occurredAt ||
           existing.odometerKm !== action.odometerKm;
+        return session;
+      }
+      if (!validInspection(session, action)) {
+        invalid = true;
         return session;
       }
       return {
@@ -309,7 +349,14 @@ sessionsRouter.post("/:id/actions", async (req, res) => {
       };
     },
   );
-  await send(res, conflict ? errorResult(409, "action_id_conflict") : result);
+  await send(
+    res,
+    invalid
+      ? errorResult(422, "invalid_inspection")
+      : conflict
+        ? errorResult(409, "action_id_conflict")
+        : result,
+  );
 });
 
 sessionsRouter.post("/:id/steps", async (req, res) => {

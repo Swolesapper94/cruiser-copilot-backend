@@ -246,3 +246,67 @@ it("scopes the context endpoint to a session and abstains with no reviewed topic
     .set("authorization", "Bearer " + token)
     .expect(200, { use: "context-only", edges: [] });
 });
+
+it("keeps starting checks in their vehicle and branch, preserves observations and reopens the interview only after recheck", async () => {
+  const { id, token } = await createSession(),
+    auth = { authorization: "Bearer " + token },
+    root = "/api/sessions/" + id;
+  const answer = (questionId: string, value: string) =>
+    request(app)
+      .post(root + "/answers")
+      .set(auth)
+      .send({ questionId, value });
+  const first = await answer("complaint-category", "wont-start").expect(200);
+  expect(first.body.update.guide).toBeUndefined();
+  await request(app)
+    .patch(root + "/vehicle")
+    .set(auth)
+    .send({ series: "80", engineCode: "1HD-T" })
+    .expect(200);
+  const unsure = await answer("cranking-speed", "unknown").expect(200);
+  expect(unsure.body.update.hypotheses).toEqual([]);
+  expect(unsure.body.update.guide.steps).toHaveLength(3);
+  const stop = await answer("cranking-speed", "no-crank").expect(200);
+  const plan = stop.body.update.guide;
+  expect(plan.steps.map((s: { check: string }) => s.check)).toContain(
+    "returnPath",
+  );
+  expect(stop.body.update.hypotheses).toEqual([]);
+  const item = {
+    id: crypto.randomUUID(),
+    kind: "Inspection",
+    target: "earth.strap",
+    note: "Ground connection needs review",
+    occurredAt: new Date().toISOString(),
+    inspection: { flow: plan.id, check: "returnPath", state: "concern" },
+  };
+  const save = (body: object) =>
+    request(app)
+      .post(root + "/actions")
+      .set(auth)
+      .send(body);
+  await save({ ...item, target: "pump.solenoid" }).expect(422);
+  await save(item).expect(200);
+  await save({
+    ...item,
+    inspection: { ...item.inspection, state: "clear" },
+  }).expect(409);
+  await save(item).expect(200);
+  const next = await answer("cranking-speed", "normal").expect(200);
+  expect(next.body.update.guide.steps[0].target).toBe("filter.primer");
+  expect(next.body.session.actions[1].inspection.state).toBe("concern");
+  expect(next.body.update.nextQuestion.id).toBe("does-it-start");
+  await save({ ...item, id: crypto.randomUUID() }).expect(422);
+  await save({
+    ...item,
+    id: crypto.randomUUID(),
+    target: "injectors.bolt",
+    inspection: { flow: "visual", check: "condition", state: "concern" },
+  }).expect(200);
+  await save({
+    ...item,
+    id: crypto.randomUUID(),
+    inspection: { flow: "visual", check: "prime", state: "concern" },
+  }).expect(422);
+  await answer("cranking-speed", "no-crank").expect(409);
+});
