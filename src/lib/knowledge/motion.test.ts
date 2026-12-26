@@ -110,3 +110,24 @@ it("requires supported paths, references and consistent optional equipment for e
     "Broken motion link",
   );
 });
+
+it("connects all six stations to a single cam, distributor and free turbo shaft", () => {
+  const { running } = graph.motion;
+  expect(running.eventDegrees * fuel.order.length).toBe(running.degrees);
+  for (const id of running.modes)
+    expect(routes.find((r) => r.id === id)?.requires).toContain("engine:0");
+  for (const [i, b] of fuel.branches.entries()) {
+    expect(running.exhaust[i][0]).toBe(b.exhaust);
+    expect(running.induction[i].at(-1)).toBe(b.intake);
+    expect(running.injection[i][1]).toBe(b.target);
+  }
+  const broken = {
+    ...graph.links,
+    "timing.lower": graph.links["timing.lower"].filter(
+      (e) => e.target !== "timing.belt",
+    ),
+  };
+  expect(() => buildMotion(broken, () => fuel.sources[0])).toThrow(
+    "Broken motion link",
+  );
+});

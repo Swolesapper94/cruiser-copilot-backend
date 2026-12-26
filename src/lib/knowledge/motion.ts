@@ -206,6 +206,50 @@ export function buildMotion(
     order.map((n) => "piston" + n + " pin rod bearing crank"),
     ["engine:0"],
   );
+  path(
+    "valves",
+    "valvetrain",
+    "Camshaft & valves",
+    "torque",
+    "The cam turns once per two crank revolutions. Each lobe pushes a shim and bucket down. The spring closes the valve as the lobe rolls away.",
+    ["EM-19", "EM-54", "EM-74"],
+    cylinders.flatMap((n) =>
+      ["intake", "exhaust"].map(
+        (v) => "cam shims lifters " + v + n + " springs retainers",
+      ),
+    ),
+    ["engine:0"],
+  );
+  path(
+    "needle",
+    "injectors",
+    "Two-stage injector",
+    "diesel",
+    "Fuel pressure lifts the needle against the first spring. The second stage allows more lift before the needle reseats. Travel and spray are enlarged.",
+    ["FU-18", "FU-19", "FU-22", "FU-23"],
+    ["holder nozzle needle pin spring shim capsule"],
+    ["engine:0"],
+  );
+  path(
+    "boost",
+    "turbo",
+    "Turbine & compressor",
+    "induction",
+    "Exhaust spins the turbine. Its shaft turns the compressor. Boost can open the wastegate and bypass part of the exhaust. Rotor speed is illustrative.",
+    ["TC-2", "TC-3", "TC-9"],
+    ["manifold turbine rotor compressor intake"],
+    ["engine:0"],
+  );
+  path(
+    "synchronize",
+    "timing",
+    "Timing gears & belt",
+    "torque",
+    "The crank gear drives the pump gear through the idler. The two belt pulleys carry that half-speed rotation to the overhead cam.",
+    ["EM-32", "EM-40", "EM-42"],
+    ["crankGear idler pumpGear lower belt upper"],
+    ["engine:0"],
+  );
   const manual = (id: string, name: string, lane: string, detail: string) =>
     path(
       id,
@@ -365,9 +409,58 @@ export function buildMotion(
     "injectors.holder",
     "injectors.nozzle",
   ]);
+  // The running assembly joins the existing parts across systems. A
+  // cylinder number selects an instance of the shared injector drawing.
+  const running = {
+    engine: "1HD-T",
+    degrees: 720,
+    eventDegrees: 120,
+    camTurns: 1,
+    pumpTurns: 1,
+    modes: ["cycle", "valves", "needle", "cam", "boost", "synchronize"],
+    timing: [
+      "bottom.crank",
+      "timing.crankGear",
+      "timing.idler",
+      "timing.pumpGear",
+      "timing.lower",
+      "timing.belt",
+      "timing.upper",
+      "valvetrain.cam",
+    ],
+    pump: ["timing.pumpGear", "pump.shaft", "pump.cam", "pump.plunger"],
+    exhaust: branches.map((b) => [
+      b.exhaust,
+      "turbo.manifold",
+      "turbo.turbine",
+      "turbo.rotor",
+    ]),
+    induction: branches.map((b) => [
+      "turbo.rotor",
+      "turbo.compressor",
+      "turbo.intake",
+      "valvetrain.inlet",
+      b.intake,
+    ]),
+    injection: delivery.map((lane) => [
+      ...lane,
+      "injectors.needle",
+      "injectors.pin",
+      "injectors.spring",
+    ]),
+  };
   // A missing component, broken connection or missing reverse link cannot
   // silently create an animation. The paths supply direction and scope.
-  for (const lane of [supply, ...delivery, ...routes.flatMap((r) => r.paths)]) {
+  for (const lane of [
+    supply,
+    ...delivery,
+    running.timing,
+    running.pump,
+    ...running.exhaust,
+    ...running.induction,
+    ...running.injection,
+    ...routes.flatMap((r) => r.paths),
+  ]) {
     for (const [i, key] of lane.entries()) {
       const prev = lane[i - 1];
       if (
@@ -382,6 +475,7 @@ export function buildMotion(
   return {
     version: 1,
     routes,
+    running,
     fuel: {
       engine: "1HD-T",
       order,

@@ -177,4 +177,6 @@ Run `npm test` and use `node_modules/.bin/tsx src/scripts/export-explorer.ts ../
 
 `motion.routes` contains ordered paths through the existing component IDs. Multiple lanes can share a prefix and reach separate outputs. Each route supplies reference pages and equipment conditions. A route describes a function at one operating state. It cannot establish installed hardware, confirm a diagnostic result or authorize a test. No private file, case or vehicle identifier belongs in this graph.
 
+`motion.running` links the 720° four-stroke cycle to the timing gears, overhead cam, distributor and each cylinder’s gas exchange and injection paths. Its modes refer to existing entries in `motion.routes`. Use `motion.fuel.order` for event order and the branch cylinder number for physical placement. The turbo has no fixed crank ratio. The viewer supplies illustrative lift curves and load variation independently of diagnostic evidence and service specifications.
+
 For a new route, link the physical parts, define paths in `src/lib/knowledge/motion.ts`, exercise applicable and conflicting equipment in the tests, and export the graph. Graph construction checks each transition in both directions. Run the frontend's `npm run check:flow` to confirm every stage resolves to a selectable mesh.
