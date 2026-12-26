@@ -162,3 +162,48 @@ it("links the chamber, bypass and pressure feedback to verified hardware and dia
       expect(Object.hasOwn(fuelGraph.checks, check)).toBe(true);
   }
 });
+
+it("traces only identified manual branches and keeps CHG on L, not on S", () => {
+  const paths = graph.motion.circuits;
+  const find = (id: string) => paths.find((p) => p.id === id)!;
+  const keys = (id: string) => find(id).steps.map((n) => n.target);
+  expect(new Set(paths.map((p) => p.id)).size).toEqual(paths.length);
+  for (const path of paths) {
+    expect(path.sources.length).toBeGreaterThan(0);
+    expect(path.sources.every((s) => Number.isInteger(s.pdfPage))).toBe(true);
+    for (const { target } of path.steps)
+      expect(graph.links[target], target).toBeDefined();
+    for (const rule of path.requires) {
+      const [k, v] = rule.split(":");
+      for (const value of v.split(","))
+        expect(
+          fuelGraph.options[k as keyof typeof fuelGraph.options]?.[
+            Number(value)
+          ],
+          rule,
+        ).toBeDefined();
+    }
+  }
+  expect(keys("sense")).toEqual([
+    "battery.positive",
+    "distribution.am1",
+    "alternator.sense",
+    "alternator.regulator",
+  ]);
+  expect(ids("distribution.chg")).not.toContain("alternator.sense");
+  expect(keys("lamp").slice(-3)).toEqual([
+    "harness.lamp",
+    "distribution.chg",
+    "alternator.lamp",
+  ]);
+  expect(keys("fuel-cut").slice(-2)).toEqual(["pump.solenoid", "engine.block"]);
+  expect(find("fuel-cut").sources).toEqual([
+    { manual: "RM184E", printedPage: "WG-4", pdfPage: 1001 },
+  ]);
+  expect(keys("fixed")).not.toContain("preheat.main");
+  expect(keys("manual")).not.toContain("startControl.neutral");
+  expect(keys("auto")).toContain("startControl.neutral");
+  expect(keys("changeover")).toContain("changeover.stlink");
+  expect(ids("preheat.super")).toContain("distribution.ign");
+  expect(ids("preheat.fixed")).not.toContain("distribution.engine");
+});

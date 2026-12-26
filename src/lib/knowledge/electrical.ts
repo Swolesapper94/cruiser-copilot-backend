@@ -553,8 +553,8 @@ export const electricalGroups = {
         "Separate high-current protection for the heater circuit.",
       ],
       chg: [
-        "Charge sense fuse",
-        "Protected S sense branch, independent of the high-current B lead.",
+        "CHG warning-lamp fuse",
+        "RM172E CH-3 places this fuse between the discharge warning lamp and alternator L. The S input uses the AM1 branch.",
       ],
       ign: [
         "IGN fuse",
@@ -562,11 +562,11 @@ export const electricalGroups = {
       ],
       engine: [
         "ENGINE fuse",
-        "Power supply branch for the preheat controller.",
+        "Supplies the glow indicator on the HDJ80 ST-2 and ST-9 diagrams. Check the applicable market sheet.",
       ],
       gauge: [
         "GAUGE fuse",
-        "Instrument supply and changeover timer branch where fitted.",
+        "Instrument and changeover timer supply where fitted. The station-wagon wiring sheet 4 also shows a glow indicator supply here.",
       ],
       block: [
         "Engine bay relay block",
@@ -908,11 +908,21 @@ export function linkElectrical(pair: Pair) {
     "alternator.regulator",
     "Senses via",
   );
-  pair("alternator.sense", "Fed through", "distribution.chg", "Supplies");
+  pair(
+    "alternator.sense",
+    "Fed through",
+    "distribution.am1",
+    "Supplies sense input",
+  );
   pair("alternator.ign", "Enables", "alternator.regulator", "Powered via");
   pair("alternator.ign", "Fed through", "distribution.ign", "Supplies");
   pair("alternator.lamp", "Driven by", "alternator.regulator", "Signals via");
-  pair("alternator.lamp", "Signals", "harness.lamp", "Indicated by");
+  pair(
+    "alternator.lamp",
+    "Connected through",
+    "distribution.chg",
+    "Connects to L",
+  );
   pair("glow.rail", "Powered by", "harness.glow", "Supplies");
   pair("glow.nuts", "Clamp", "glow.rail", "Held by");
   pair("glow.stem", "Contacts", "glow.rail", "Feeds");
@@ -922,10 +932,10 @@ export function linkElectrical(pair: Pair) {
   pair("glow.element", "Fed by", "glow.stem", "Feeds");
   pair("glow.element", "Heats", "glow.tips", "Heated by");
   pair("glow.tips", "Supported by", "glow.bodies", "Support");
-  pair("preheat.super", "Powered via", "distribution.engine", "Supplies");
+  pair("preheat.super", "Powered via", "distribution.ign", "Supplies");
   pair("preheat.super", "Monitors", "alternator.lamp", "Signals");
   pair("preheat.super", "Drives", "preheat.indicator", "Controlled by");
-  pair("preheat.fixed", "Powered via", "distribution.engine", "Supplies");
+  pair("preheat.fixed", "Powered via", "distribution.ign", "Supplies");
   pair("preheat.fixed", "Monitors", "alternator.lamp", "Signals");
   pair("preheat.fixed", "Drives", "preheat.indicator", "Controlled by");
   pair("preheat.connector", "Connects to", "preheat.super", "Uses");
@@ -943,14 +953,50 @@ export function linkElectrical(pair: Pair) {
   pair("preheat.single", "Controlled by", "preheat.fixed", "Commands");
   pair("preheat.single", "Power from", "distribution.glow", "Supplies");
   pair("preheat.single", "Feeds", "harness.glow", "Powered by");
-  pair("preheat.indicator", "Fed by", "distribution.ign", "Supplies");
+  pair(
+    "preheat.indicator",
+    "Fed via ST-2 / ST-9",
+    "distribution.engine",
+    "Feeds indicator in ST-2 / ST-9",
+  );
+  pair(
+    "preheat.indicator",
+    "Fed via W/G 4",
+    "distribution.gauge",
+    "Feeds indicator in W/G 4",
+  );
   pair("distribution.main", "Draws from", "battery.positive", "Feeds");
   pair("distribution.junction", "Supplied by", "distribution.main", "Feeds");
   pair("distribution.am1", "Draws from", "distribution.junction", "Supplies");
   pair("distribution.am2", "Supplies", "startControl.run", "Powered by");
-  pair("distribution.am2", "Draws from", "battery.positive", "Feeds");
+  pair("distribution.am2", "Supplied via", "distribution.am1", "Feeds switch");
+  pair(
+    "distribution.am1",
+    "Protected branch from",
+    "battery.positive",
+    "Supplies AM1 branch",
+  );
+  pair(
+    "distribution.main",
+    "Feeds relay via",
+    "startControl.plug12",
+    "Supplied via",
+  );
+  pair(
+    "harness.charge",
+    "Protected by",
+    "distribution.main",
+    "Protects output lead",
+  );
+  pair("distribution.ign", "Feeds fuel cut via", "harness.stop", "Fed through");
+  pair(
+    "pump.solenoid",
+    "Returns to EC on W/G 4",
+    "engine.block",
+    "Ground for fuel cut on W/G 4",
+  );
   pair("distribution.glow", "Draws from", "battery.positive", "Feeds");
-  pair("distribution.chg", "Supplied by", "distribution.junction", "Feeds");
+  pair("distribution.chg", "In series with", "harness.lamp", "Returns via");
   pair("distribution.ign", "Located in", "distribution.panel", "Holds");
   pair("distribution.engine", "Switched by", "startControl.run", "Supplies");
   pair("distribution.engine", "Located in", "distribution.panel", "Holds");

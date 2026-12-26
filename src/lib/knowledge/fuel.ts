@@ -6878,6 +6878,7 @@ export const fuelGraph = {
         "alternator.rectifier",
         "alternator.output",
         "harness.charge",
+        "distribution.main",
         "battery.positive",
       ],
     },
@@ -6885,9 +6886,7 @@ export const fuelGraph = {
       name: "Regulator sense",
       parts: [
         "battery.positive",
-        "distribution.main",
-        "distribution.junction",
-        "distribution.chg",
+        "distribution.am1",
         "alternator.sense",
         "alternator.regulator",
       ],
@@ -6898,6 +6897,7 @@ export const fuelGraph = {
         "startControl.run",
         "distribution.ign",
         "harness.lamp",
+        "distribution.chg",
         "alternator.lamp",
         "alternator.regulator",
       ],
@@ -6948,7 +6948,7 @@ export const fuelGraph = {
     {
       name: "Fixed-delay command",
       parts: [
-        "distribution.engine",
+        "distribution.ign",
         "preheat.fixed",
         "preheat.single",
         "harness.glow",

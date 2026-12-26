@@ -1,3 +1,4 @@
+import { circuits } from "./circuits";
 // Ordered functional paths are separate from browsing links. In particular,
 // supports, neighbours and return lines are never inferred as supply paths.
 type Link = { relation: string; target: string };
@@ -492,6 +493,7 @@ export function buildMotion(
     ...running.induction,
     ...running.injection,
     ...running.combustion,
+    ...circuits.map((c) => c.steps.map((t) => t.target)),
     ...routes.flatMap((r) => r.paths),
   ]) {
     for (const [i, key] of lane.entries()) {
@@ -508,6 +510,10 @@ export function buildMotion(
   return {
     version: 1,
     routes,
+    circuits: circuits.map(({ pages, ...c }) => ({
+      ...c,
+      sources: pages.map(page),
+    })),
     running,
     fuel: {
       engine: "1HD-T",

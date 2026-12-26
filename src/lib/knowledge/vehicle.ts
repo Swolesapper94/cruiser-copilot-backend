@@ -1255,6 +1255,7 @@ const offsets: Record<string, number> = {
   LU: 247,
   ST: 268,
   CH: 298,
+  WG: 997, // RM184E station-wagon wiring sheets follow D-4.
   BO: 715,
   SA: 250,
   SR: 480,
