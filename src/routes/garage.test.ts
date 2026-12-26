@@ -79,6 +79,9 @@ it("protects enrollment, fleet revisions, files, case credentials and two-device
       sessions: [],
     }),
   );
+  const asset = revision("synthetic") + ".webp";
+  files.set("garage/v1/atlas/" + asset, "synthetic");
+  files.set("garage/v1/atlas.json", JSON.stringify({ schema: 1, items: [] }));
   const fleet = { active: "", trucks: [], cases: {} };
   files.set("garage/v1/fleet.json", JSON.stringify(fleet));
   files.set("garage/v1/history.json", "[]");
@@ -87,6 +90,8 @@ it("protects enrollment, fleet revisions, files, case credentials and two-device
   await request(app).get(garage).expect(200, { signedIn: false });
   for (const path of [
     "library",
+    "atlas",
+    "atlas/" + asset,
     "files/engine",
     "files/front",
     "reference/lash",
@@ -122,6 +127,31 @@ it("protects enrollment, fleet revisions, files, case credentials and two-device
     .send({ password, code: "bad" })
     .expect(401);
   const phone = await signIn(true);
+  await request(app)
+    .get(garage + "/atlas")
+    .set(phone)
+    .expect("Cache-Control", /private, no-store/)
+    .expect(200, { schema: 1, items: [] });
+  await request(app)
+    .get(garage + "/atlas/" + asset)
+    .set(phone)
+    .expect("Cache-Control", /no-store/)
+    .expect("Cross-Origin-Resource-Policy", "same-origin")
+    .expect("Content-Type", /image\/webp/)
+    .expect(200);
+  for (const id of [
+    "owner.json",
+    "..%2Fowner.json",
+    "front",
+    "file.gif",
+    asset + ".html",
+    revision("absent") + ".gif",
+  ]) {
+    await request(app)
+      .get(garage + "/atlas/" + id)
+      .set(phone)
+      .expect(404);
+  }
   await request(app)
     .get(garage + "/reference/lash")
     .set(phone)
@@ -288,5 +318,9 @@ it("protects enrollment, fleet revisions, files, case credentials and two-device
       .get(garage + "/files/engine")
       .set(device)
       .expect(401);
+  await request(app)
+    .get(garage + "/atlas/" + asset)
+    .set(second)
+    .expect(401);
   vi.unstubAllEnvs();
 });

@@ -320,6 +320,35 @@ garageRouter.put("/fleet", async (req, res) => {
 garageRouter.get("/library", async (_req, res) => {
   res.json((await read("library")).data);
 });
+// Only the offline importer can publish a library. User-provided paths and
+// Drive URLs never reach Blob. Keep these routes below session validation.
+garageRouter.get("/atlas", async (_req, res) => {
+  const file = await get(prefix + "atlas.json", {
+    ...options(),
+    useCache: false,
+  });
+  if (!file || file.statusCode !== 200) return reject(res, 404);
+  res.type("application/json");
+  await pipeline(
+    Readable.fromWeb(file.stream as import("node:stream/web").ReadableStream),
+    res,
+  );
+});
+garageRouter.get("/atlas/:asset", async (req, res) => {
+  const { asset } = req.params;
+  if (!/^[a-f0-9]{64}\.(webp|gif)$/.test(asset)) return reject(res, 404);
+  const file = await get(prefix + "atlas/" + asset, {
+    ...options(),
+    useCache: false,
+  });
+  if (!file || file.statusCode !== 200) return reject(res, 404);
+  res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
+  res.type(asset.endsWith(".gif") ? "image/gif" : "image/webp");
+  await pipeline(
+    Readable.fromWeb(file.stream as import("node:stream/web").ReadableStream),
+    res,
+  );
+});
 // Session middleware above is mandatory, including for byte-range reads.
 // No caller-supplied PDF coordinates, stream fragments or raw OCR leave here.
 garageRouter.get("/reference/:check", async (req, res) => {
