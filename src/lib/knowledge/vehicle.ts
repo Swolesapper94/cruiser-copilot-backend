@@ -221,6 +221,10 @@ export const systems = {
         "Dedicated delivery to cylinder 6. Preserve the actual routing and cylinder identity.",
       ],
 
+      clamps: [
+        "Injection pipe clamps",
+        "Support the rigid pipe runs against vibration. Catalogue callouts 23741 and 23742 identify different clamp families. Check the actual routing and locations.",
+      ],
       unions: [
         "Pipe union nuts",
         "Seat the high-pressure pipes at the pump and nozzle ends.",
@@ -250,6 +254,10 @@ export const systems = {
       head: [
         "Filter head",
         "Routes incoming and filtered fuel through separate galleries.",
+      ],
+      media: [
+        "Filter media",
+        "Pleated medium shown inside the spin-on element for explanation. Service the element as a unit. The internal layout varies by supplier.",
       ],
       can: [
         "Filter canister",
@@ -621,13 +629,61 @@ export const systems = {
   cabin: {
     name: "Body shell",
     scope:
-      "Exterior envelope and closures. This view omits the interior and crash structure.",
+      "Body panels, closures, glass, fittings and representative cabin trim. Confirm door, seat, mirror and lamp variations on the vehicle.",
     refs: ["BO-7", "BO-18", "BO-60"],
     parts: {
       shell: ["Main shell", "Locates roof, pillars and doors."],
       roof: ["Roof panel", "Spans the body above the side openings."],
       glass: ["Glazing", "Includes windscreen, side and rear glass."],
-      trim: ["Trim & mirrors", "Exterior fittings on the side panels."],
+      trim: ["Body trim", "Side strips and exterior finishing pieces."],
+      fenders: [
+        "Front fenders",
+        "Outer panels surrounding the front wheel openings.",
+      ],
+      arches: [
+        "Wheel arch trim",
+        "Protects the wheel openings and carries the rear splash flaps in this view.",
+      ],
+      frontDoors: [
+        "Front door panels",
+        "Pair of front outer door panels. Glazing and handles separate for inspection.",
+      ],
+      rearDoors: [
+        "Rear door panels",
+        "Second row outer panels shaped around the rear wheel arches.",
+      ],
+      backDoor: [
+        "Back door",
+        "Representative rear closure. Verify the fitted split tailgate or door arrangement.",
+      ],
+      handles: [
+        "Door handles",
+        "External handles and bezels for the side doors.",
+      ],
+      mirrors: [
+        "Mirrors",
+        "Door-mounted exterior mirrors and the cabin mirror. Mounts vary by market.",
+      ],
+      wipers: [
+        "Wiper arms & blades",
+        "Front and rear screen wiping assemblies.",
+      ],
+      steps: [
+        "Side steps",
+        "Illustrative running boards and their mounting brackets.",
+      ],
+      rearBumper: [
+        "Rear bumper",
+        "Protective rear beam and step. Verify accessories before ordering.",
+      ],
+      dashboard: [
+        "Dashboard",
+        "Instrument panel and top vents. Instrument layout depends on the market.",
+      ],
+      seats: [
+        "Seats & head restraints",
+        "First and second row seating, representative upholstery and seat rails.",
+      ],
       lights: ["Rear lamps", "Provide rear lighting and signalling."],
     },
   },
@@ -657,6 +713,10 @@ export const systems = {
       lights: [
         "Front lamps",
         "Headlights and turn signals define the outboard corners.",
+      ],
+      indicators: [
+        "Front turn signals",
+        "Amber signal lenses and housings. Fascia arrangements differ by year.",
       ],
       bumper: ["Bumper", "Spans the front frame ends."],
     },
@@ -724,6 +784,7 @@ for (let n = 1; n <= 6; n++) {
   pair("pump.delivery", "Pressurise", line, "Supplied by");
   pair(line, "Feeds one of six", "injectors.holder", "Connected through");
   pair(line, "Secured by", "pipes.unions", "Retain");
+  pair(line, "Supported by", "pipes.clamps", "Support");
 }
 within(
   "pipes",
@@ -816,6 +877,11 @@ pair("axles.front", "Damped by", "chassis.dampers", "Act on");
 pair("brakes.disc", "Turns with", "wheels.hub", "Carries");
 pair("brakes.caliper", "Mounts at", "axles.front", "Supports");
 pair("chassis.rails", "Support", "cabin.shell", "Mounted on");
+pair("chassis.rails", "Carry", "cabin.rearBumper", "Secured to");
+pair("cabin.fenders", "Flank", "bonnet.panel", "Between");
+pair("cabin.arches", "Surround", "wheels.tyre", "Moves within");
+pair("cabin.dashboard", "Surrounds", "steering.column", "Passes through");
+pair("grille.indicators", "Fitted beside", "grille.lights", "Flanked by");
 pair("chassis.members", "Support", "gearbox.case", "Supported by");
 pair("tank.straps", "Anchor to", "chassis.rails", "Carry");
 pair("steering.column", "Passes through", "cabin.shell", "Accommodates");
@@ -839,6 +905,10 @@ within(
 within(
   "injectors",
   ["nut", "Clamps", "nozzle", "Retained by"],
+  ["holder", "Houses", "spring", "Housed in"],
+  ["holder", "Locates", "adjust", "Seats in"],
+  ["pin", "Passes through", "distance", "Guides"],
+  ["dowels", "Align", "nozzle", "Indexed by"],
   ["nut", "Threads onto", "holder", "Accepts"],
   ["nozzle", "Guides", "needle", "Slides in"],
   ["nozzle", "Seats against", "distance", "Locates"],
@@ -854,6 +924,8 @@ within(
 );
 within(
   "filter",
+  ["can", "Contains", "media", "Contained in"],
+  ["media", "Filters flow through", "head", "Routes fuel through"],
   ["support", "Carries", "head", "Secured by"],
   ["drainRing", "Seals", "drain", "Sealed by"],
   ["primer", "Mounted on", "head", "Carries"],
@@ -960,6 +1032,23 @@ within(
 within(
   "cabin",
   ["shell", "Supports", "roof", "Supported by"],
+  ["shell", "Locates", "frontDoors", "Hung on"],
+  ["shell", "Locates", "rearDoors", "Hung on"],
+  ["shell", "Carries", "backDoor", "Mounted on"],
+  ["shell", "Carries", "fenders", "Attached to"],
+  ["fenders", "Border", "arches", "Follow"],
+  ["frontDoors", "Carry", "handles", "Operate"],
+  ["rearDoors", "Carry", "handles", "Operate"],
+  ["frontDoors", "Carry", "mirrors", "Mounted on"],
+  ["frontDoors", "Locate", "glass", "Moves in"],
+  ["rearDoors", "Locate", "glass", "Moves in"],
+  ["backDoor", "Frames", "glass", "Mounted in"],
+  ["wipers", "Sweep", "glass", "Cleared by"],
+  ["shell", "Locates", "seats", "Anchored to"],
+  ["shell", "Houses", "dashboard", "Mounted to"],
+  ["steps", "Provide access to", "rearDoors", "Reached via"],
+  ["steps", "Provide access to", "frontDoors", "Reached via"],
+  ["rearBumper", "Sits below", "backDoor", "Above"],
   ["shell", "Locates", "glass", "Located by"],
   ["shell", "Carries", "trim", "Attached to"],
   ["lights", "Fitted to", "shell", "Carries"],

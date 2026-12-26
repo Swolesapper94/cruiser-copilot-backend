@@ -532,7 +532,7 @@ const modes = [
   mode(
     "filter",
     "Restricted element",
-    "filter.can filter.head filter.primer lines.inlet",
+    "filter.can filter.media filter.head filter.primer lines.inlet",
     ["power", "smoke", "stop"],
     ["element", "prime"],
     ["trace", "pattern"],
@@ -654,6 +654,16 @@ const modes = [
       "A wet return banjo, holder or pump outlet can look similar.",
       ["holder-leak"],
     ),
+  ),
+  mode(
+    "pipe-support",
+    "Pipe support loose or rubbing",
+    pipes.join(" ") + " pipes.clamps",
+    ["noise", "leak", "service"],
+    ["pipe"],
+    ["order", "leakoff"],
+    "Wear at a support or a displaced isolator warrants following that pipe to both unions.",
+    "Confirm the clamp layout and rule out a leak from the adjacent return pipe. Inspect only with the system depressurised.",
   ),
   mode(
     "crossed",

@@ -40,3 +40,22 @@ it("serves a connected assembly graph with bidirectional subsystem links and com
     pdfPage: 157,
   });
 });
+
+it("connects each pipe to its shared supports and preserves navigation back to fitted assemblies", () => {
+  const targets = (key: string) => g.links[key].map((link) => link.target);
+  const supported = Array.from({ length: 6 }, (_, i) => "pipes.line" + (i + 1));
+  expect(targets("pipes.clamps").sort()).toEqual(supported);
+  for (const id of [
+    "pipes.clamps",
+    "filter.media",
+    "cabin.frontDoors",
+    "injectors.shim",
+    "injectors.adjust",
+  ]) {
+    for (const linked of targets(id)) expect(targets(linked)).toContain(id);
+  }
+  expect(targets("filter.media")).toEqual(
+    expect.arrayContaining(["filter.can", "filter.head"]),
+  );
+  expect(targets("cabin.frontDoors")).toContain("cabin.mirrors");
+});
