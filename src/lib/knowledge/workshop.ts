@@ -30,6 +30,44 @@ type Field = [
   conditionPosition?: number,
 ];
 const table = {
+  stripFit: [
+    [
+      "Application window",
+      768,
+      "maximum",
+      [1],
+      "min",
+      "Only for the specified side moulding adhesive",
+    ],
+    [
+      "Wait before washing",
+      768,
+      "minimum",
+      [8],
+      "h",
+      "After installation in BO-53",
+    ],
+  ],
+  screenLeak: [
+    [
+      "Approximate sealer hardening time",
+      775,
+      "approx",
+      [6],
+      "h",
+      "BO-60 sealer only. Not a safe drive-away time.",
+    ],
+  ],
+  roofTravel: [
+    [
+      "Sliding panel operation",
+      785,
+      "approx",
+      [1],
+      "s",
+      "Factory sliding roof, BO-70",
+    ],
+  ],
   pickupSignal: [
     [
       "Diesel pickup resistance",

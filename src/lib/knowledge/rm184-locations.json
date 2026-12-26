@@ -193,5 +193,20 @@
     "start": 95172216,
     "size": 2277,
     "sha256": "61e20b87bb1c75e3be58683b72926baeea9fb5d6d55e3ecb7c0e199fcf17eb5c"
+  },
+  "768": {
+    "start": 77084090,
+    "size": 1868,
+    "sha256": "8c6a8520da5fd66cc89a7efdd21eaa4eaf7de26796d5ebc5baea79621a8ff4f4"
+  },
+  "775": {
+    "start": 77653299,
+    "size": 1711,
+    "sha256": "07cac99a5886edbbf14e2cfdef1f91f546c3d7bc5f1b51894f597440463fa6b8"
+  },
+  "785": {
+    "start": 78633386,
+    "size": 2686,
+    "sha256": "4af0a5dda9423c39811251b63412a101444b80e0d2e87432f063bbc604648c96"
   }
 }

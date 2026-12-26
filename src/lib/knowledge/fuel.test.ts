@@ -1,3 +1,4 @@
+import { coachGroups } from "./coach";
 import { bodyGroups } from "./body";
 import { electricalGroups } from "./electrical";
 import { expect, it } from "vitest";
@@ -126,6 +127,19 @@ it("covers the running gear and distinguishes hub and steering preload", () => {
     "frontBrake",
     "rearDisc",
     "rearDrum",
+    "panels",
+    "frontDoor",
+    "rearDoor",
+    "liftGate",
+    "swingGate",
+    "seals",
+    "roofSlide",
+    "trimPack",
+    "dashPanel",
+    "frontSeat",
+    "rearSeats",
+    "restraints",
+    "mounts",
     "headlamp",
     "bodyLamps",
     "switchgear",
@@ -261,6 +275,7 @@ it("traces the body circuits through reciprocal component links and verifies man
     if (
       !path.some(
         (k) =>
+          Object.hasOwn(coachGroups, k.split(".")[0]) ||
           Object.hasOwn(bodyGroups, k.split(".")[0]) ||
           Object.hasOwn(electricalGroups, k.split(".")[0]),
       )
@@ -283,4 +298,21 @@ it("traces the body circuits through reciprocal component links and verifies man
   });
   expect(f.checks.rearDelay.requires).toEqual(["taildoor:0"]);
   expect(f.checks.pickupSignal.requires).toEqual(["cluster:0", "engine:0"]);
+});
+
+it("keeps glazing, opposite closures and mounting stations distinct", () => {
+  const targets = (k: string) => g.links[k].map((e) => e.target);
+  expect(targets("rearDoor.fixed")).toContain("rearDoor.division");
+  expect(targets("rearDoor.fixed")).not.toContain("seals.sash");
+  expect(targets("liftGate.striker")).toContain("liftGate.lower");
+  expect(targets("swingGate.links")).toEqual(
+    expect.arrayContaining(["swingGate.top", "swingGate.bottom"]),
+  );
+  expect(f.optionalParts["gateType:0"]).not.toContain("swingGate");
+  expect(f.checks.roofTravel.sources[0]).toEqual({
+    manual: "RM184E",
+    printedPage: "BO-70",
+    pdfPage: 785,
+  });
+  expect(targets("mounts.twoRight")).toContain("mounts.twoUpper");
 });

@@ -93,6 +93,8 @@ it("protects enrollment, fleet revisions, files, case credentials and two-device
     "reference/hubDrag",
     "reference/autoLag",
     "reference/padAus",
+    "reference/roofTravel",
+    "reference/stripFit",
     "reference/roomSense",
     "reference/pickupSignal",
     "reference/motor24",
@@ -145,6 +147,9 @@ it("protects enrollment, fleet revisions, files, case credentials and two-device
     ],
     chassis: [
       "hubDrag",
+      "stripFit",
+      "screenLeak",
+      "roofTravel",
       "pickupSignal",
       "oilDial",
       "gridTime",

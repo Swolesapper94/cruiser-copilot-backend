@@ -1,4 +1,5 @@
-import {bodyGroups,linkBody} from "./body";
+import { coachGroups, linkCoach } from "./coach";
+import { bodyGroups, linkBody } from "./body";
 import { electricalGroups, linkElectrical } from "./electrical";
 import { runningGroups, linkRunning } from "./running";
 import { drivelineGroups, linkDriveline } from "./driveline";
@@ -560,6 +561,7 @@ export const systems = {
   },
   ...electricalGroups,
   ...bodyGroups,
+  ...coachGroups,
   radiator: {
     name: "Radiator & cooling",
     scope:
@@ -1225,6 +1227,7 @@ linkMechanicalParts(pair);
 linkRunning(pair);
 linkElectrical(pair);
 linkBody(pair);
+linkCoach(pair);
 linkDriveline(pair);
 // Lift cross-assembly edges to the overview, retaining precise endpoints
 // at component level. A link is navigational, never a fitment assertion.

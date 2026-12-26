@@ -189,7 +189,7 @@ fuel delivery. The return link identifies the upstream assembly. Group-level
 edges provide a shorter route across systems. Traversing a link records no
 observation and never changes the diagnostic score.
 
-The current revision covers 63 illustrative assemblies. Scope and printed
+The current revision covers 76 illustrative assemblies. Scope and printed
 and PDF locators belong to the assembly. A citation locates information
 about that mechanism, not a drawing of the rendered mesh. Styling references
 may have no manual locator. The front brake, wheel and nozzle views enlarge
@@ -296,7 +296,7 @@ indexing each compressed stream. Verify token positions in `workshop.ts`
 against those pages. Never substitute another column or auto-match a similar
 page number. Keep the PDF and extracted rows out of source control.
 With matching copies at ignored paths `data/manuals/engine.pdf` and
-`data/manuals/chassis.pdf`, `npm test` also checks all 165 rows and exercises
+`data/manuals/chassis.pdf`, `npm test` also checks all 169 rows and exercises
 signed-in range reads across both manuals.
 The client restricts display by configuration, including the manual gearbox
 condition for the TC-8 boost test. Treat results as reference data until
@@ -401,3 +401,25 @@ component. It gives a place to inspect. It neither proves a common
 physical terminal nor changes a diagnostic score. Body, frame, engine,
 glass and dash return paths must be verified independently on the truck.
 Never use illustrative colours, positions or names as probing instructions.
+
+## Body structure, doors, glazing, interior and body mounts
+
+13 assemblies cover 204 component groups, 44 failure modes with 44 checks,
+and 47 paths. A path follows interfaces, motion, retention or water entry.
+It is not a service sequence. The lower tailboard carries the upper latch
+striker on the split gate. The swing doors use a separate centre latch and
+remote upper and lower locks. The fixed pane in a rear passenger door has
+its own division bar, independent of cargo quarter glazing.
+
+RM184E BO describes the body features and inspection areas. Fault links
+include derived diagnostic alternatives. Side moulding, screen and sliding
+roof timing references are resolved only through the protected library.
+The hardening reference must never be used as a safe drive-away time.
+Restraint, locking, structural and heavy-panel concerns need professional
+assessment before use.
+
+[Japan group 52-51](https://www.toyodiy.com/parts/p_J_1992_TOYOTA_LAND+CRUISER_HDJ81V-RNPEX_5251.html)
+provides candidate mount station names for one example. BO-99 and BO-100
+cover frame measurement. Neither establishes an installed washer sequence,
+clamping torque or body lift. Identify the frame, month, side, station and
+actual support before assigning fitment.
