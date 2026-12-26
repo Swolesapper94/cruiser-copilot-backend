@@ -141,6 +141,9 @@ async function read(name: string) {
   const file = await get(prefix + name + ".json", {
     ...options(),
     useCache: false,
+    // Keep the stored representation’s strong ETag for conditional writes.
+    // Compressed JSON can carry a weak transfer ETag instead.
+    headers: { "Accept-Encoding": "identity" },
   });
   if (!file || file.statusCode !== 200 || !file.blob.etag)
     throw Error("Garage is not provisioned");

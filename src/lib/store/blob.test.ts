@@ -45,6 +45,7 @@ it("uses private, uncached storage and validates a separate per-case bearer afte
   expect(storage.get).toHaveBeenCalledWith(path, {
     access: "private",
     useCache: false,
+    headers: { "Accept-Encoding": "identity" },
   });
   await fresh.update(session.id, (s) => ({ ...s, complaint: "Changed" }));
   expect(storage.put.mock.calls[1][2]).toMatchObject({

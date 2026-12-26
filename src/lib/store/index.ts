@@ -169,6 +169,9 @@ export class BlobSessionStore implements SessionStore {
     const result = await get(blobPath(id), {
       access: "private",
       useCache: false,
+      // Keep the stored representation’s strong ETag for conditional writes.
+      // Compressed JSON can carry a weak transfer ETag instead.
+      headers: { "Accept-Encoding": "identity" },
     });
     if (!result || result.statusCode !== 200) return;
     const raw = JSON.parse(await new Response(result.stream).text());
@@ -239,6 +242,7 @@ export class BlobSessionStore implements SessionStore {
   async delete(id: string) {
     const stored = await this.read(id);
     if (!stored) return false;
+    if (!stored.etag) throw Error("missing_case_revision");
     await del(blobPath(id), { ifMatch: stored.etag });
     return true;
   }
