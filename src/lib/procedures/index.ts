@@ -47,6 +47,7 @@ const rawProcedures = [
       {
         id: "step-1-prepare",
         order: 1,
+        location: { target: "pump.body" },
         instruction:
           "Confirm the vehicle record is complete and the engine is cold before touching anything.",
         oemNotes: [
@@ -63,6 +64,7 @@ const rawProcedures = [
       {
         id: "step-2-resolve-spec",
         order: 2,
+        location: { target: "pump.plunger", check: "timing" },
         instruction:
           "Resolve the applicable plunger-stroke specification for this vehicle before any measurement is interpreted.",
         oemNotes: [
@@ -84,6 +86,7 @@ const rawProcedures = [
       {
         id: "step-3-access",
         order: 3,
+        location: { target: "pump.head", check: "timing" },
         instruction:
           "Gain access to the pump's distributive head plug and protect the surrounding area from debris.",
         oemNotes: [
@@ -106,6 +109,7 @@ const rawProcedures = [
       {
         id: "step-4-set-position",
         order: 4,
+        location: { target: "engine.crank", check: "timing" },
         instruction:
           "Set the engine to the crank position required by the procedure, on the correct stroke.",
         oemNotes: [
@@ -126,6 +130,7 @@ const rawProcedures = [
       {
         id: "step-5-measure",
         order: 5,
+        location: { target: "pump.plunger", check: "timing" },
         instruction:
           "Fit the dial indicator, zero it as the procedure requires, and record the plunger stroke you measure.",
         oemNotes: [
@@ -144,6 +149,7 @@ const rawProcedures = [
       {
         id: "step-6-interpret",
         order: 6,
+        location: { target: "pump.plunger", check: "timing" },
         instruction:
           "Compare the measured value with the applicable specification. Do not adjust anything until the comparison is valid.",
         oemNotes: [
@@ -167,6 +173,7 @@ const rawProcedures = [
       {
         id: "step-7-reassemble",
         order: 7,
+        location: { target: "pump.head" },
         instruction:
           "Refit the plug with new sealing hardware, restore everything you removed, and prime the system.",
         oemNotes: [
@@ -185,6 +192,7 @@ const rawProcedures = [
       {
         id: "step-8-validate",
         order: 8,
+        location: { target: "pump.body" },
         instruction:
           "Check for leaks, start the engine, and compare the behaviour with the original complaint.",
         oemNotes: [

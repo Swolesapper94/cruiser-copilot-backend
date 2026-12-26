@@ -80,13 +80,15 @@ const diesel: Step[] = [
       "If supply and preheat are accounted for, request a cylinder comparison from a diesel specialist. Check cranking speed and timing safety first.",
   },
 ];
+export const supportsTruckMap = (v: Vehicle) =>
+  v.series === "80" &&
+  v.engineCode === "1HD-T" &&
+  (!v.manufacturer || /^toyota$/i.test(v.manufacturer)) &&
+  (!v.modelName || /^land\s*cruiser$/i.test(v.modelName));
+
 const recipes: Recipe[] = [
   {
-    applies: (v) =>
-      v.series === "80" &&
-      v.engineCode === "1HD-T" &&
-      (!v.manufacturer || /^toyota$/i.test(v.manufacturer)) &&
-      (!v.modelName || /^land\s*cruiser$/i.test(v.modelName)),
+    applies: supportsTruckMap,
     build(a, session) {
       if (!["wont-start", "hard-start"].includes(a["complaint-category"]))
         return;

@@ -1,4 +1,7 @@
-import { validInspection } from "@/lib/diagnostic-policy/guides";
+import {
+  supportsTruckMap,
+  validInspection,
+} from "@/lib/diagnostic-policy/guides";
 import { knowledgeForSession } from "@/lib/knowledge/ontology";
 import { evidenceCatalog } from "@/lib/evidence/catalog";
 import { Router, type Response } from "express";
@@ -11,7 +14,11 @@ import {
   type ApiResult,
 } from "@/lib/api/handlers";
 import { uploadLimits } from "@/lib/config/env";
-import { nextQuestionFor, questionById } from "@/lib/diagnostic-policy";
+import {
+  evaluateSession,
+  nextQuestionFor,
+  questionById,
+} from "@/lib/diagnostic-policy";
 import { testById } from "@/lib/diagnostic-policy/tests-catalog";
 import { PROCEDURES } from "@/lib/procedures";
 import { seriesForModelCode } from "@/lib/retrieval";
@@ -36,9 +43,6 @@ import type { DiagnosticSession, EvidenceItem } from "@/types";
 export const sessionsRouter = Router();
 
 const MEDIA_TYPES = new Set(["photo", "video", "audio"]);
-const VALID_STEP_IDS = new Set(
-  PROCEDURES.flatMap((procedure) => procedure.steps.map((step) => step.id)),
-);
 
 async function send(res: Response, result: ApiResult) {
   if (res.locals.caseKey && res.req.method !== "GET" && result.status === 200) {
@@ -364,37 +368,60 @@ sessionsRouter.post("/:id/steps", async (req, res) => {
   if (!parsed.ok) return send(res, parsed.result);
 
   const { stepId, completed } = parsed.data;
-  if (!VALID_STEP_IDS.has(stepId)) {
+  const procedure = PROCEDURES.find((p) =>
+    p.steps.some((s) => s.id === stepId),
+  );
+  const step = procedure?.steps.find((s) => s.id === stepId);
+  if (!procedure || !step) {
     return send(res, errorResult(422, "unknown_procedure_step"));
   }
 
+  let blocked = false;
   const result = await mutateSession(
     req.params.id,
     credential(req, res, req.params.id),
-    (session) => ({
-      ...session,
-      actions:
-        session.completedStepIds.includes(stepId) === completed
-          ? session.actions
-          : [
-              ...(session.actions ?? []),
-              {
-                id: crypto.randomUUID(),
-                kind: completed ? "Step completed" : "Step reopened",
-                stepId,
-                note: PROCEDURES.flatMap((p) => p.steps).find(
-                  (step) => step.id === stepId,
-                )!.instruction,
-                occurredAt: new Date().toISOString(),
-                recordedAt: new Date().toISOString(),
-              },
-            ],
-      completedStepIds: completed
-        ? Array.from(new Set([...session.completedStepIds, stepId]))
-        : session.completedStepIds.filter((value) => value !== stepId),
-    }),
+    (session) => {
+      blocked = false;
+      if (session.completedStepIds.includes(stepId) === completed)
+        return session;
+      // Re-evaluate against the stored case inside the mutation. Another
+      // device may have changed the vehicle, evidence or an earlier step.
+      if (completed) {
+        const progress = evaluateSession(session).repairs?.find(
+          (p) => p.id === procedure.id,
+        );
+        if (progress?.current !== stepId || progress.blocked) {
+          blocked = true;
+          return session;
+        }
+      }
+      const now = new Date().toISOString();
+      return {
+        ...session,
+        actions: [
+          ...(session.actions ?? []),
+          {
+            id: crypto.randomUUID(),
+            kind: completed ? "Step completed" : "Step reopened",
+            stepId,
+            target: supportsTruckMap(session.vehicle)
+              ? step.location?.target
+              : undefined,
+            note: step.instruction,
+            occurredAt: now,
+            recordedAt: now,
+          },
+        ],
+        completedStepIds: completed
+          ? [...session.completedStepIds, stepId]
+          : session.completedStepIds.filter((value) => value !== stepId),
+      };
+    },
   );
-  await send(res, result);
+  await send(
+    res,
+    blocked ? errorResult(409, "procedure_step_blocked") : result,
+  );
 });
 
 sessionsRouter.post("/:id/outcome", async (req, res) => {

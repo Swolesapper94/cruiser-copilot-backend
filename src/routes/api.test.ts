@@ -310,3 +310,69 @@ it("keeps starting checks in their vehicle and branch, preserves observations an
   }).expect(422);
   await answer("cranking-speed", "no-crank").expect(409);
 });
+
+it("resumes a linked procedure, rejects locked or skipped steps and limits 3D to the mapped engine", async () => {
+  const { id, token } = await createSession();
+  const root = "/api/sessions/" + id,
+    auth = { authorization: "Bearer " + token };
+  const patch = (body: object) =>
+    request(app)
+      .patch(root + "/vehicle")
+      .set(auth)
+      .send(body)
+      .expect(200);
+  const toggle = (stepId: string, completed = true) =>
+    request(app)
+      .post(root + "/steps")
+      .set(auth)
+      .send({ stepId, completed });
+  const first = "step-1-prepare";
+  const bare = await patch({
+    series: "80",
+    engineCode: "1HD-T",
+    manufacturer: "Toyota",
+    modelName: "Land Cruiser",
+  });
+  expect(bare.body.update.repairs[0].blocked).toMatch(/vehicle details/);
+  expect(
+    bare.body.update.hypotheses.some((h: { location?: unknown }) => h.location),
+  ).toBe(true);
+  await toggle(first).expect(409);
+  const ready = await patch({
+    modelCode: "HDJ80",
+    productionYear: 1992,
+    market: "Japan",
+    pumpModel: "fixture",
+    acsdConfiguration: "present",
+  });
+  expect(ready.body.update.repairs[0].blocked).toBeUndefined();
+  expect(
+    ready.body.update.hypotheses.every(
+      (h: { location?: unknown }) => h.location,
+    ),
+  ).toBe(true);
+  await toggle("step-3-access").expect(409);
+  const saved = await toggle(first).expect(200);
+  expect(saved.body.update.repairs[0]).toMatchObject({
+    current: "step-2-resolve-spec",
+    completed: 1,
+    blocked: expect.stringMatching(/locked/i),
+  });
+  expect(saved.body.session.actions.at(-1).target).toBe("pump.body");
+  await toggle("step-2-resolve-spec").expect(409);
+  await toggle("step-8-validate").expect(409);
+  const reopened = await toggle(first, false).expect(200);
+  expect(reopened.body.session.completedStepIds).toEqual([]);
+  expect(reopened.body.update.repairs[0].current).toBe(first);
+  const other = await patch({ engineCode: "1HZ" });
+  expect(
+    other.body.update.hypotheses.every(
+      (h: { location?: unknown }) => !h.location,
+    ),
+  ).toBe(true);
+  const view = await request(app)
+    .get("/api/procedures/proc-injection-pump-timing?sessionId=" + id)
+    .set(auth)
+    .expect(200);
+  expect(view.body.procedure.steps[0].location).toBeUndefined();
+});

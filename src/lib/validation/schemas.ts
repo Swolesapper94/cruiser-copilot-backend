@@ -307,7 +307,13 @@ export const evidenceLinkSchema = z.object({
 
 export type EvidenceLink = z.infer<typeof evidenceLinkSchema>;
 
+const partLocation = z.object({
+  target: z.string().refine(isComponentTarget),
+  check: z.string().min(1).optional(),
+});
+
 export const hypothesisSchema = z.object({
+  location: partLocation.optional(),
   id: z.string().min(1),
   name: z.string().min(1),
   summary: z.string().min(1),
@@ -343,6 +349,7 @@ export type RecommendedTest = z.infer<typeof recommendedTestSchema>;
 /* ------------------------------------------------------------------ */
 
 export const procedureStepSchema = z.object({
+  location: partLocation.optional(),
   id: z.string().min(1),
   order: z.number().int().positive(),
   instruction: z.string().min(1),
@@ -471,6 +478,18 @@ export const safetyGateSchema = z.object({
 export type SafetyGate = z.infer<typeof safetyGateSchema>;
 
 export const diagnosticUpdateSchema = z.object({
+  repairs: z
+    .array(
+      z.object({
+        id: z.string(),
+        title: z.string(),
+        current: z.string().optional(),
+        completed: z.number().int().nonnegative(),
+        total: z.number().int().positive(),
+        blocked: z.string().optional(),
+      }),
+    )
+    .optional(),
   guide: z
     .object({
       id: z.string(),

@@ -1,3 +1,4 @@
+import { repairProgress, hypothesisLocation } from "./workshop";
 import { guideFor } from "./guides";
 import type {
   DiagnosticSession,
@@ -329,6 +330,7 @@ export function evaluateSession(
 
     return {
       id: definition.id,
+      location: hypothesisLocation(vehicle, definition.id),
       name: definition.name,
       summary: definition.summary,
       relativeScore: Math.min(Math.max(relativeScore, 0), 1),
@@ -384,8 +386,19 @@ export function evaluateSession(
       missingApplicabilityFields: [],
     });
 
+  const guide = guideFor(session);
   const update: DiagnosticUpdate = {
-    guide: guideFor(session),
+    guide,
+    repairs: repairProgress(
+      session,
+      missingFields,
+      specificationLocked,
+      guide?.visual?.phase === "hold"
+        ? guide.visual.message
+        : !branchAvailable
+          ? safetyGates[0].detail
+          : undefined,
+    ),
     vehicleStatus: { identified: vehicleIdentified, missingFields },
     summary: !branchAvailable
       ? safetyGates[0].detail

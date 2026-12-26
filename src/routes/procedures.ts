@@ -1,3 +1,4 @@
+import { supportsTruckMap } from "@/lib/diagnostic-policy/guides";
 import { Router } from "express";
 import { API_CONTRACT_VERSION } from "@/lib/api/contract";
 import { credential } from "./garage";
@@ -25,12 +26,10 @@ proceduresRouter.get("/:id", async (req, res) => {
     ),
   );
 
-  const sessionId = typeof req.query.sessionId === "string" ? req.query.sessionId : undefined;
+  const sessionId =
+    typeof req.query.sessionId === "string" ? req.query.sessionId : undefined;
   const session = sessionId
-    ? await sessionStore.authorize(
-        sessionId,
-        credential(req, res, sessionId),
-      )
+    ? await sessionStore.authorize(sessionId, credential(req, res, sessionId))
     : undefined;
   if (sessionId && !session) {
     const result = errorResult(404, "session_not_found");
@@ -41,7 +40,16 @@ proceduresRouter.get("/:id", async (req, res) => {
 
   res.json({
     contractVersion: API_CONTRACT_VERSION,
-    procedure,
+    procedure:
+      session && !supportsTruckMap(session.vehicle)
+        ? {
+            ...procedure,
+            steps: procedure.steps.map((step) => ({
+              ...step,
+              location: undefined,
+            })),
+          }
+        : procedure,
     citations: citationsForPassageIds(passageIds),
     specificationLocked: update?.specificationLocked ?? true,
     safetyGates: update?.safetyGates ?? [],
