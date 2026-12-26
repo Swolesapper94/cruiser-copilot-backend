@@ -25,6 +25,23 @@ const pumpNames = {
   boost: "Boost compensator",
   solenoid: "Fuel cut solenoid",
 };
+// Each bore has its own intake and exhaust valve. Shared hardware is
+// grouped by function, preserving the cylinder identity of measured valves.
+const valves: Record<string, Component> = {};
+for (let n = 1; n <= 6; n++) {
+  valves["intake" + n] = [
+    "No. " + n + " intake valve",
+    "Admits charge air to cylinder " +
+      n +
+      ". Follow the lifter to its adjusting shim.",
+  ];
+  valves["exhaust" + n] = [
+    "No. " + n + " exhaust valve",
+    "Releases exhaust from cylinder " +
+      n +
+      ". Check the face and seat as a pair.",
+  ];
+}
 export const systems = {
   engine: {
     name: "Diesel engine",
@@ -57,6 +74,93 @@ export const systems = {
         "Drives the accessory belts at the front of the engine.",
       ],
       sump: ["Oil pan", "Collects returning oil below the crankcase."],
+    },
+  },
+  valvetrain: {
+    name: "Cylinder head & valvetrain",
+    scope:
+      "1HD-T · One camshaft operates six pairs of valves through shimmed bucket lifters. No. 1 is at the front oil seal. The view groups repeated hardware and shows closed valves. Lobe angles and travel are illustrative.",
+    refs: [
+      "EM-54",
+      "EM-19",
+      "EM-20",
+      "EM-59",
+      "EM-60",
+      "EM-61",
+      "EM-74",
+      "EM-76",
+      "EM-79",
+    ],
+    parts: {
+      casting: [
+        "Head casting",
+        "The cylinder head in detail. Its ports, valve guides and water passages meet the block above the head gasket.",
+      ],
+      gasket: [
+        "Cylinder head gasket",
+        "Seals combustion, oil and coolant passages. Replacement grade depends on the largest measured piston protrusion.",
+      ],
+      bolts: [
+        "Cylinder head bolts",
+        "Twenty-six fasteners clamp the six-cylinder head. The illustration does not specify their tightening order.",
+      ],
+      cam: [
+        "Camshaft",
+        "Twelve lobes press directly on the shims. The first journal takes a separate bearing pair.",
+      ],
+      caps: [
+        "Cam bearing caps",
+        "Seven position-specific caps and fourteen bolts. Keep the caps in their original order.",
+      ],
+      bearings: [
+        "Front bearing shells",
+        "Two half shells support the No. 1 cam journal in its cap and saddle.",
+      ],
+      thrust: [
+        "Cam thrust plate",
+        "Limits camshaft end play independently of the radial bearing clearance.",
+      ],
+      camSeal: [
+        "Cam oil seal & retainer",
+        "Seals around the nose of the cam at the belt end.",
+      ],
+      shims: [
+        "Valve adjusting shims",
+        "One disc on each lifter sets the cold clearance to its cam lobe. Keep intake and exhaust measurements separate.",
+      ],
+      lifters: [
+        "Bucket lifters",
+        "Each bucket slides in its own head bore, carrying the adjusting shim above the valve stem.",
+      ],
+      keepers: [
+        "Split keepers",
+        "A pair of tapered halves locks each retainer into the valve stem groove.",
+      ],
+      retainers: [
+        "Spring retainers",
+        "Capture the upper end of each spring under the two keepers.",
+      ],
+      springs: [
+        "Valve springs",
+        "Close the valves and return the lifters. Identify spring type before comparing free length.",
+      ],
+      seats: [
+        "Lower spring seats",
+        "Support the bottom coil on the head, around each guide.",
+      ],
+      seals: [
+        "Valve stem seals",
+        "Meter oil at the upper end of each guide. Check guide wear independently.",
+      ],
+      guides: [
+        "Valve guides",
+        "Guide the stems in the casting. Measure each stem with its own guide.",
+      ],
+      inlet: [
+        "Intake manifold",
+        "Distributes compressed air to the six intake ports.",
+      ],
+      ...valves,
     },
   },
   pump: {
@@ -374,8 +478,40 @@ export const systems = {
     name: "Turbocharger",
     scope:
       "Air and exhaust sides of one turbo, shown with a common shaft. Internal shapes illustrate function only.",
-    refs: ["TC-9"],
+    refs: ["TC-9", "TC-2", "TC-3", "TC-8", "TC-12", "TC-13"],
     parts: {
+      manifold: [
+        "Exhaust manifold",
+        "Gathers exhaust from the six ports and directs it into the turbine housing.",
+      ],
+      elbow: [
+        "Turbine outlet elbow",
+        "Connects the hot-side discharge to the front exhaust pipe.",
+      ],
+      actuator: [
+        "Wastegate actuator",
+        "Boost pressure moves a diaphragm and rod against spring force.",
+      ],
+      signal: [
+        "Actuator pressure hose",
+        "Carries compressor pressure to the wastegate diaphragm. Inspect the hose and both fittings.",
+      ],
+      gate: [
+        "Wastegate & lever",
+        "Moves the bypass flap to divert exhaust around the turbine wheel.",
+      ],
+      drain: [
+        "Turbo oil drain",
+        "Returns oil from the centre housing by gravity. Check for restricted drainage.",
+      ],
+      shield: [
+        "Heat shields",
+        "Separate hot turbine and manifold surfaces from nearby pipes. The HDJ80 and Coaster shields differ.",
+      ],
+      stay: [
+        "Turbo support stay",
+        "Braces the assembly to the block. Inspect for loose fixings and cracks.",
+      ],
       compressor: [
         "Compressor housing",
         "Collects charge air around the compressor wheel.",
@@ -394,7 +530,7 @@ export const systems = {
       ],
       intake: ["Intake pipe", "Carries charge air to the engine."],
       oil: [
-        "Oil pipe",
+        "Turbo oil feed",
         "Provides the lubrication path to the bearing housing.",
       ],
       water: [
@@ -508,9 +644,41 @@ export const systems = {
         "Radiator core",
         "Transfers coolant heat to air through tubes and fins.",
       ],
+      cap: [
+        "Radiator pressure cap",
+        "Relieves excess pressure and admits coolant from the reservoir as the system cools.",
+      ],
+      reservoir: [
+        "Recovery reservoir",
+        "Receives expanding coolant and returns it through the recovery hose during cool-down.",
+      ],
+      upper: [
+        "Upper radiator hose",
+        "Takes hot coolant from the engine outlet to the top tank.",
+      ],
+      lower: [
+        "Lower radiator hose",
+        "Returns cooled fluid to the inlet side of the thermostat.",
+      ],
+      inlet: [
+        "Water inlet & gasket",
+        "Captures the thermostat in its inlet housing. The jiggle valve belongs at the top.",
+      ],
+      bypass: [
+        "Coolant bypass",
+        "Recirculates coolant while the main valve is closed. The bypass closes as radiator flow opens.",
+      ],
+      pulley: [
+        "Water pump pulley",
+        "The drive belt turns the pump pulley and the input of the fluid coupling.",
+      ],
+      impeller: [
+        "Pump impeller",
+        "Vanes circulate coolant through the block. Shown separately to explain flow within the pump assembly.",
+      ],
       tanks: [
-        "Tanks & cap",
-        "Distribute coolant through the core. The cap controls system pressure.",
+        "Radiator tanks",
+        "Distribute and collect coolant across the core.",
       ],
       fan: ["Cooling fan", "Draws air through the core at low road speed."],
       hub: [
@@ -852,8 +1020,55 @@ pair("alternator.pulley", "Belt driven by", "engine.pulley", "Drives by belt");
 pair("glow.rail", "Fed via relay by", "battery.posts", "Supplies via relay");
 pair("glow.bodies", "Seated in", "engine.head", "Grounds");
 pair("turbo.intake", "Supplies air to", "engine.head", "Receives air from");
-pair("turbo.turbine", "Discharges to", "exhaust.down", "Receives gas from");
-pair("turbo.oil", "Returns oil to", "engine.sump", "Receives oil from");
+pair("turbo.elbow", "Discharges to", "exhaust.down", "Receives gas from");
+pair("turbo.drain", "Returns oil to", "engine.sump", "Receives oil from");
+pair("turbo.oil", "Fed from gallery in", "engine.block", "Lubricates through");
+pair("turbo.stay", "Braces against", "engine.block", "Anchors");
+pair(
+  "radiator.upper",
+  "Receives coolant from",
+  "engine.head",
+  "Discharges through",
+);
+pair(
+  "radiator.bypass",
+  "Recirculates from",
+  "engine.head",
+  "Bypasses radiator via",
+);
+pair("valvetrain.casting", "Details", "engine.head", "Explore");
+pair("valvetrain.cam", "Covered by", "engine.cover", "Encloses");
+pair("valvetrain.gasket", "Seals to", "engine.block", "Sealed by");
+pair(
+  "valvetrain.gasket",
+  "Selected by protrusion of",
+  "engine.pistons",
+  "Set grade of",
+);
+pair("valvetrain.bolts", "Thread into", "engine.block", "Accepts");
+pair("valvetrain.inlet", "Fed by", "turbo.intake", "Delivers to");
+pair("valvetrain.casting", "Locates", "injectors.seat", "Bears on");
+pair("valvetrain.casting", "Vents through", "turbo.manifold", "Bolts to");
+pair(
+  "valvetrain.casting",
+  "Discharges coolant via",
+  "radiator.upper",
+  "Receives coolant from",
+);
+for (let n = 1; n <= 6; n++) {
+  const intake = "valvetrain.intake" + n,
+    exhaust = "valvetrain.exhaust" + n;
+  pair(intake, "Shares cylinder with", exhaust, "Shares cylinder with");
+  pair(intake, "Admits air from", "valvetrain.inlet", "Feeds");
+  pair(exhaust, "Discharges to", "turbo.manifold", "Collects from");
+  for (const valve of [intake, exhaust]) {
+    pair(valve, "Guided by", "valvetrain.guides", "Locate");
+    pair(valve, "Opened via", "valvetrain.lifters", "Open");
+    pair(valve, "Locked by", "valvetrain.keepers", "Lock");
+    pair(valve, "Closes under", "valvetrain.springs", "Return");
+    pair(valve, "Same cylinder as", "pipes.line" + n, "Same cylinder as");
+  }
+}
 pair(
   "turbo.water",
   "Shares coolant with",
@@ -861,7 +1076,7 @@ pair(
   "Circulates through",
 );
 pair("radiator.water", "Circulates through", "engine.block", "Cooled by");
-pair("radiator.hub", "Belt driven by", "engine.pulley", "Drives via belt");
+pair("radiator.pulley", "Belt driven by", "engine.pulley", "Drives via belt");
 pair("radiator.core", "Receives air via", "grille.slats", "Admits air to");
 pair(
   "engine.crank",
@@ -943,7 +1158,39 @@ within(
   ["pickup", "Draws from", "shell", "Supplies"],
 );
 within(
+  "valvetrain",
+  ["casting", "Clamped by", "bolts", "Clamp"],
+  ["casting", "Sealed by", "gasket", "Seals"],
+  ["casting", "Houses", "guides", "Pressed into"],
+  ["casting", "Locates", "lifters", "Run in"],
+  ["inlet", "Bolts to", "casting", "Receives charge via"],
+  ["cam", "Acts on", "shims", "Contact"],
+  ["cam", "Retained by", "caps", "Support"],
+  ["cam", "Runs in", "bearings", "Support"],
+  ["cam", "Located by", "thrust", "Restrains"],
+  ["cam", "Sealed by", "camSeal", "Seals"],
+  ["caps", "Bolt to", "casting", "Supports"],
+  ["caps", "Locate front", "bearings", "Held by"],
+  ["lifters", "Carry", "shims", "Sit on"],
+  ["retainers", "Locked by", "keepers", "Secure"],
+  ["retainers", "Load", "springs", "Push against"],
+  ["springs", "Sit on", "seats", "Support"],
+  ["seats", "Surround", "guides", "Pass through"],
+  ["guides", "Carry", "seals", "Fit over"],
+);
+within(
   "turbo",
+  ["manifold", "Feeds", "turbine", "Driven from"],
+  ["turbine", "Discharges through", "elbow", "Receives gas from"],
+  ["compressor", "Signals via", "signal", "Taps"],
+  ["signal", "Pressurises", "actuator", "Senses through"],
+  ["actuator", "Moves", "gate", "Positioned by"],
+  ["gate", "Bypasses", "turbine", "Bypassed by"],
+  ["gate", "Vents into", "elbow", "Receives bypass from"],
+  ["centre", "Drains through", "drain", "Returns from"],
+  ["shield", "Covers", "turbine", "Protected by"],
+  ["shield", "Shields", "manifold", "Under"],
+  ["stay", "Supports", "centre", "Braced by"],
   ["rotor", "Runs in", "centre", "Supports"],
   ["turbine", "Routes gas to", "rotor", "Driven via"],
   ["compressor", "Houses cold end of", "rotor", "Compresses air in"],
@@ -987,6 +1234,18 @@ within(
 );
 within(
   "radiator",
+  ["tanks", "Sealed by", "cap", "Regulates"],
+  ["cap", "Exchanges coolant with", "reservoir", "Returns through"],
+  ["upper", "Feeds", "tanks", "Receive from"],
+  ["tanks", "Drain through", "lower", "Draws from"],
+  ["lower", "Delivers to", "inlet", "Supplied by"],
+  ["inlet", "Houses", "thermostat", "Seats in"],
+  ["thermostat", "Meters return to", "water", "Draws via"],
+  ["thermostat", "Regulates", "bypass", "Controlled by"],
+  ["bypass", "Returns to", "water", "Recirculates through"],
+  ["pulley", "Drives", "hub", "Driven by"],
+  ["pulley", "Turns", "water", "Driven by"],
+  ["water", "Drives", "impeller", "Turns in"],
   ["tanks", "Distribute to", "core", "Connected to"],
   ["fan", "Pulls air through", "core", "Air drawn by"],
   ["hub", "Drives", "fan", "Driven by"],

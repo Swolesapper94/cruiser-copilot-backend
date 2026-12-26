@@ -68,3 +68,35 @@ it("separates installations, stages, checks and model-specific electrical circui
     );
   }
 });
+
+it("maps both valves to the correct cylinder, with distinct charge and exhaust routes", () => {
+  for (let n = 1; n <= 6; n++) {
+    for (const side of ["intake", "exhaust"]) {
+      const key = "valvetrain." + side + n;
+      const related = g.links[key].map((l) => l.target);
+      expect(related.filter((x) => x.startsWith("pipes.line"))).toEqual([
+        "pipes.line" + n,
+      ]);
+      expect(related).toContain(
+        side === "intake" ? "valvetrain.inlet" : "turbo.manifold",
+      );
+      expect(g.links["pipes.line" + n].some((l) => l.target === key)).toBe(
+        true,
+      );
+    }
+  }
+  for (const group of ["valvetrain", "turbo", "radiator"]) {
+    for (const part of g.systems[group].parts) {
+      const id = group + "." + part.id;
+      expect(
+        f.modes.some((m) => m.parts.includes(id) && m.direct.length),
+        id,
+      ).toBe(true);
+    }
+  }
+  expect(f.checks.boostPressure.requires).toEqual(["transmission:0"]);
+  expect(f.checks.gateTravel.requires).toEqual([]);
+  expect(f.checks.lash.sources[0].pdfPage).toBe(30);
+  expect(f.checks.thermostatBench.sources[0].pdfPage).toBe(237);
+  expect(f.checks.turboPlay.sources[1].pdfPage).toBe(136);
+});

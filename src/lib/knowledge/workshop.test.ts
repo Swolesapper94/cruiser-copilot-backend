@@ -1,0 +1,42 @@
+import { existsSync, readFileSync } from "node:fs";
+import { expect, it } from "vitest";
+import { fuelGraph } from "./fuel";
+import { indexedCheck, referenceRows } from "./workshop";
+
+it("rejects a different edition even if the server returns the requested byte count", async () => {
+  expect(indexedCheck("constructor")).toBe(false);
+  expect(indexedCheck("compression")).toBe(false);
+  for (const id of fuelGraph.referenceChecks) {
+    expect(indexedCheck(id)).toBe(true);
+    await expect(
+      referenceRows(id, async (_, size) => Buffer.alloc(size)),
+    ).rejects.toThrow("Unmatched manual stream");
+  }
+});
+
+const file = "data/manuals/engine.pdf";
+it.skipIf(!existsSync(file))(
+  "reads each checked stream of the local private edition without exporting tables",
+  async () => {
+    const pdf = readFileSync(file);
+    const rows = (
+      await Promise.all(
+        fuelGraph.referenceChecks.map((check) =>
+          referenceRows(check, async (start, size) =>
+            pdf.subarray(start, start + size),
+          ),
+        ),
+      )
+    ).flat();
+    expect(rows).toHaveLength(40);
+    expect(new Set(rows.map((r) => r.id)).size).toBe(rows.length);
+    for (const r of rows) {
+      expect(r.values.every((n) => n > 0)).toBe(true);
+      expect(r.condition).not.toMatch(/\{[nm]\}/);
+      expect(r.values).toHaveLength(r.kind === "range" ? 2 : 1);
+    }
+    const first = (key: string) => rows.find((r) => r.check === key)!.values[0];
+    expect(first("capRelief")).toBeLessThan(first("coolantLoss"));
+    expect(first("boostPressure")).toBeLessThan(first("gateTravel"));
+  },
+);

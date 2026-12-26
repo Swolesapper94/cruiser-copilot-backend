@@ -272,3 +272,32 @@ diagnostic scoring, approves no source and grants no authority for a repair.
 To add a family, update the graph vocabulary, regenerate the explorer snapshot,
 extend the client contract and test model coverage, including incompatible
 engines. Each new manual and market still needs an independent scope review.
+
+## 1HD-T mechanical references
+
+The explorer snapshot includes the head and valvetrain, turbocharger and
+cooling circuit. A same-cylinder link joins each of twelve individual valves
+to the appropriate injection pipe. It gives a way to compare mechanical and
+fuel causes. The failure modes and checks leave diagnostic ranking unchanged.
+
+Only an authenticated garage session can request
+`GET /api/garage/reference/:check`. The caller chooses a known check ID.
+The backend selects byte ranges of the existing private engine PDF, validates
+the returned range and compressed stream digest, and reads numeric tokens
+from the matched stream. Responses are private and uncached. The public
+graph carries page references and check IDs. Numeric results stay outside
+the exported snapshot. An unrecognized ID returns 404. A missing or different
+scan returns 422. Reading the PDF through the owner-only file route remains
+available for manual review.
+
+The index in `src/lib/knowledge/rm172-locations.json` is specific to the
+reviewed RM172E edition. To support a different scan, review the printed page,
+PDF page, correct engine column, units and test conditions visually before
+indexing each compressed stream. Verify token positions in `workshop.ts`
+against those pages. Never substitute another column or auto-match a similar
+page number. Keep the PDF and extracted rows out of source control.
+With the matching PDF in ignored `data/manuals/engine.pdf`, `npm test` also
+checks all 40 rows and exercises signed-in range reads for three systems.
+The client restricts display by configuration, including the manual gearbox
+condition for the TC-8 boost test. Treat results as reference data until
+the equipment and relevant supplement are confirmed.

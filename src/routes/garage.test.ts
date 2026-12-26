@@ -1,14 +1,34 @@
 import { createHash, randomBytes } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
 import request from "supertest";
 import { it, expect, vi } from "vitest";
 import { createApp } from "@/server";
+const manual = vi.hoisted(() => ({ pdf: null as Buffer | null }));
 const files = vi.hoisted(() => new Map<string, string>());
 vi.mock("@vercel/blob", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@vercel/blob")>()),
-  get: async (path: string, opts: Record<string, string>) => {
+  get: async (path: string, opts: Record<string, unknown>) => {
     expect(opts).toMatchObject({ access: "private", storeId: "test-garage" });
     const text = files.get(path);
     if (!text) return null;
+    if (manual.pdf && path === "garage/v1/engine.pdf") {
+      const { Range } = opts.headers as { Range: string };
+      const [, a, b] = /^bytes=([0-9]+)-([0-9]+)$/.exec(Range)!;
+      const response = new Response(
+        new Uint8Array(manual.pdf.subarray(Number(a), Number(b) + 1)),
+        {
+          headers: {
+            "content-range": "bytes " + a + "-" + b + "/" + manual.pdf.length,
+          },
+        },
+      );
+      return {
+        statusCode: 200,
+        stream: response.body,
+        headers: response.headers,
+        blob: { etag: "local-test" },
+      };
+    }
     const response = new Response(text);
     return {
       statusCode: 200,
@@ -64,7 +84,12 @@ it("protects enrollment, fleet revisions, files, case credentials and two-device
   files.set("garage/v1/history.json", "[]");
   files.set("garage/v1/engine.pdf", "synthetic");
   await request(app).get(garage).expect(200, { signedIn: false });
-  for (const path of ["library", "files/engine", "files/front"])
+  for (const path of [
+    "library",
+    "files/engine",
+    "files/front",
+    "reference/lash",
+  ])
     await request(app)
       .get(garage + "/" + path)
       .expect(401);
@@ -84,6 +109,32 @@ it("protects enrollment, fleet revisions, files, case credentials and two-device
     .send({ password, code: "bad" })
     .expect(401);
   const phone = await signIn(true);
+  await request(app)
+    .get(garage + "/reference/lash")
+    .set(phone)
+    .expect(422);
+  await request(app)
+    .get(garage + "/reference/constructor")
+    .set(phone)
+    .expect(404);
+  if (existsSync("data/manuals/engine.pdf")) {
+    manual.pdf = readFileSync("data/manuals/engine.pdf");
+    try {
+      for (const check of ["lash", "gateTravel", "capRelief"]) {
+        const reply = await request(app)
+          .get(garage + "/reference/" + check)
+          .set(phone)
+          .expect("Cache-Control", /no-store/)
+          .expect(200);
+        expect(reply.body.rows.length).toBeGreaterThan(0);
+        expect(
+          reply.body.rows.every((r: { check: string }) => r.check === check),
+        ).toBe(true);
+      }
+    } finally {
+      manual.pdf = null;
+    }
+  }
   expect(files.get(owner)).not.toContain(password);
   expect(files.get(owner)).not.toContain("setup");
   await request(app)

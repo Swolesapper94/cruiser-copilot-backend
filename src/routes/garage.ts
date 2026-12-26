@@ -18,6 +18,7 @@ import { BlobPreconditionFailedError, get, put } from "@vercel/blob";
 import { z } from "zod";
 import type { DiagnosticSession } from "@/types";
 import { vehicleGraph, isComponentTarget } from "@/lib/knowledge/vehicle";
+import { indexedCheck, referenceRows } from "@/lib/knowledge/workshop";
 import { bearerToken } from "@/lib/api/handlers";
 
 // Single-owner garage. Only the private store administrator can provision
@@ -187,11 +188,9 @@ function session(owner: Account, hash?: string) {
   );
 }
 function reject(res: Response, code = 401) {
-  res
-    .status(code)
-    .json({
-      error: { code: code === 401 ? "sign_in_required" : "request_rejected" },
-    });
+  res.status(code).json({
+    error: { code: code === 401 ? "sign_in_required" : "request_rejected" },
+  });
 }
 function safeRequest(req: Request) {
   const origin = req.get("origin");
@@ -316,6 +315,38 @@ garageRouter.put("/fleet", async (req, res) => {
 });
 garageRouter.get("/library", async (_req, res) => {
   res.json((await read("library")).data);
+});
+// Session middleware above is mandatory, including for byte-range reads.
+// No caller-supplied PDF coordinates, stream fragments or raw OCR leave here.
+garageRouter.get("/reference/:check", async (req, res) => {
+  const check = req.params.check;
+  if (!indexedCheck(check)) return reject(res, 404);
+  try {
+    const rows = await referenceRows(check, async (start, size) => {
+      const end = start + size - 1;
+      const file = await get(prefix + "engine.pdf", {
+        ...options(),
+        useCache: false,
+        headers: { Range: "bytes=" + start + "-" + end },
+      });
+      if (
+        !file ||
+        file.statusCode !== 200 ||
+        !file.headers
+          .get("content-range")
+          ?.startsWith("bytes " + start + "-" + end + "/")
+      ) {
+        await file?.stream?.cancel();
+        throw Error("Manual slice missing");
+      }
+      return Buffer.from(
+        await new globalThis.Response(file.stream).arrayBuffer(),
+      );
+    });
+    res.json({ rows });
+  } catch {
+    reject(res, 422);
+  }
 });
 const files: Record<string, string> = {
   engine: "engine.pdf",
