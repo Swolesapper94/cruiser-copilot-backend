@@ -8,7 +8,7 @@ it("serves a connected assembly graph with bidirectional subsystem links and com
     .expect(200);
   expect(reply.body).toEqual(g);
   const ids = Object.keys(g.systems);
-  expect(ids).toHaveLength(30);
+  expect(ids).toHaveLength(35);
   const all = ids.flatMap((id) => [
     id,
     ...g.systems[id].parts.map((p) => id + "." + p.id),

@@ -189,12 +189,11 @@ fuel delivery. The return link identifies the upstream assembly. Group-level
 edges provide a shorter route across systems. Traversing a link records no
 observation and never changes the diagnostic score.
 
-The current revision covers 30 illustrative assemblies. Scope and printed
+The current revision covers 35 illustrative assemblies. Scope and printed
 and PDF locators belong to the assembly. A citation locates information
 about that mechanism, not a drawing of the rendered mesh. Styling references
 may have no manual locator. The front brake, wheel and nozzle views enlarge
-one representative unit. The gearbox is a schematic shared envelope pending
-the transmission code. The engine and chassis manuals support different
+one representative unit. The gearbox overview links to separate transmission and transfer layouts. The engine and chassis manuals support different
 models. No HDJ81V fitment decision follows from membership in this graph.
 
 The pump-specific endpoint retains its failure modes and check catalogue.
@@ -297,7 +296,7 @@ indexing each compressed stream. Verify token positions in `workshop.ts`
 against those pages. Never substitute another column or auto-match a similar
 page number. Keep the PDF and extracted rows out of source control.
 With matching copies at ignored paths `data/manuals/engine.pdf` and
-`data/manuals/chassis.pdf`, `npm test` also checks all 77 rows and exercises
+`data/manuals/chassis.pdf`, `npm test` also checks all 102 rows and exercises
 signed-in range reads across both manuals.
 The client restricts display by configuration, including the manual gearbox
 condition for the TC-8 boost test. Treat results as reference data until
@@ -319,3 +318,25 @@ and `coupling` are independent of each other and of the engine. The open
 two-pinion and locking four-pinion references follow SA-41. Other assemblies
 need separate evidence. Drive coupling choice changes the wheel-end model
 and available checks. Vehicle configuration and case evidence remain unchanged.
+
+
+## Transmission, transfer and differential controls
+
+`driveline.ts` adds 144 component groups to the existing vehicle graph.
+RM184E MT-3 and AT-3 identify the H151F and early A442F engine pairings.
+TF-2, TF-4 and TF-49 distinguish HF2A full-time from HF1A part-time.
+The transmission code alone cannot select a transfer or a carrier.
+The axle control prerequisites in SA-135 and SA-136 depend on that choice.
+
+A comma inside a requirement value means any listed choice is allowed.
+For example, `rearcarrier:0,1` shows threaded adjusters on open and LSD
+references. The four-pinion locking carrier uses plate washers instead.
+Separate requirements on a check must all hold. Unsupported configurations
+require a matching supplement. No choice in this viewer adds fitted equipment
+to a vehicle record or changes the diagnostic score.
+
+The additional 11 private checks use 25 rows from the chassis edition.
+AT-15 uses a strict upper limit (`below`). The side bearing readings on
+SA-103 are additions to the measured pinion baseline. Reading an individual
+check requires the authenticated garage route. The public graph carries
+page references, observations, alternative explanations and equipment rules.

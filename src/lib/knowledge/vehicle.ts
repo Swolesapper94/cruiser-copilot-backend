@@ -1,3 +1,4 @@
+import { drivelineGroups, linkDriveline } from "./driveline";
 import { mechanicalGroups, linkMechanicalParts } from "./mechanical";
 // Component identities are stable across the viewer and community case index.
 // Page locators establish functional context. Relationships are curated navigation
@@ -78,6 +79,7 @@ export const systems = {
     },
   },
   ...mechanicalGroups,
+  ...drivelineGroups,
   valvetrain: {
     name: "Cylinder head & valvetrain",
     scope:
@@ -1327,6 +1329,7 @@ within(
   ["bumper", "Sits below", "frame", "Above"],
 );
 linkMechanicalParts(pair);
+linkDriveline(pair);
 // Lift cross-assembly edges to the overview, retaining precise endpoints
 // at component level. A link is navigational, never a fitment assertion.
 for (const [id, edges] of Object.entries(links))

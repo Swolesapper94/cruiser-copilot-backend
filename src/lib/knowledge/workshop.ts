@@ -12,7 +12,7 @@ type Page =
   | keyof typeof chassisIndex extends `${infer N extends number}`
   ? N
   : never;
-type Kind = "range" | "maximum" | "minimum" | "nominal" | "approx";
+type Kind = "below" | "range" | "maximum" | "minimum" | "nominal" | "approx";
 type Field = [
   quantity: string,
   page: Page,
@@ -23,6 +23,124 @@ type Field = [
   conditionPosition?: number,
 ];
 const table = {
+  syncFit: [
+    [
+      "First and second ring gap",
+      77,
+      "range",
+      [26, 28],
+      "mm",
+      "H151F only, back of ring to spline end",
+    ],
+    ["Third ring gap", 77, "range", [32, 34], "mm", "H151F only"],
+    ["Fork to sleeve gap", 77, "maximum", [45]],
+  ],
+  autoLag: [
+    [
+      "N to D delay",
+      115,
+      "below",
+      [20],
+      "s",
+      "Mean at specified idle and fluid temperature per AT-15",
+    ],
+    [
+      "N to R delay",
+      115,
+      "below",
+      [22],
+      "s",
+      "Mean under the same AT-15 conditions",
+    ],
+  ],
+  fullIdler: [
+    ["Idler low gear thrust", 165, "range", [3, 5]],
+    ["Idler low gear oil clearance", 165, "range", [10, 12]],
+  ],
+  fullHigh: [
+    ["High gear thrust", 169, "range", [3, 5]],
+    ["High gear oil clearance", 169, "range", [10, 12]],
+  ],
+  partGears: [
+    ["High gear thrust", 214, "range", [3, 5]],
+    ["Low gear thrust", 214, "range", [10, 12]],
+    ["Gear oil clearance", 214, "range", [18, 19]],
+  ],
+  centreMotor: [
+    [
+      "Motor winding",
+      240,
+      "range",
+      [9, 11],
+      "Ω",
+      "Isolated motor connector, terminals 2 and 3",
+    ],
+  ],
+  rearMesh: [
+    ["Vertical flange runout", 352, "maximum", [2]],
+    ["Lateral flange runout", 352, "maximum", [4]],
+    ["Crown wheel runout", 352, "maximum", [7]],
+    [
+      "Crown wheel backlash",
+      352,
+      "range",
+      [10, 11],
+      "mm",
+      "Check at three or more positions",
+    ],
+  ],
+  rearPreload: [
+    [
+      "Pinion starting torque",
+      352,
+      "range",
+      [20, 21],
+      "N·m",
+      "Inspection within backlash only",
+    ],
+  ],
+  rearOpen: [
+    [
+      "Added case drag",
+      353,
+      "range",
+      [6, 7],
+      "N·m",
+      "Add to pinion starting torque for inspection",
+    ],
+    [
+      "Side gear backlash",
+      353,
+      "range",
+      [15, 17],
+      "mm",
+      "Hold one pinion against case",
+    ],
+  ],
+  rearLocked: [
+    [
+      "Added case drag",
+      353,
+      "range",
+      [12, 13],
+      "N·m",
+      "Add to pinion starting torque for inspection",
+    ],
+  ],
+  rearLsd: [
+    [
+      "Added case drag",
+      353,
+      "range",
+      [6, 7],
+      "N·m",
+      "Add to pinion starting torque for inspection",
+    ],
+    ["Thrust washer thickness", 380, "range", [19, 20], "mm", "Reference only"],
+    ["Clutch plate thickness", 381, "range", [1, 2], "mm", "Reference only"],
+    ["Spring free length", 381, "range", [6, 7], "mm", "Reference only"],
+  ],
+
   rodFit: [
     ["Rod side clearance", 97, "range", [4, 5]],
     ["Rod side limit", 97, "maximum", [8]],

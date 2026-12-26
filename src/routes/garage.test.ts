@@ -91,6 +91,8 @@ it("protects enrollment, fleet revisions, files, case credentials and two-device
     "files/front",
     "reference/lash",
     "reference/hubDrag",
+    "reference/autoLag",
+    "reference/rearLsd",
   ])
     await request(app)
       .get(garage + "/" + path)
@@ -128,7 +130,18 @@ it("protects enrollment, fleet revisions, files, case credentials and two-device
       "mesh",
       "mainFit",
     ],
-    chassis: ["hubDrag", "pivotDrag", "pinionDrag"],
+    chassis: [
+      "hubDrag",
+      "pivotDrag",
+      "pinionDrag",
+      "autoLag",
+      "syncFit",
+      "fullHigh",
+      "partGears",
+      "centreMotor",
+      "rearLocked",
+      "rearLsd",
+    ],
   })) {
     const file = "data/manuals/" + name + ".pdf";
     if (!existsSync(file)) continue;

@@ -102,7 +102,19 @@ it("maps both valves to the correct cylinder, with distinct charge and exhaust r
 });
 
 it("covers the running gear and distinguishes hub and steering preload", () => {
-  for (const id of ["bottom", "timing", "oil", "frontAxle", "knuckle", "hub"]) {
+  for (const id of [
+    "bottom",
+    "timing",
+    "oil",
+    "frontAxle",
+    "knuckle",
+    "hub",
+    "manual",
+    "automatic",
+    "transfer",
+    "rearDiff",
+    "locks",
+  ]) {
     for (const { id: part } of g.systems[id].parts) {
       const key = id + "." + part;
       expect(
@@ -135,4 +147,29 @@ it("covers the running gear and distinguishes hub and steering preload", () => {
   }
   expect(f.checks.lockTravel.requires).toEqual(["carrier:1"]);
   expect(f.checks.freeDrive.requires).toEqual(["coupling:1"]);
+});
+
+it("keeps range drive, axle locks and converter coupling distinct", () => {
+  const targets = (id: string) => g.links[id].map((edge) => edge.target);
+  expect(targets("transfer.centre")).toContain("transfer.carrier");
+  expect(targets("transfer.dog")).toContain("transfer.solid");
+  expect(targets("transfer.dog")).not.toContain("transfer.carrier");
+  expect(targets("automatic.lockup")).not.toContain("locks.ecu");
+  expect(targets("locks.shaft")).toContain("rearDiff.fork");
+  expect(targets("rearDiff.fork")).toContain("locks.rearSwitch");
+  expect(targets("frontAxle.sleeve")).toContain("locks.frontSwitch");
+  expect(f.checks.syncFit.requires).toEqual(["transmission:0", "manualcode:0"]);
+  expect(f.checks.autoLag.requires).toEqual(["transmission:1", "autocode:0"]);
+  expect(f.checks.centreMotor.sources[2].pdfPage).toBe(240);
+  expect(f.checks.rearLsd.sources[2].pdfPage).toBe(381);
+  for (const route of f.routes.slice(
+    0,
+    f.routes.findIndex((r) => r.name === "Crank to cam"),
+  )) {
+    for (const [i, part] of route.parts.slice(1).entries()) {
+      expect(targets(route.parts[i]), route.name + " → " + part).toContain(
+        part,
+      );
+    }
+  }
 });
