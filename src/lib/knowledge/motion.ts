@@ -235,9 +235,13 @@ export function buildMotion(
     "turbo",
     "Turbine & compressor",
     "induction",
-    "Exhaust spins the turbine. Its shaft turns the compressor. Boost can open the wastegate and bypass part of the exhaust. Rotor speed is illustrative.",
+    "Exhaust drives the turbine and compressor on one shaft. Compressor pressure moves the actuator, diverting some exhaust past the turbine.",
     ["TC-2", "TC-3", "TC-9"],
-    ["manifold turbine rotor compressor intake"],
+    [
+      "manifold turbine rotor compressor intake",
+      "compressor signal actuator gate",
+      "turbine gate elbow",
+    ],
     ["engine:0"],
   );
   path(
@@ -418,6 +422,34 @@ export function buildMotion(
     camTurns: 1,
     pumpTurns: 1,
     modes: ["cycle", "valves", "needle", "cam", "boost", "synchronize"],
+    // One deliberately extreme example per diagnostic hypothesis. These are
+    // teaching inputs only. A symptom does not establish any of these faults.
+    simulations: [
+      {
+        mode: "drag",
+        label: "Injector stuck closed",
+        target: "injectors.needle",
+        perCylinder: true,
+      },
+      {
+        mode: "boost-control",
+        label: "Wastegate stuck open",
+        target: "turbo.gate",
+        perCylinder: false,
+      },
+      {
+        mode: "rotor-contact",
+        label: "Seized turbo shaft",
+        target: "turbo.rotor",
+        perCylinder: false,
+      },
+    ],
+    combustion: branches.map((b) => [
+      b.target,
+      b.piston,
+      b.exhaust,
+      "turbo.manifold",
+    ]),
     timing: [
       "bottom.crank",
       "timing.crankGear",
@@ -459,6 +491,7 @@ export function buildMotion(
     ...running.exhaust,
     ...running.induction,
     ...running.injection,
+    ...running.combustion,
     ...routes.flatMap((r) => r.paths),
   ]) {
     for (const [i, key] of lane.entries()) {

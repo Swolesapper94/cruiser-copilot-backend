@@ -131,3 +131,34 @@ it("connects all six stations to a single cam, distributor and free turbo shaft"
     "Broken motion link",
   );
 });
+
+it("links the chamber, bypass and pressure feedback to verified hardware and diagnostic tests", () => {
+  const { running } = graph.motion;
+  expect(routes.find((r) => r.id === "boost")!.paths).toContainEqual([
+    "turbo.compressor",
+    "turbo.signal",
+    "turbo.actuator",
+    "turbo.gate",
+  ]);
+  expect(routes.find((r) => r.id === "boost")!.paths).toContainEqual([
+    "turbo.turbine",
+    "turbo.gate",
+    "turbo.elbow",
+  ]);
+  for (const [i, b] of fuel.branches.entries()) {
+    expect(running.combustion[i]).toEqual([
+      b.target,
+      b.piston,
+      b.exhaust,
+      "turbo.manifold",
+    ]);
+  }
+  for (const example of running.simulations) {
+    const hypothesis = fuelGraph.modes.find((m) => m.id === example.mode)!;
+    expect(hypothesis.parts).toContain(example.target);
+    expect(graph.links[example.target]).toBeDefined();
+    expect(hypothesis.direct.length).toBeGreaterThan(0);
+    for (const check of hypothesis.direct)
+      expect(Object.hasOwn(fuelGraph.checks, check)).toBe(true);
+  }
+});
