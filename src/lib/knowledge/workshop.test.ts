@@ -31,12 +31,14 @@ it.skipIf(!existsSync(file) || !existsSync("data/manuals/chassis.pdf"))(
         ),
       )
     ).flat();
-    expect(rows).toHaveLength(102);
+    expect(rows).toHaveLength(134);
     expect(new Set(rows.map((r) => r.id)).size).toBe(rows.length);
     for (const r of rows) {
       expect(r.values.every((n) => n > 0)).toBe(true);
       expect(r.condition).not.toMatch(/\{[nm]\}/);
-      expect(r.values).toHaveLength(r.kind === "range" ? 2 : 1);
+      expect(r.values).toHaveLength(
+        ["tolerance", "range"].includes(r.kind) ? 2 : 1,
+      );
     }
     const first = (key: string) => rows.find((r) => r.check === key)!.values[0];
     expect(first("oilPressure")).toBeLessThan(

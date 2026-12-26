@@ -12,7 +12,14 @@ type Page =
   | keyof typeof chassisIndex extends `${infer N extends number}`
   ? N
   : never;
-type Kind = "below" | "range" | "maximum" | "minimum" | "nominal" | "approx";
+type Kind =
+  | "tolerance"
+  | "below"
+  | "range"
+  | "maximum"
+  | "minimum"
+  | "nominal"
+  | "approx";
 type Field = [
   quantity: string,
   page: Page,
@@ -23,6 +30,168 @@ type Field = [
   conditionPosition?: number,
 ];
 const table = {
+  rideDatum: [
+    ["Wheel lateral runout", 253, "maximum", [8]],
+    ["Side slip", 255, "maximum", [7], "mm/m", "Reference only"],
+  ],
+  casterTyres: [
+    ["Caster", 254, "tolerance", [19, 22], "°", "Grouped tyres in SA-4 only"],
+  ],
+  casterOther: [
+    [
+      "Caster",
+      254,
+      "tolerance",
+      [30, 33],
+      "°",
+      "Other factory tyre row in SA-4",
+    ],
+  ],
+  steerFluid: [
+    [
+      "Fluid level rise",
+      515,
+      "maximum",
+      [2],
+      "mm",
+      "Running to stopped, after bleeding",
+    ],
+  ],
+  steerSupply: [
+    [
+      "Pump pressure",
+      515,
+      "minimum",
+      [23],
+      "kgf/cm²",
+      "HDJ or HZJ idle pressure from the SR-35 workshop test",
+    ],
+    [
+      "Pressure difference",
+      516,
+      "maximum",
+      [12],
+      "kPa",
+      "Open valve at the two SR-36 speeds",
+    ],
+  ],
+  flowSpool: [
+    [
+      "Flow valve spring",
+      530,
+      "range",
+      [6, 8],
+      "mm",
+      "Unloaded, HDJ or HZJ pump only",
+    ],
+  ],
+  boxPlay: [
+    ["Ball clearance", 539, "maximum", [3]],
+    ["Adjuster thrust clearance", 539, "range", [6, 8]],
+  ],
+  steerLink: [
+    [
+      "Steering wheel free play",
+      483,
+      "maximum",
+      [3],
+      "mm",
+      "Straight ahead, at steering wheel rim",
+    ],
+  ],
+  stdEffort: [
+    [
+      "Standard steering effort",
+      517,
+      "maximum",
+      [4],
+      "N",
+      "At idle, both directions",
+    ],
+  ],
+  ppsEffort: [
+    [
+      "PPS steering effort",
+      517,
+      "maximum",
+      [7],
+      "N",
+      "At idle, normal circuit condition",
+    ],
+  ],
+  ppsCircuit: [
+    [
+      "Solenoid resistance",
+      549,
+      "range",
+      [6, 8],
+      "Ω",
+      "With connector disconnected",
+    ],
+  ],
+  pedalFit: [
+    ["Pedal height", 414, "range", [2, 3], "mm", "From asphalt sheet"],
+    [
+      "Pedal free play",
+      414,
+      "range",
+      [11, 12],
+      "mm",
+      "Vacuum depleted, to second resistance",
+    ],
+  ],
+  vacBlade: [
+    ["Blade height", 439, "minimum", [3]],
+    ["Blade width", 439, "minimum", [5]],
+    ["Blade length", 439, "minimum", [7]],
+  ],
+  frontRotor: [
+    ["Disc thickness", 446, "minimum", [9]],
+    [
+      "Runout",
+      446,
+      "maximum",
+      [16],
+      "mm",
+      "Measure {n} mm in from outer edge after checking hub play",
+      14,
+    ],
+  ],
+  padAus: [["Front pad lining", 446, "minimum", [2], "mm", "Australia only"]],
+  padOther: [
+    ["Front pad lining", 446, "minimum", [4], "mm", "Except Australia"],
+  ],
+  rearRotor: [
+    ["Rear pad lining", 462, "minimum", [2]],
+    ["Rear disc thickness", 462, "minimum", [7]],
+    [
+      "Rear disc runout",
+      462,
+      "maximum",
+      [14],
+      "mm",
+      "Measure {n} mm in from outer edge",
+      12,
+    ],
+  ],
+  parkShoes: [
+    ["Parking lining", 468, "minimum", [3]],
+    ["Parking drum inside diameter", 468, "maximum", [8]],
+    ["Parking shoe lever clearance", 468, "below", [14]],
+  ],
+  drumWear: [
+    ["Service shoe lining", 452, "minimum", [2]],
+    ["Drum inside diameter", 452, "maximum", [7]],
+    [
+      "Shoe clearance",
+      457,
+      "nominal",
+      [1],
+      "mm",
+      "Difference in diameters, BR-49",
+    ],
+  ],
+
   syncFit: [
     [
       "First and second ring gap",

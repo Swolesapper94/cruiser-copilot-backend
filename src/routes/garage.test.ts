@@ -92,6 +92,8 @@ it("protects enrollment, fleet revisions, files, case credentials and two-device
     "reference/lash",
     "reference/hubDrag",
     "reference/autoLag",
+    "reference/padAus",
+    "reference/ppsCircuit",
     "reference/rearLsd",
   ])
     await request(app)
@@ -141,6 +143,13 @@ it("protects enrollment, fleet revisions, files, case credentials and two-device
       "centreMotor",
       "rearLocked",
       "rearLsd",
+      "casterTyres",
+      "ppsCircuit",
+      "frontRotor",
+      "rearRotor",
+      "drumWear",
+      "parkShoes",
+      "pedalFit",
     ],
   })) {
     const file = "data/manuals/" + name + ".pdf";

@@ -1,3 +1,4 @@
+import { runningGroups, linkRunning } from "./running";
 import { drivelineGroups, linkDriveline } from "./driveline";
 import { mechanicalGroups, linkMechanicalParts } from "./mechanical";
 // Component identities are stable across the viewer and community case index.
@@ -79,6 +80,7 @@ export const systems = {
     },
   },
   ...mechanicalGroups,
+  ...runningGroups,
   ...drivelineGroups,
   valvetrain: {
     name: "Cylinder head & valvetrain",
@@ -1329,6 +1331,7 @@ within(
   ["bumper", "Sits below", "frame", "Above"],
 );
 linkMechanicalParts(pair);
+linkRunning(pair);
 linkDriveline(pair);
 // Lift cross-assembly edges to the overview, retaining precise endpoints
 // at component level. A link is navigational, never a fitment assertion.

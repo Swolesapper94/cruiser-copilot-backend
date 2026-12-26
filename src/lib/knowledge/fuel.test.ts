@@ -114,6 +114,16 @@ it("covers the running gear and distinguishes hub and steering preload", () => {
     "transfer",
     "rearDiff",
     "locks",
+    "frontRide",
+    "rearRide",
+    "steerPump",
+    "steerBox",
+    "pedal",
+    "vacuum",
+    "bias",
+    "frontBrake",
+    "rearDisc",
+    "rearDrum",
   ]) {
     for (const { id: part } of g.systems[id].parts) {
       const key = id + "." + part;
@@ -172,4 +182,35 @@ it("keeps range drive, axle locks and converter coupling distinct", () => {
       );
     }
   }
+});
+
+it("follows suspension load, hydraulic assist and the two rear brake layouts", () => {
+  const reaches = (part: string) => g.links[part].map((e) => e.target);
+  expect(reaches("rearRide.seat")).toContain("bias.axle");
+  expect(reaches("steerBox.solenoid")).toContain("steerBox.ecu");
+  expect(reaches("rearDisc.shoes")).toContain("rearDisc.hat");
+  expect(reaches("rearDisc.shoes")).not.toContain("rearDrum.cylinder");
+  expect(reaches("rearDrum.pistons")).toEqual(
+    expect.arrayContaining(["rearDrum.front", "rearDrum.rear"]),
+  );
+  for (const side of ["in", "out"])
+    for (const n of [1, 2])
+      expect(reaches("frontBrake." + side + n)).toContain(
+        "frontBrake." + (side === "in" ? "inner" : "outer"),
+      );
+  expect(f.checks.casterTyres.requires).toEqual(["trim:0", "tyreclass:0"]);
+  expect(f.checks.casterOther.requires).toEqual(["trim:0", "tyreclass:1"]);
+  expect(f.checks.loadBalance.requires).toContain("trim:0");
+  expect(f.checks.steerSupply.requires).toEqual(["engine:0", "assist:0,1"]);
+  expect(f.checks.stdEffort.requires).toEqual(["assist:0"]);
+  expect(f.checks.ppsEffort.requires).toEqual(["assist:1"]);
+  expect(f.checks.parkShoes.requires).toContain("rearbrake:0");
+  expect(f.checks.drumWear.requires).toContain("rearbrake:1");
+  const parts = new Set(f.modes.flatMap((m) => m.parts));
+  for (const node of Object.keys(g.links).filter((k) =>
+    /^(frontRide|rearRide|steerPump|steerBox|vacuum|pedal|bias|frontBrake|rearDisc|rearDrum)\./.test(
+      k,
+    ),
+  ))
+    expect(parts.has(node), node).toBe(true);
 });

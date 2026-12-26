@@ -189,7 +189,7 @@ fuel delivery. The return link identifies the upstream assembly. Group-level
 edges provide a shorter route across systems. Traversing a link records no
 observation and never changes the diagnostic score.
 
-The current revision covers 35 illustrative assemblies. Scope and printed
+The current revision covers 45 illustrative assemblies. Scope and printed
 and PDF locators belong to the assembly. A citation locates information
 about that mechanism, not a drawing of the rendered mesh. Styling references
 may have no manual locator. The front brake, wheel and nozzle views enlarge
@@ -296,7 +296,7 @@ indexing each compressed stream. Verify token positions in `workshop.ts`
 against those pages. Never substitute another column or auto-match a similar
 page number. Keep the PDF and extracted rows out of source control.
 With matching copies at ignored paths `data/manuals/engine.pdf` and
-`data/manuals/chassis.pdf`, `npm test` also checks all 102 rows and exercises
+`data/manuals/chassis.pdf`, `npm test` also checks all 134 rows and exercises
 signed-in range reads across both manuals.
 The client restricts display by configuration, including the manual gearbox
 condition for the TC-8 boost test. Treat results as reference data until
@@ -340,3 +340,19 @@ AT-15 uses a strict upper limit (`below`). The side bearing readings on
 SA-103 are additions to the measured pinion baseline. Reading an individual
 check requires the authenticated garage route. The public graph carries
 page references, observations, alternative explanations and equipment rules.
+
+## Suspension, steering assist and braking
+
+The early RM184E reference adds 194 groups, 34 hypotheses, 38 checks and
+16 paths. Use the links across assemblies to trace the brake load spring
+from the rear axle, or loss of vacuum from pump to booster. Keep
+the mechanical parking drum in the rear disc separate from the hydraulic
+service drum. The diesel vacuum pump and hydraulic steering pump have
+different drives, valves and fluid paths.
+
+The 19 additional private checks have 32 measurements. Caster depends on
+suspension geometry and tyre group. Steering effort depends on assist type.
+Brake comparisons require the early layout and, where applicable, the pad
+market and rear hardware. Later ABS, revised, lifted and converted equipment
+need separate evidence. A graph link alone cannot establish applicability.
+The vehicle record, public examples and comparison switches remain separate.
