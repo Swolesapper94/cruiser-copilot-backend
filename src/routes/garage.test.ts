@@ -11,7 +11,7 @@ vi.mock("@vercel/blob", async (importOriginal) => ({
     expect(opts).toMatchObject({ access: "private", storeId: "test-garage" });
     const text = files.get(path);
     if (!text) return null;
-    if (manual.pdf && path === "garage/v1/engine.pdf") {
+    if (manual.pdf && /^garage\/v1\/(engine|chassis)\.pdf$/.test(path)) {
       const { Range } = opts.headers as { Range: string };
       const [, a, b] = /^bytes=([0-9]+)-([0-9]+)$/.exec(Range)!;
       const response = new Response(
@@ -82,6 +82,7 @@ it("protects enrollment, fleet revisions, files, case credentials and two-device
   const fleet = { active: "", trucks: [], cases: {} };
   files.set("garage/v1/fleet.json", JSON.stringify(fleet));
   files.set("garage/v1/history.json", "[]");
+  files.set("garage/v1/chassis.pdf", "synthetic");
   files.set("garage/v1/engine.pdf", "synthetic");
   await request(app).get(garage).expect(200, { signedIn: false });
   for (const path of [
@@ -89,6 +90,7 @@ it("protects enrollment, fleet revisions, files, case credentials and two-device
     "files/engine",
     "files/front",
     "reference/lash",
+    "reference/hubDrag",
   ])
     await request(app)
       .get(garage + "/" + path)
@@ -117,10 +119,22 @@ it("protects enrollment, fleet revisions, files, case credentials and two-device
     .get(garage + "/reference/constructor")
     .set(phone)
     .expect(404);
-  if (existsSync("data/manuals/engine.pdf")) {
-    manual.pdf = readFileSync("data/manuals/engine.pdf");
+  for (const [name, checks] of Object.entries({
+    engine: [
+      "lash",
+      "gateTravel",
+      "capRelief",
+      "oilPressure",
+      "mesh",
+      "mainFit",
+    ],
+    chassis: ["hubDrag", "pivotDrag", "pinionDrag"],
+  })) {
+    const file = "data/manuals/" + name + ".pdf";
+    if (!existsSync(file)) continue;
+    manual.pdf = readFileSync(file);
     try {
-      for (const check of ["lash", "gateTravel", "capRelief"]) {
+      for (const check of checks) {
         const reply = await request(app)
           .get(garage + "/reference/" + check)
           .set(phone)

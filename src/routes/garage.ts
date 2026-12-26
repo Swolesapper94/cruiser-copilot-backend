@@ -18,7 +18,11 @@ import { BlobPreconditionFailedError, get, put } from "@vercel/blob";
 import { z } from "zod";
 import type { DiagnosticSession } from "@/types";
 import { vehicleGraph, isComponentTarget } from "@/lib/knowledge/vehicle";
-import { indexedCheck, referenceRows } from "@/lib/knowledge/workshop";
+import {
+  indexedCheck,
+  referenceRows,
+  referenceFile,
+} from "@/lib/knowledge/workshop";
 import { bearerToken } from "@/lib/api/handlers";
 
 // Single-owner garage. Only the private store administrator can provision
@@ -324,7 +328,7 @@ garageRouter.get("/reference/:check", async (req, res) => {
   try {
     const rows = await referenceRows(check, async (start, size) => {
       const end = start + size - 1;
-      const file = await get(prefix + "engine.pdf", {
+      const file = await get(prefix + referenceFile(check) + ".pdf", {
         ...options(),
         useCache: false,
         headers: { Range: "bytes=" + start + "-" + end },

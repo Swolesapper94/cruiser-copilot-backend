@@ -189,7 +189,7 @@ fuel delivery. The return link identifies the upstream assembly. Group-level
 edges provide a shorter route across systems. Traversing a link records no
 observation and never changes the diagnostic score.
 
-The current revision covers 23 illustrative assemblies. Scope and printed
+The current revision covers 30 illustrative assemblies. Scope and printed
 and PDF locators belong to the assembly. A citation locates information
 about that mechanism, not a drawing of the rendered mesh. Styling references
 may have no manual locator. The front brake, wheel and nozzle views enlarge
@@ -282,7 +282,7 @@ fuel causes. The failure modes and checks leave diagnostic ranking unchanged.
 
 Only an authenticated garage session can request
 `GET /api/garage/reference/:check`. The caller chooses a known check ID.
-The backend selects byte ranges of the existing private engine PDF, validates
+The backend selects byte ranges of the matching private PDF, validates
 the returned range and compressed stream digest, and reads numeric tokens
 from the matched stream. Responses are private and uncached. The public
 graph carries page references and check IDs. Numeric results stay outside
@@ -290,14 +290,32 @@ the exported snapshot. An unrecognized ID returns 404. A missing or different
 scan returns 422. Reading the PDF through the owner-only file route remains
 available for manual review.
 
-The index in `src/lib/knowledge/rm172-locations.json` is specific to the
-reviewed RM172E edition. To support a different scan, review the printed page,
+The indices in `src/lib/knowledge/rm172-locations.json` and
+`rm184-locations.json` apply to the reviewed engine and chassis editions. To support a different scan, review the printed page,
 PDF page, correct engine column, units and test conditions visually before
 indexing each compressed stream. Verify token positions in `workshop.ts`
 against those pages. Never substitute another column or auto-match a similar
 page number. Keep the PDF and extracted rows out of source control.
-With the matching PDF in ignored `data/manuals/engine.pdf`, `npm test` also
-checks all 40 rows and exercises signed-in range reads for three systems.
+With matching copies at ignored paths `data/manuals/engine.pdf` and
+`data/manuals/chassis.pdf`, `npm test` also checks all 77 rows and exercises
+signed-in range reads across both manuals.
 The client restricts display by configuration, including the manual gearbox
 condition for the TC-8 boost test. Treat results as reference data until
 the equipment and relevant supplement are confirmed.
+
+## Lower engine and solid front axle
+
+The six new assemblies are `bottom`, `timing`, `oil`, `frontAxle`, `knuckle`
+and `hub`. Follow a piston number to both valves and the pressure pipe.
+For a front-end leak compare the inner shaft oil seals, the knuckle wipers,
+and the hub grease seal. The housing, shaft, pivot and wheel rotate about
+different axes. Steering starting force is an independent test. Wheel bearing
+starting force uses a measured friction baseline. The differential starting
+torque check has a separate pinion baseline.
+
+The historical fuel graph endpoint retains its URL for compatibility. Its
+modes now also cover running gear. The comparison dimensions `carrier`
+and `coupling` are independent of each other and of the engine. The open
+two-pinion and locking four-pinion references follow SA-41. Other assemblies
+need separate evidence. Drive coupling choice changes the wheel-end model
+and available checks. Vehicle configuration and case evidence remain unchanged.

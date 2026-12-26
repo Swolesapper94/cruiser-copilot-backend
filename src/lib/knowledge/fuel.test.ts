@@ -100,3 +100,39 @@ it("maps both valves to the correct cylinder, with distinct charge and exhaust r
   expect(f.checks.thermostatBench.sources[0].pdfPage).toBe(237);
   expect(f.checks.turboPlay.sources[1].pdfPage).toBe(136);
 });
+
+it("covers the running gear and distinguishes hub and steering preload", () => {
+  for (const id of ["bottom", "timing", "oil", "frontAxle", "knuckle", "hub"]) {
+    for (const { id: part } of g.systems[id].parts) {
+      const key = id + "." + part;
+      expect(
+        f.modes.some((m) => m.parts.includes(key) && m.direct.length),
+        key,
+      ).toBe(true);
+      for (const edge of g.links[key])
+        expect(
+          g.links[edge.target].some((e) => e.target === key),
+          key,
+        ).toBe(true);
+    }
+  }
+  expect(f.checks.oilPressure.sources[0]).toMatchObject({
+    manual: "RM172E",
+    pdfPage: 252,
+  });
+  expect(f.checks.hubDrag.sources[0]).toMatchObject({
+    manual: "RM184E",
+    pdfPage: 270,
+  });
+  expect(f.checks.pivotDrag.sources[0].pdfPage).toBe(280);
+  for (let n = 1; n <= 6; n++) {
+    const related = g.links["bottom.piston" + n].map((e) => e.target);
+    expect(related.filter((p) => p.startsWith("pipes."))).toEqual([
+      "pipes.line" + n,
+    ]);
+    expect(related).toContain("valvetrain.intake" + n);
+    expect(related).toContain("valvetrain.exhaust" + n);
+  }
+  expect(f.checks.lockTravel.requires).toEqual(["carrier:1"]);
+  expect(f.checks.freeDrive.requires).toEqual(["coupling:1"]);
+});

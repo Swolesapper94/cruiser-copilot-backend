@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import { fuelGraph } from "./fuel";
-import { indexedCheck, referenceRows } from "./workshop";
+import { indexedCheck, referenceRows, referenceFile } from "./workshop";
 
 it("rejects a different edition even if the server returns the requested byte count", async () => {
   expect(indexedCheck("constructor")).toBe(false);
@@ -15,20 +15,23 @@ it("rejects a different edition even if the server returns the requested byte co
 });
 
 const file = "data/manuals/engine.pdf";
-it.skipIf(!existsSync(file))(
+it.skipIf(!existsSync(file) || !existsSync("data/manuals/chassis.pdf"))(
   "reads each checked stream of the local private edition without exporting tables",
   async () => {
-    const pdf = readFileSync(file);
+    const pdf = {
+      engine: readFileSync(file),
+      chassis: readFileSync("data/manuals/chassis.pdf"),
+    };
     const rows = (
       await Promise.all(
         fuelGraph.referenceChecks.map((check) =>
           referenceRows(check, async (start, size) =>
-            pdf.subarray(start, start + size),
+            pdf[referenceFile(check)].subarray(start, start + size),
           ),
         ),
       )
     ).flat();
-    expect(rows).toHaveLength(40);
+    expect(rows).toHaveLength(77);
     expect(new Set(rows.map((r) => r.id)).size).toBe(rows.length);
     for (const r of rows) {
       expect(r.values.every((n) => n > 0)).toBe(true);
@@ -36,6 +39,13 @@ it.skipIf(!existsSync(file))(
       expect(r.values).toHaveLength(r.kind === "range" ? 2 : 1);
     }
     const first = (key: string) => rows.find((r) => r.check === key)!.values[0];
+    expect(first("oilPressure")).toBeLessThan(
+      rows.find((r) => r.quantity === "Raised speed pressure")!.values[0],
+    );
+    expect(first("pivotDrag")).toBeLessThan(first("hubDrag"));
+    expect(first("ringMesh")).toBeLessThan(
+      rows.find((r) => r.quantity === "Ring gear backlash")!.values[0],
+    );
     expect(first("capRelief")).toBeLessThan(first("coolantLoss"));
     expect(first("boostPressure")).toBeLessThan(first("gateTravel"));
   },

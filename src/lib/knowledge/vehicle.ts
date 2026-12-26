@@ -1,3 +1,4 @@
+import { mechanicalGroups, linkMechanicalParts } from "./mechanical";
 // Component identities are stable across the viewer and community case index.
 // Page locators establish functional context. Relationships are curated navigation
 // aids. They are neither factory geometry nor a diagnosis or disassembly order.
@@ -76,6 +77,7 @@ export const systems = {
       sump: ["Oil pan", "Collects returning oil below the crankcase."],
     },
   },
+  ...mechanicalGroups,
   valvetrain: {
     name: "Cylinder head & valvetrain",
     scope:
@@ -1324,6 +1326,7 @@ within(
   ["frame", "Surrounded by", "lights", "Flank"],
   ["bumper", "Sits below", "frame", "Above"],
 );
+linkMechanicalParts(pair);
 // Lift cross-assembly edges to the overview, retaining precise endpoints
 // at component level. A link is navigational, never a fitment assertion.
 for (const [id, edges] of Object.entries(links))
@@ -1339,6 +1342,7 @@ const offsets: Record<string, number> = {
   TC: 124,
   FU: 139,
   CO: 235,
+  LU: 247,
   ST: 268,
   CH: 298,
   BO: 715,
@@ -1353,7 +1357,7 @@ const offsets: Record<string, number> = {
 export function page(code: string) {
   const [section, n] = code.split("-");
   return {
-    manual: ["EM", "TC", "FU", "CO", "ST", "CH", "A"].includes(section)
+    manual: ["EM", "TC", "FU", "CO", "LU", "ST", "CH", "A"].includes(section)
       ? "RM172E"
       : "RM184E",
     printedPage: code,
