@@ -1,3 +1,5 @@
+import { bodyGroups } from "./body";
+import { electricalGroups } from "./electrical";
 import { expect, it } from "vitest";
 import request from "supertest";
 import { createApp } from "@/server";
@@ -124,6 +126,19 @@ it("covers the running gear and distinguishes hub and steering preload", () => {
     "frontBrake",
     "rearDisc",
     "rearDrum",
+    "headlamp",
+    "bodyLamps",
+    "switchgear",
+    "meters",
+    "wash",
+    "blower",
+    "heater",
+    "cooler",
+    "compressor",
+    "climate",
+    "accessory",
+    "doorPack",
+    "earth",
     "battery",
     "starter",
     "startControl",
@@ -237,4 +252,35 @@ it("keeps cranking, charging and preheat variants independent", () => {
     ]);
     expect(neighbors).toContain("bottom.piston" + n);
   }
+});
+
+it("traces the body circuits through reciprocal component links and verifies manual offsets", () => {
+  const byName = new Map(f.routes.map((r) => [r.name, r.parts]));
+  expect(byName.size).toBe(f.routes.length);
+  for (const path of byName.values()) {
+    if (
+      !path.some(
+        (k) =>
+          Object.hasOwn(bodyGroups, k.split(".")[0]) ||
+          Object.hasOwn(electricalGroups, k.split(".")[0]),
+      )
+    )
+      continue;
+    for (const [i, k] of path.entries()) {
+      if (i > 0)
+        expect(
+          g.links[path[i - 1]].map((e) => e.target),
+          path[i - 1] + " → " + k,
+        ).toContain(k);
+    }
+  }
+  expect(byName.get("Brake lights")).toContain("pedal.switch");
+  expect(byName.get("Panel illumination")).toContain("switchgear.tail");
+  expect(f.checks.roomSense.sources[0]).toEqual({
+    manual: "RM184E",
+    printedPage: "AC-75",
+    pdfPage: 946,
+  });
+  expect(f.checks.rearDelay.requires).toEqual(["taildoor:0"]);
+  expect(f.checks.pickupSignal.requires).toEqual(["cluster:0", "engine:0"]);
 });

@@ -31,7 +31,7 @@ it.skipIf(!existsSync(file) || !existsSync("data/manuals/chassis.pdf"))(
         ),
       )
     ).flat();
-    expect(rows).toHaveLength(158);
+    expect(rows).toHaveLength(165);
     expect(new Set(rows.map((r) => r.id)).size).toBe(rows.length);
     for (const r of rows) {
       expect(r.values.every((n) => n > 0)).toBe(true);

@@ -30,6 +30,55 @@ type Field = [
   conditionPosition?: number,
 ];
 const table = {
+  pickupSignal: [
+    [
+      "Diesel pickup resistance",
+      609,
+      "approx",
+      [10],
+      "Ω",
+      "With tachometer only",
+    ],
+  ],
+  oilDial: [
+    [
+      "Receiver resistance",
+      615,
+      "range",
+      [3, 4],
+      "Ω",
+      "Gauge only, distinct from warning switch",
+    ],
+  ],
+  gridTime: [
+    ["Timer interval", 625, "range", [12, 13], "min", "Timed control in BE-72"],
+  ],
+  rearDelay: [
+    [
+      "Intermittent transition",
+      596,
+      "range",
+      [7, 8],
+      "s",
+      "Lift-up door relay test only",
+    ],
+  ],
+  glassLift: [
+    [
+      "Normal descent current",
+      632,
+      "approx",
+      [2],
+      "A",
+      "Moving down, before end stop",
+    ],
+  ],
+  roomSense: [
+    ["Room sensor resistance", 946, "range", [2, 3], "kΩ", "At {n} °C", 4],
+  ],
+  outsideSense: [
+    ["Ambient sensor resistance", 947, "range", [1, 2], "kΩ", "At {n} °C", 4],
+  ],
   cellStd: [
     [
       "Cell specific gravity",

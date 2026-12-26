@@ -1,3 +1,4 @@
+import {bodyGroups,linkBody} from "./body";
 import { electricalGroups, linkElectrical } from "./electrical";
 import { runningGroups, linkRunning } from "./running";
 import { drivelineGroups, linkDriveline } from "./driveline";
@@ -558,6 +559,7 @@ export const systems = {
     },
   },
   ...electricalGroups,
+  ...bodyGroups,
   radiator: {
     name: "Radiator & cooling",
     scope:
@@ -1222,6 +1224,7 @@ within(
 linkMechanicalParts(pair);
 linkRunning(pair);
 linkElectrical(pair);
+linkBody(pair);
 linkDriveline(pair);
 // Lift cross-assembly edges to the overview, retaining precise endpoints
 // at component level. A link is navigational, never a fitment assertion.
@@ -1233,6 +1236,7 @@ for (const [id, edges] of Object.entries(links))
   }
 const offsets: Record<string, number> = {
   BE: 553,
+  AC: 871,
   A: 317,
   EM: 11,
   TC: 124,
