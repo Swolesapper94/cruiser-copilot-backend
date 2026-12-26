@@ -1,4 +1,3 @@
-import { release } from "@/routes/referenceRelease";
 import "dotenv/config";
 import "express-async-errors";
 import { BlobPreconditionFailedError, BlobError } from "@vercel/blob";
@@ -79,7 +78,6 @@ export function createApp(): express.Express {
     });
   });
 
-  app.use("/api/reference-release", release);
   app.use("/api/garage", garageRouter);
   app.use("/api/sessions", accountCases, sessionsRouter);
   app.use("/api/procedures", accountCases, proceduresRouter);
