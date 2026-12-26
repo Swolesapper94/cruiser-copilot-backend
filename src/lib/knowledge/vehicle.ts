@@ -1,3 +1,4 @@
+import { buildMotion } from "./motion";
 import { coachGroups, linkCoach } from "./coach";
 import { bodyGroups, linkBody } from "./body";
 import { electricalGroups, linkElectrical } from "./electrical";
@@ -176,7 +177,7 @@ export const systems = {
     name: "Injection pump",
     scope:
       "VE distributor pump. The fitted pump tag and calibration plan remain unconfirmed.",
-    refs: ["FU-3", "FU-30", "FU-31", "FU-32"],
+    refs: ["FU-3", "FU-30", "FU-31", "FU-32", "FU-2"],
     parts: Object.fromEntries(
       injectionPump.components.map((c) => [
         c.id,
@@ -856,6 +857,12 @@ pair(
   "battery.posts",
   "Powers via switch",
 );
+pair(
+  "injectors.holder",
+  "Supplies pressurised fuel to",
+  "injectors.nozzle",
+  "Fed through",
+);
 pair("injectors.nozzle", "Located by", "engine.head", "Locates");
 pair(
   "injectors.nozzle",
@@ -1268,6 +1275,7 @@ export function page(code: string) {
   };
 }
 export const vehicleGraph = {
+  motion: buildMotion(links, page),
   recordModel,
   version: "lc80.components.1",
   status: "reference-only",

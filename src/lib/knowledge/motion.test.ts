@@ -1,0 +1,109 @@
+import { expect, it } from "vitest";
+import { vehicleGraph as graph } from "./vehicle";
+import { fuelGraph } from "./fuel";
+import { buildMotion } from "./motion";
+
+const { fuel, routes } = graph.motion;
+const ids = (key: string) => graph.links[key].map((e) => e.target);
+it("maintains reciprocal component navigation even where relation names differ", () => {
+  const missing = [];
+  for (const [from, edges] of Object.entries(graph.links)) {
+    for (const { target } of edges)
+      if (!ids(target).includes(from)) missing.push([from, target]);
+  }
+  expect(missing).toEqual([]);
+});
+it("keeps 1HD-T events distinct from front-to-back cylinder numbering and port letters", () => {
+  expect(fuel.engine).toBe("1HD-T");
+  expect(fuel.order).toEqual([1, 4, 2, 6, 3, 5]);
+  expect(fuel.sources.map((s) => [s.printedPage, s.pdfPage])).toEqual([
+    ["EM-3", 14],
+    ["A-3", 320],
+    ["A-11", 328],
+  ]);
+  expect(fuel.branches.map((b) => b.cylinder)).toEqual([1, 2, 3, 4, 5, 6]);
+  for (const b of fuel.branches) {
+    const n = b.cylinder;
+    expect(b.target).toBe("pipes.line" + n);
+    expect([b.piston, b.glow, b.intake, b.exhaust]).toEqual([
+      "bottom.piston" + n,
+      "glow.plug" + n,
+      "valvetrain.intake" + n,
+      "valvetrain.exhaust" + n,
+    ]);
+    expect(
+      graph.links[b.target]
+        .filter((e) => e.relation === "Same cylinder as")
+        .map((e) => e.target)
+        .sort(),
+    ).toEqual([b.intake, b.exhaust, b.piston, b.glow].sort());
+    expect(fuel.delivery[n - 1]).toEqual([
+      "pump.delivery",
+      b.target,
+      "injectors.holder",
+      "injectors.nozzle",
+    ]);
+  }
+  expect(fuel.supply).toEqual([
+    "tank.screen",
+    "tank.pickup",
+    "lines.main",
+    "lines.inlet",
+    "filter.head",
+    "filter.media",
+    "filter.head",
+    "lines.clean",
+    "lines.union",
+    "pump.feed",
+    "pump.body",
+    "pump.plunger",
+    "pump.head",
+    "pump.delivery",
+  ]);
+  for (const s of [...fuel.stops, ...fuel.branches])
+    for (const id of [s.target, ...s.parts, ...s.related])
+      expect(graph.links[id], id).toBeDefined();
+});
+it("requires supported paths, references and consistent optional equipment for each trace", () => {
+  expect(new Set(routes.map((r) => r.id)).size).toEqual(routes.length);
+  const optional = Object.entries(fuelGraph.optionalParts);
+  for (const route of routes) {
+    for (const rule of route.requires) {
+      const [key, values] = rule.split(":");
+      const options = fuelGraph.options[key as keyof typeof fuelGraph.options];
+      for (const value of values.split(","))
+        expect(options?.[Number(value)], rule).toBeDefined();
+    }
+    expect(route.paths.length).toBeGreaterThan(0);
+    expect(route.sources.length).toBeGreaterThan(0);
+    for (const source of route.sources)
+      expect(graph.systems[route.assembly].sources).toContainEqual(source);
+    for (const path of route.paths) {
+      expect(path.length).toBeGreaterThan(1);
+      expect(new Set(path).size).toBe(path.length);
+      for (const key of path) {
+        expect(key.split(".")[0]).toEqual(route.assembly);
+        for (const [rule, targets] of optional) {
+          if (targets.includes(key) || targets.includes(route.assembly))
+            expect(route.requires, route.id).toContain(rule);
+        }
+      }
+    }
+  }
+  const get = (id: string) => routes.find((r) => r.id === id)!.paths;
+  expect(get("direct")).toEqual([
+    ["manual.input", "manual.hub2", "manual.output"],
+  ]);
+  expect(get("locked").flat()).not.toContain("automatic.turbine");
+  expect(get("two").flat()).not.toContain("transfer.front");
+  for (const id of ["four", "low-part", "high-full", "low-full"])
+    expect(
+      get(id)
+        .map((path) => path.at(-1))
+        .sort(),
+    ).toEqual(["transfer.front", "transfer.rear"]);
+  const broken = { ...graph.links, "starter.idler": [] };
+  expect(() => buildMotion(broken, () => fuel.sources[0])).toThrow(
+    "Broken motion link",
+  );
+});

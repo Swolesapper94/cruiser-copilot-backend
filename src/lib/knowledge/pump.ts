@@ -37,6 +37,7 @@ const components = {
     topics: ["pump-supply"],
     links: [
       ["Pressurises", "body"],
+      ["Driven by", "shaft"],
       ["Supplies", "timer"],
     ],
   },
@@ -55,6 +56,7 @@ const components = {
     topics: ["timing"],
     links: [
       ["Runs on", "rollers"],
+      ["Turned by", "shaft"],
       ["Drives", "plunger"],
     ],
   },
@@ -88,6 +90,7 @@ const components = {
     pages: [51, 3, 44],
     topics: ["timing", "cold-advance"],
     links: [
+      ["Supported by", "body"],
       ["Moves", "rollers"],
       ["Supplied by", "feed"],
     ],

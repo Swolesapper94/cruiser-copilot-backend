@@ -170,3 +170,11 @@ The 1HD-T guide in `src/lib/diagnostic-policy/no-start.ts` requires confirmed no
 Item 1 records a workshop delivery report. Fuel present selects items 4–9. No delivery selects items 2–3 and a return to item 1. Unknown results pause the route. Item 8 requires an explicitly fitted ACSD. The server rejects future and bypassed check results. Changing the delivery report starts a fresh branch while preserving the action log. A visual condition mark is independent of this workflow. Manual contents and service limits stay outside the guide.
 
 Run `npm test` and use `node_modules/.bin/tsx src/scripts/export-explorer.ts ../cruiser-copilot-frontend/src/components/explorer` to refresh the public graph snapshots after a reviewed ontology change.
+
+### Functional paths in the 3D explorer
+
+`GET /api/assemblies/1hd-t` includes `motion`. Its fuel branch records use physical cylinder numbers counted from the front. `motion.fuel.order` defines the repeating injection sequence from RM172E EM-3, A-3 and A-11. Pump outlet letters are a different coordinate system. Each branch links an individual delivery pipe to the corresponding piston, valves and glow plug. All six branches reference a shared injector drawing.
+
+`motion.routes` contains ordered paths through the existing component IDs. Multiple lanes can share a prefix and reach separate outputs. Each route supplies reference pages and equipment conditions. A route describes a function at one operating state. It cannot establish installed hardware, confirm a diagnostic result or authorize a test. No private file, case or vehicle identifier belongs in this graph.
+
+For a new route, link the physical parts, define paths in `src/lib/knowledge/motion.ts`, exercise applicable and conflicting equipment in the tests, and export the graph. Graph construction checks each transition in both directions. Run the frontend's `npm run check:flow` to confirm every stage resolves to a selectable mesh.

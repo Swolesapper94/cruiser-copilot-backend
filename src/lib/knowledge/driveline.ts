@@ -694,6 +694,30 @@ export function linkDriveline(pair: Pair) {
     "Monitored by",
   );
   pair("transfer.case", "Details", "gearbox.transfer", "Contains");
+  pair(
+    "manual.first",
+    "Coupled in first by",
+    "manual.sleeve1",
+    "Selects first on",
+  );
+  pair(
+    "manual.second",
+    "Coupled in second by",
+    "manual.sleeve1",
+    "Selects second on",
+  );
+  pair(
+    "manual.third",
+    "Coupled in third by",
+    "manual.hub2",
+    "Selects third on",
+  );
+  pair(
+    "manual.fifth",
+    "Coupled in fifth by",
+    "manual.hub3",
+    "Selects fifth on",
+  );
   pair("transfer.input", "Turns", "transfer.inputGear", "Driven by");
   pair("transfer.input", "Runs in", "transfer.bearings", "Support");
   pair("transfer.bearings", "Seat in", "transfer.case", "Supports");

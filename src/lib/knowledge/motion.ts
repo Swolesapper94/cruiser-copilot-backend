@@ -1,0 +1,385 @@
+// Ordered functional paths are separate from browsing links. In particular,
+// supports, neighbours and return lines are never inferred as supply paths.
+type Link = { relation: string; target: string };
+type Source = { manual: string; printedPage: string; pdfPage: number };
+type Route = {
+  id: string;
+  assembly: string;
+  name: string;
+  domain: "induction" | "electrical" | "torque" | "diesel";
+  detail: string;
+  requires: string[];
+  sources: Source[];
+  paths: string[][];
+};
+const order = [1, 4, 2, 6, 3, 5];
+const cylinders = [1, 2, 3, 4, 5, 6];
+const pipeKey = (n: number) => "pipes.line" + n;
+const stops = [
+  {
+    key: "tank",
+    name: "Tank",
+    target: "tank.pickup",
+    related: ["tank.shell", "tank.screen"],
+    parts: ["tank.screen", "tank.pickup"],
+    text: "The pickup draws diesel through the strainer in the main tank.",
+  },
+  {
+    key: "main",
+    name: "Supply line",
+    target: "lines.main",
+    related: ["lines.inlet"],
+    parts: ["lines.main", "lines.inlet"],
+    text: "Suction from the pump draws fuel forward through the chassis pipe and flexible inlet hose.",
+  },
+  {
+    key: "filter",
+    name: "Filter",
+    target: "filter.media",
+    related: ["filter.head", "filter.can", "filter.primer"],
+    parts: ["filter.head", "filter.media", "filter.primer"],
+    text: "Fuel crosses the filter element before it reaches the pump. The hand primer helps fill this circuit after servicing.",
+  },
+  {
+    key: "clean",
+    name: "Clean feed",
+    target: "lines.clean",
+    related: ["lines.union"],
+    parts: ["lines.clean", "lines.union", "pump.feed"],
+    text: "The clean hose carries filtered fuel to the pump inlet union and internal feed pump.",
+  },
+  {
+    key: "pump",
+    name: "Injection pump",
+    target: "pump.plunger",
+    related: ["pump.body", "pump.delivery", "pump.shaft", "pump.cam"],
+    parts: [
+      "pump.feed",
+      "pump.solenoid",
+      "pump.plunger",
+      "pump.head",
+      "pump.delivery",
+    ],
+    text: "The plunger pressurizes a metered charge. The distributor routes each pulse to a single delivery valve.",
+  },
+];
+function branch(n: number) {
+  return {
+    cylinder: n,
+    piston: "bottom.piston" + n,
+    glow: "glow.plug" + n,
+    intake: "valvetrain.intake" + n,
+    exhaust: "valvetrain.exhaust" + n,
+    key: pipeKey(n),
+    name: "Injector " + n,
+    target: pipeKey(n),
+    related: ["injectors.holder"],
+    parts: [
+      pipeKey(n),
+      "pipes.unions",
+      "injectors.holder",
+      "injectors.needle",
+      "injectors.nozzle",
+      "bottom.piston" + n,
+      "glow.plug" + n,
+    ],
+    text: "The individual steel pipe carries a pressure pulse to the holder. The nozzle needle lifts when opening pressure is reached. The injector drawing is shared across all six cylinders.",
+  };
+}
+
+export function buildMotion(
+  links: Record<string, Link[]>,
+  page: (code: string) => Source,
+) {
+  const routes: Route[] = [];
+  function path(
+    id: string,
+    assembly: string,
+    name: string,
+    domain: Route["domain"],
+    detail: string,
+    refs: string[],
+    lanes: string[],
+    requires: string[] = [],
+  ) {
+    const paths = lanes.map((l) =>
+      l.split(" ").map((part) => assembly + "." + part),
+    );
+    routes.push({
+      id,
+      assembly,
+      name,
+      domain,
+      detail,
+      requires,
+      paths,
+      sources: refs.map(page),
+    });
+  }
+  path(
+    "charge",
+    "alternator",
+    "Generate and rectify",
+    "induction",
+    "The belt turns the magnetised rotor. The stator windings generate AC and the rectifier supplies DC at B+.",
+    ["CH-2", "CH-3", "CH-8"],
+    ["belts pulley rotor windings rectifier output"],
+    ["brushstyle:0,1", "charging:0,1"],
+  );
+  path(
+    "excite-a",
+    "alternator",
+    "Field control · Type A",
+    "electrical",
+    "The regulator controls field current through the brush cartridge and slip rings. The field magnetises the rotor.",
+    ["CH-3", "CH-8"],
+    ["regulator holder brushA rings field rotor"],
+    ["brushstyle:0", "charging:0,1"],
+  );
+  path(
+    "excite-b",
+    "alternator",
+    "Field control · Type B",
+    "electrical",
+    "Individual brushes contact the slip rings to feed the rotating field. The regulator controls excitation.",
+    ["CH-3", "CH-8"],
+    ["regulator holder brushB rings field rotor"],
+    ["brushstyle:1", "charging:0,1"],
+  );
+  path(
+    "engage",
+    "starter",
+    "Start signal",
+    "electrical",
+    "The S terminal energises the magnetic switch. Plunger movement closes the main contacts. The control circuit and motor feed are separate.",
+    ["ST-13", "ST-14"],
+    ["s switch plunger contacts"],
+    ["cranking:0,1"],
+  );
+  path(
+    "current",
+    "starter",
+    "Motor current",
+    "electrical",
+    "With the contacts closed, the B terminal supplies the field and the brushes feed the armature windings through the commutator.",
+    ["ST-13", "ST-14"],
+    ["b contacts field carbon commutator windings"],
+    ["cranking:0,1"],
+  );
+  path(
+    "crank",
+    "starter",
+    "Reduction drive",
+    "torque",
+    "The armature drives the idler, overrunning clutch and pinion. The clutch allows the engine to overrun the starter.",
+    ["ST-14", "ST-15"],
+    ["armature idler clutch pinion"],
+    ["cranking:0,1"],
+  );
+  path(
+    "cam",
+    "pump",
+    "Distributor drive",
+    "torque",
+    "The shaft drives the face cam over the rollers. Its lift strokes the rotating distributor plunger.",
+    ["FU-3", "FU-31"],
+    ["shaft cam plunger"],
+    ["engine:0"],
+  );
+  path(
+    "meter",
+    "pump",
+    "Charge and distribute",
+    "diesel",
+    "The feed pump pressurises the housing. With fuel admitted, the plunger distributes each charge through the head and a delivery valve.",
+    ["FU-2", "FU-3"],
+    ["feed body plunger head delivery"],
+    ["engine:0"],
+  );
+  const manual = (id: string, name: string, lane: string, detail: string) =>
+    path(
+      id,
+      "manual",
+      name,
+      "torque",
+      detail,
+      ["MT-3", "MT-12", "MT-13"],
+      [lane],
+      ["transmission:0", "manualcode:0"],
+    );
+  manual(
+    "first",
+    "First gear",
+    "input counter first sleeve1 hub1 output",
+    "The countershaft drives first gear. The engaged sleeve locks it to the hub on the mainshaft.",
+  );
+  manual(
+    "second",
+    "Second gear",
+    "input counter second sleeve1 hub1 output",
+    "The first and second sleeve selects second gear and couples it to the output through the same hub.",
+  );
+  manual(
+    "third",
+    "Third gear",
+    "input counter third hub2 output",
+    "The third and fourth hub couples the driven third gear to the mainshaft.",
+  );
+  manual(
+    "direct",
+    "Fourth · direct drive",
+    "input hub2 output",
+    "The selected hub couples input to output directly. The countershaft can still turn without transmitting the output torque.",
+  );
+  manual(
+    "fifth",
+    "Fifth gear",
+    "input counter fifth hub3 output",
+    "The fifth gear sleeve couples the driven gear to the output on the five-speed reference.",
+  );
+  const auto = (id: string, name: string, lane: string, detail: string) =>
+    path(
+      id,
+      "automatic",
+      name,
+      "torque",
+      detail,
+      ["AT-3", "AT-4"],
+      [lane],
+      ["transmission:1", "autocode:0"],
+    );
+  auto(
+    "fluid",
+    "Converter · unlocked",
+    "converter turbine input",
+    "Oil transfers torque from impeller to turbine. The turbine drives the input shaft with slip.",
+  );
+  auto(
+    "locked",
+    "Converter · lockup applied",
+    "converter lockup input",
+    "An applied lockup clutch couples the converter shell to the input. This view ends before the planetary gear train.",
+  );
+  auto(
+    "oil",
+    "Front pump drive",
+    "converter pump",
+    "The engine turns the converter shell and pump drive, supplying hydraulic pressure even with the turbine stationary.",
+  );
+  const high = "input inputGear idler high range hub";
+  const split = (prefix: string) =>
+    ["front", "rear"].map(
+      (end) => prefix + " carrier spider " + end + "Side " + end,
+    );
+  const full = (id: string, name: string, prefix: string, detail: string) =>
+    path(
+      id,
+      "transfer",
+      name,
+      "torque",
+      detail,
+      ["TF-4", "TF-12", "TF-16"],
+      split(prefix),
+      ["transfercase:0"],
+    );
+  full(
+    "high-full",
+    "HF2A · high range",
+    high,
+    "With the centre differential open, the high path drives the carrier. Its gears feed both outputs and allow different speeds.",
+  );
+  full(
+    "low-full",
+    "HF2A · reduction",
+    "input inputGear idler lowSleeve idlerLow",
+    "The low sleeve couples the reduction gear on the idler to drive the carrier. Both outputs are shown. Centre lock actuation depends on equipment.",
+  );
+  const part = (
+    id: string,
+    name: string,
+    prefix: string,
+    both: boolean,
+    detail: string,
+  ) =>
+    path(
+      id,
+      "transfer",
+      name,
+      "torque",
+      detail,
+      ["TF-49", "TF-63"],
+      [
+        prefix + " solid rear",
+        ...(both ? [prefix + " solid dog driveHub front"] : []),
+      ],
+      ["transfercase:1"],
+    );
+  part(
+    "two",
+    "HF1A · 2H",
+    high,
+    false,
+    "The high path drives the rear output. The front engagement dog is disengaged.",
+  );
+  part(
+    "four",
+    "HF1A · 4H",
+    high,
+    true,
+    "The dog couples the front drive hub to the solid output. Front and rear outputs are mechanically linked.",
+  );
+  part(
+    "low-part",
+    "HF1A · 4L",
+    "input inputGear idler low range hub",
+    true,
+    "The low gear and engaged dog drive both outputs through a solid shaft. This transfer has no centre differential.",
+  );
+
+  const branches = cylinders.map(branch);
+  const supply = [
+    "tank.screen",
+    "tank.pickup",
+    "lines.main",
+    "lines.inlet",
+    "filter.head",
+    "filter.media",
+    "filter.head",
+    "lines.clean",
+    "lines.union",
+    ...routes.find((r) => r.id === "meter")!.paths[0],
+  ];
+  const delivery = branches.map((b) => [
+    "pump.delivery",
+    b.target,
+    "injectors.holder",
+    "injectors.nozzle",
+  ]);
+  // A missing component, broken connection or missing reverse link cannot
+  // silently create an animation. The paths supply direction and scope.
+  for (const lane of [supply, ...delivery, ...routes.flatMap((r) => r.paths)]) {
+    for (const [i, key] of lane.entries()) {
+      const prev = lane[i - 1];
+      if (
+        !links[key] ||
+        (i &&
+          (!links[prev].some((e) => e.target === key) ||
+            !links[key].some((e) => e.target === prev)))
+      )
+        throw Error("Broken motion link " + prev + " → " + key);
+    }
+  }
+  return {
+    version: 1,
+    routes,
+    fuel: {
+      engine: "1HD-T",
+      order,
+      stops,
+      branches,
+      supply,
+      delivery,
+      sources: ["EM-3", "A-3", "A-11"].map(page),
+    },
+  };
+}
