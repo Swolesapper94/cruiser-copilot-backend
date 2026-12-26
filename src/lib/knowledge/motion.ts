@@ -196,6 +196,16 @@ export function buildMotion(
     ["feed body plunger head delivery"],
     ["engine:0"],
   );
+  path(
+    "cycle",
+    "bottom",
+    "1HD-T · 720° crank cycle",
+    "torque",
+    "Each firing event is 120° apart. Pistons 1 and 6, 2 and 5, and 3 and 4 travel in pairs. Their power strokes are one crank revolution apart.",
+    ["EM-84", "EM-109"],
+    order.map((n) => "piston" + n + " pin rod bearing crank"),
+    ["engine:0"],
+  );
   const manual = (id: string, name: string, lane: string, detail: string) =>
     path(
       id,

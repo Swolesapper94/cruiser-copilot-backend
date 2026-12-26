@@ -91,6 +91,9 @@ it("requires supported paths, references and consistent optional equipment for e
     }
   }
   const get = (id: string) => routes.find((r) => r.id === id)!.paths;
+  expect(get("cycle").map((lane) => lane[0])).toEqual(
+    fuel.order.map((n) => "bottom.piston" + n),
+  );
   expect(get("direct")).toEqual([
     ["manual.input", "manual.hub2", "manual.output"],
   ]);
