@@ -506,7 +506,11 @@ export const electricalGroups = {
       ],
       sub: [
         "No. 2 glow relay",
-        "Second Super Glow feed. The resistor drawn for other chassis must not be assumed on an HDJ80.",
+        "The HDJ80 Super Glow drawing shows the No. 2 relay supplying the rail through the glow plug resistor.",
+      ],
+      resistor: [
+        "Glow plug resistor",
+        "In series with the No. 2 relay output on the HDJ80 Super Glow circuit. The No. 1 output feeds the rail directly. See RM172E ST-2 and ST-7.",
       ],
       single: [
         "Fixed-delay glow relay",
@@ -949,7 +953,8 @@ export function linkElectrical(pair: Pair) {
   pair("preheat.feedback", "Samples", "glow.rail", "Monitored by");
   pair("preheat.sub", "Controlled by", "preheat.super", "Commands");
   pair("preheat.sub", "Power from", "distribution.glow", "Supplies");
-  pair("preheat.sub", "Feeds", "harness.glow", "Powered by");
+  pair("preheat.sub", "Feeds through", "preheat.resistor", "Supplied by");
+  pair("preheat.resistor", "Feeds", "harness.glow", "Second stage via");
   pair("preheat.single", "Controlled by", "preheat.fixed", "Commands");
   pair("preheat.single", "Power from", "distribution.glow", "Supplies");
   pair("preheat.single", "Feeds", "harness.glow", "Powered by");

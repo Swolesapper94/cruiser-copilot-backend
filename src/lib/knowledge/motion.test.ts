@@ -200,6 +200,19 @@ it("traces only identified manual branches and keeps CHG on L, not on S", () => 
   expect(find("fuel-cut").sources).toEqual([
     { manual: "RM184E", printedPage: "WG-4", pdfPage: 1001 },
   ]);
+  expect(find("fixed-control").steps[0].mark).toBe("IG1");
+  expect(find("super-control").steps[1].mark).toBe("IG2");
+  expect(keys("super-resistor").slice(2, 5)).toEqual([
+    "preheat.sub",
+    "preheat.resistor",
+    "harness.glow",
+  ]);
+  expect(keys("super-feedback")).toEqual([
+    "glow.rail",
+    "preheat.feedback",
+    "preheat.super",
+  ]);
+  expect(keys("super")).not.toContain("preheat.resistor");
   expect(keys("fixed")).not.toContain("preheat.main");
   expect(keys("manual")).not.toContain("startControl.neutral");
   expect(keys("auto")).toContain("startControl.neutral");

@@ -35,7 +35,7 @@ const switched = [
   step("startControl.run", "Ignition", "IG2"),
   step("distribution.ign", "IGN fuse", "7.5 A"),
 ];
-const ignition = switched.slice(2);
+const ignitionIG2 = switched.slice(2);
 const glow = step("distribution.glow", "GLOW link", "1.25B");
 const rail = [
   step("harness.glow", "Plug supply", "G lead"),
@@ -74,7 +74,7 @@ export const circuits = [
     ["CH-3", "CH-2"],
     charging,
     [
-      ...ignition,
+      ...ignitionIG2,
       step("harness.lamp", "Warning lamp", "Discharge"),
       step("distribution.chg", "CHG fuse", "7.5 A"),
       step("alternator.lamp", "Alternator", "L"),
@@ -186,6 +186,43 @@ export const circuits = [
     [battery, glow, step("preheat.main", "No. 1 relay", "B → G"), ...rail],
   ),
   branch(
+    "super-resistor",
+    "Super Glow · resistor feed",
+    "HDJ80 · Europe or Australia",
+    "No. 2 relay closed. The resistor is in series with this feed. The No. 1 branch connects directly to the rail.",
+    ["ST-2", "ST-7"],
+    ["preheattype:0"],
+    [
+      battery,
+      glow,
+      step("preheat.sub", "No. 2 relay", "B → G"),
+      step("preheat.resistor", "Glow resistor", "Series"),
+      ...rail,
+    ],
+  ),
+  branch(
+    "super-feedback",
+    "Super Glow · rail feedback",
+    "HDJ80 · Europe or Australia",
+    "The protected branch connects the plug rail to timer terminal 6. The main feed reaches the rail separately.",
+    ["ST-2", "ST-5"],
+    ["preheattype:0"],
+    [
+      step("glow.rail", "Plug rail", "Feedback tap"),
+      step("preheat.feedback", "GLOW PLUG link", "0.3 P"),
+      step("preheat.super", "Timer input", "6"),
+    ],
+  ),
+  branch(
+    "super-control",
+    "Super Glow · timer input",
+    "HDJ80 · Europe or Australia",
+    "Key ON. The IGN feed reaches terminal 4. The indicator has a separate ENGINE fuse.",
+    ["ST-2", "ST-5"],
+    ["preheattype:0"],
+    [...ignitionIG2, step("preheat.super", "Timer supply", "4")],
+  ),
+  branch(
     "fixed",
     "Fixed-delay glow feed",
     "HDJ80 · outside Europe and Australia",
@@ -201,6 +238,10 @@ export const circuits = [
     "Key ON. IGN supplies the timer at 3. ENGINE supplies the separate lamp circuit in this drawing.",
     ["ST-9", "ST-10"],
     ["preheattype:1", "market:1"],
-    [...ignition, step("preheat.fixed", "Timer supply", "3")],
+    [
+      step("startControl.run", "Ignition", "IG1"),
+      step("distribution.ign", "IGN fuse", "7.5 A"),
+      step("preheat.fixed", "Timer supply", "3"),
+    ],
   ),
 ];
