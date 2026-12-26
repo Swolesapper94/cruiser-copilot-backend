@@ -220,3 +220,33 @@ it("traces only identified manual branches and keeps CHG on L, not on S", () => 
   expect(ids("preheat.super")).toContain("distribution.ign");
   expect(ids("preheat.fixed")).not.toContain("distribution.engine");
 });
+
+it("ties every meter station to applicable hardware and a cited inspection", () => {
+  for (const l of graph.motion.meter) {
+    for (const key of [l.target, ...l.related])
+      expect(graph.links[key], key).toBeDefined();
+    const check = fuelGraph.checks[l.check as keyof typeof fuelGraph.checks];
+    expect(check).toBeDefined();
+    expect(
+      l.sources.some((p) =>
+        check.sources.some((s) => s.printedPage === p.printedPage),
+      ),
+    ).toBe(true);
+    const signatures = new Set<string>();
+    for (const fault of l.faults) {
+      const signature = l.rows
+        .map((r, i) => fault.changes[i] ?? r.expected)
+        .join(",");
+      expect(signature).not.toEqual(l.rows.map((r) => r.expected).join(","));
+      expect(signatures.has(signature)).toBe(false);
+      signatures.add(signature);
+    }
+  }
+  const fixed = graph.motion.meter.find((l) => l.id === "delayTimer")!;
+  expect(
+    fixed.rows.filter((r) => r.state === "Start").map((r) => r.pair[0]),
+  ).toEqual(["1"]);
+  expect(
+    graph.motion.meter.find((l) => l.id === "superTimer")!.rows.at(-1)?.pair[0],
+  ).toBe("11");
+});

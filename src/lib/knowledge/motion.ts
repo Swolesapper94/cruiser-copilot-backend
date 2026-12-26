@@ -1,3 +1,4 @@
+import { meterLessons } from "./meter";
 import { circuits } from "./circuits";
 // Ordered functional paths are separate from browsing links. In particular,
 // supports, neighbours and return lines are never inferred as supply paths.
@@ -510,6 +511,10 @@ export function buildMotion(
   return {
     version: 1,
     routes,
+    meter: meterLessons.map(({ pages, ...item }) => ({
+      ...item,
+      sources: pages.map(page),
+    })),
     circuits: circuits.map(({ pages, ...c }) => ({
       ...c,
       sources: pages.map(page),
