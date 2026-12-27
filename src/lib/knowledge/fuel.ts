@@ -378,6 +378,8 @@ const optionalParts: Record<string, string[]> = {
     "tank.subPlug",
   ],
   "heater:0": [
+    "filter.heaterClip",
+    "filter.heaterScrews",
     "filter.heater",
     "filter.vacuum",
     "filter.relay",
@@ -3170,11 +3172,11 @@ const modes = [
   mode(
     "drain-seal",
     "Lower plug or flange seepage",
-    "tank.plug tank.seal tank.flange tank.sender tank.shell",
+    "tank.plug tank.seal tank.flange tank.sender tank.shell tank.pickupSeal tank.pickupScrews",
     ["leak", "service"],
     ["drain"],
     ["shell", "fill"],
-    "The first wet point is a recently disturbed plug or sender flange.",
+    "The first wet point is a recently disturbed plug, sender or pickup flange.",
     "A leak above the plug can collect at the lowest point.",
   ),
   mode(
@@ -3261,7 +3263,7 @@ const modes = [
   mode(
     "air",
     "Suction leak or drain-back",
-    "lines.inlet lines.main lines.clips lines.clean lines.union filter.gasket filter.head filter.primer pump.body",
+    "lines.inlet lines.main lines.clips lines.saddles lines.clean lines.union lines.feedCoupler lines.inletSeals filter.gasket filter.head filter.primer pump.body",
     ["start", "stall", "service"],
     ["trace", "prime"],
     ["element", "water"],
@@ -3283,7 +3285,7 @@ const modes = [
   mode(
     "seat-filter",
     "Filter gasket displaced",
-    "filter.can filter.gasket filter.head filter.support",
+    "filter.can filter.gasket filter.head filter.support filter.headNuts filter.supportBolts",
     ["leak", "service", "start"],
     ["element"],
     ["water", "trace"],
@@ -3333,7 +3335,7 @@ const modes = [
   mode(
     "warm",
     "Heater element out of range",
-    "filter.heater filter.vacuum",
+    "filter.heater filter.vacuum filter.heaterClip filter.heaterScrews",
     ["cold", "power"],
     ["heater"],
     ["vacuum", "element"],
@@ -3374,7 +3376,7 @@ const modes = [
   mode(
     "back",
     "Return path restricted or leaking",
-    "lines.bypass lines.return lines.overflow pipes.tail tank.pickup pump.body",
+    "lines.bypass lines.return lines.overflow lines.overflowSeals lines.returnCoupler lines.frontReturn lines.returnClips pipes.tail pipes.tailClips pipes.returnPipe tank.pickup pump.body",
     ["leak", "power", "service"],
     ["spill", "trace"],
     ["fittings", "leakoff"],

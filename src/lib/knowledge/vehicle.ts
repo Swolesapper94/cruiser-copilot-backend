@@ -1,3 +1,4 @@
+import { pumpDetails, pumpInterfaces } from "./pumpDetails";
 import { buildMotion } from "./motion";
 import { coachGroups, linkCoach } from "./coach";
 import { bodyGroups, linkBody } from "./body";
@@ -271,6 +272,34 @@ export const systems = {
       "Suction feed with recirculation for lubrication and cooling. Route and distances are illustrative. Verify any added lift pump, extra filters or tank switching separately.",
     refs: ["FU-2", "FU-3", "EM-6", "EM-11", "BO-98"],
     parts: {
+      feedCoupler: [
+        "Rear supply hose",
+        "Flexible joint between pickup and frame supply tube. Check the actual end connections before selecting a hose.",
+      ],
+      returnCoupler: [
+        "Rear return hose",
+        "Flexible connection from the chassis return tube to the tank fitting. Distinguish from the breather.",
+      ],
+      frontReturn: [
+        "Front return hose",
+        "Joins the engine return pipe to the chassis tubes. Separate from the short leak-off hose.",
+      ],
+      returnClips: [
+        "Return hose clips",
+        "Retain the low-pressure return connections. Trace the actual routing and verify each diameter.",
+      ],
+      saddles: [
+        "Frame tube supports",
+        "Support the frame pipes at intervals. The bend geometry and clip stations are illustrative.",
+      ],
+      inletSeals: [
+        "Pump inlet joint seals",
+        "Seal the feed fitting. Keep the inlet separate from the metered return.",
+      ],
+      overflowSeals: [
+        "Overflow joint seals",
+        "Seal the outlet fitting. Identify the metered fitting and verify the seal stack on this pump.",
+      ],
       main: [
         "Tank supply tube",
         "Carries unfiltered fuel along the frame under suction.",
@@ -311,6 +340,14 @@ export const systems = {
       "Six separate steel injection pipes and one low-pressure leakage manifold. Trace each pipe on the truck. The drawing shows the cylinder ends in order, with schematic pump ends.",
     refs: ["FU-16", "FU-17", "FU-26", "FU-94", "A-11", "A-20", "EM-6"],
     parts: {
+      tailClips: [
+        "Leak-off hose clips",
+        "Secure the short hose at the leakage pipe and the return pipe. These are separate from the chassis return clips.",
+      ],
+      returnPipe: [
+        "Engine return pipe",
+        "Between the leakage hose and the front return hose. Verify the independent pipe revision and the pump return connection.",
+      ],
       line1: [
         "Cylinder 1 pipe",
         "Dedicated delivery to cylinder 1. Preserve the actual routing and cylinder identity.",
@@ -365,6 +402,22 @@ export const systems = {
       "Fuel filter and sedimenter. Primer response alone cannot distinguish inlet drain-back from a leaking filter seal.",
     refs: ["FU-2", "FU-4", "FU-5", "BE-60", "FU-6", "FU-7", "FU-8"],
     parts: {
+      headNuts: [
+        "Filter head nuts",
+        "Two nuts on the head support studs in the illustrated arrangement. Check the head marking and support before matching hardware.",
+      ],
+      supportBolts: [
+        "Support mounting bolts",
+        "Secure the filter support to its mounting surface. Leave the bracket in place for the element-only scope.",
+      ],
+      heaterClip: [
+        "Heater lead retainer",
+        "The heated head inset shows a separate retainer. Verify the actual lead path.",
+      ],
+      heaterScrews: [
+        "Heater fasteners",
+        "Identify the two heater fixings separately from the lead retainer screw. Optional head only.",
+      ],
       primer: ["Hand primer", "Draws fuel through the inlet to restore prime."],
       head: [
         "Filter head",
@@ -427,6 +480,14 @@ export const systems = {
       "Compare main and optional sub-tank layouts. The BO-96 drawing includes a pump on some configurations. Do not infer an electric feed pump on this diesel.",
     refs: ["FU-2", "BO-96", "BO-97", "BO-98", "BE-57", "BE-58", "BE-59"],
     parts: {
+      pickupSeal: [
+        "Pickup flange gasket",
+        "Seals the diesel pickup to the tank. Keep separate from the gauge sender gasket.",
+      ],
+      pickupScrews: [
+        "Pickup flange screws",
+        "The diesel pickup inset depicts eight fasteners. Check the fitted flange before selecting the set.",
+      ],
       shell: ["Tank shell", "Stores fuel and receives the return flow."],
       straps: [
         "Support straps",
@@ -881,6 +942,42 @@ pair("filter.head", "Discharges via", "lines.clean", "Supplied by");
 pair("lines.union", "Feeds", "pump.feed", "Draws through");
 pair("pump.body", "Discharges via", "lines.overflow", "Meters spill from");
 pair("lines.return", "Returns via", "tank.pickup", "Receives from");
+// Immediate mating joints. Keep the existing end-to-end navigation too.
+pair("pipes.tailClips", "Retain", "pipes.tail", "Secured by");
+pair("pipes.tail", "Drains into", "pipes.returnPipe", "Collects from");
+pair("pipes.returnPipe", "Joins", "lines.frontReturn", "Connected to");
+pair("lines.frontReturn", "Feeds", "lines.return", "Supplied through");
+pair("lines.returnClips", "Retain", "lines.frontReturn", "Secured by");
+pair("lines.returnClips", "Retain", "lines.returnCoupler", "Secured by");
+pair("lines.return", "Joins", "lines.returnCoupler", "Receives from");
+pair("lines.returnCoupler", "Returns to", "tank.pickup", "Receives through");
+pair("tank.pickup", "Delivers through", "lines.feedCoupler", "Draws from");
+pair("lines.feedCoupler", "Joins", "lines.main", "Fed through");
+pair("lines.clips", "Retain", "lines.feedCoupler", "Secured by");
+pair("lines.saddles", "Support", "lines.main", "Located by");
+pair("lines.saddles", "Support", "lines.return", "Located by");
+pair("lines.inletSeals", "Seal", "lines.union", "Sealed by");
+pair("lines.overflowSeals", "Seal", "lines.overflow", "Sealed by");
+pair("filter.supportBolts", "Locate", "filter.support", "Secured by");
+pair("filter.headNuts", "Clamp", "filter.head", "Clamped by");
+pair(
+  "filter.headNuts",
+  "Seat on studs of",
+  "filter.support",
+  "Provides studs for",
+);
+pair("filter.heaterScrews", "Retain", "filter.heater", "Secured by");
+pair(
+  "filter.heaterClip",
+  "Routes lead of",
+  "filter.heater",
+  "Lead retained by",
+);
+pair("filter.ring", "Seats against", "filter.can", "Sealed below by");
+pair("filter.drainRing", "Seats against", "filter.switch", "Drain sealed by");
+pair("tank.pickupSeal", "Seals", "tank.pickup", "Sealed by");
+pair("tank.pickupScrews", "Secure", "tank.pickup", "Fastened by");
+pair("tank.pickupSeal", "Seats against", "tank.shell", "Sealed by");
 pair("pipes.tail", "Returns via", "lines.return", "Collects from");
 pair("injectors.holder", "Drains through", "pipes.bolts", "Thread into");
 pair("pipes.unions", "Seat at", "injectors.holder", "Receives via");
@@ -1279,6 +1376,8 @@ export function page(code: string) {
   };
 }
 export const vehicleGraph = {
+  pumpDetails,
+  pumpInterfaces,
   motion: buildMotion(links, page),
   recordModel,
   version: "lc80.components.1",
