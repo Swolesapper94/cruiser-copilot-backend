@@ -372,3 +372,33 @@ it("keeps governor holder, cable and specialist stand checks distinct", () => {
   ]);
   expect(f.checks.pumpCutback.caution).toContain("Never");
 });
+
+it("traces 1HD-T charge pressure separately from the governor drive and maps the compensator checks", () => {
+  for (const [id, source] of [
+    ["pump.boost", "turbo.intake"],
+    ["pump.governor", "pump.boost"],
+    ["pump.plunger", "pump.governor"],
+  ]) {
+    expect(g.links[id].map((e) => e.target)).toContain(source);
+  }
+  for (const [id, key, page] of [
+    ["membrane-leak", "pumpSeal", "FU-78"],
+    ["boost-binding", "pumpBoostCurve", "FU-85"],
+    ["boost-preload", "pumpBoostSpring", "FU-65"],
+  ] as const) {
+    const fault = f.modes.find((m) => m.id === id)!;
+    expect(fault.parts).toEqual(["pump.boost"]);
+    expect(fault.direct).toEqual([key]);
+    const check = f.checks[key];
+    expect(check.requires).toEqual(["engine:0"]);
+    expect(check.sources.map((s) => s.printedPage)).toContain(page);
+    expect(check.setting).toBe(
+      id === "boost-preload" ? "pumpInspection" : "pumpBench",
+    );
+  }
+  expect(f.modes.find((m) => m.id === "boost-binding")?.alternatives).toEqual([
+    "pumpSeal",
+    "pumpBoostSpring",
+  ]);
+  expect(f.checks.pumpBoostCurve.caution).toContain("BACS");
+});

@@ -409,7 +409,16 @@ const sub = ["tanks:1"],
 // The nozzle's existing "slide" test is a different precision pair.
 // Preserve the pump's workshop boundaries and source locators.
 function pumpFit(
-  id: "slide" | "pinFit" | "thrust" | "projection" | "linkage" | "maximum",
+  id:
+    | "slide"
+    | "pinFit"
+    | "thrust"
+    | "projection"
+    | "linkage"
+    | "maximum"
+    | "seal"
+    | "boostSpring"
+    | "boostCurve",
 ) {
   const source = pumpDiagnostics.checks[id];
   const baseline = source.prerequisites.includes("baseline")
@@ -440,6 +449,9 @@ function pumpFit(
   );
 }
 const checks = {
+  pumpSeal: pumpFit("seal"),
+  pumpBoostSpring: pumpFit("boostSpring"),
+  pumpBoostCurve: pumpFit("boostCurve"),
   pumpHolder: pumpFit("thrust"),
   pumpProjection: pumpFit("projection"),
   pumpLever: pumpFit("linkage"),
@@ -3067,6 +3079,9 @@ const pumpTests = {
   projection: "pumpProjection",
   linkage: "pumpLever",
   maximum: "pumpCutback",
+  seal: "pumpSeal",
+  boostSpring: "pumpBoostSpring",
+  boostCurve: "pumpBoostCurve",
 } as const satisfies Record<string, Test>;
 function meteringFault(
   id:
@@ -3074,6 +3089,9 @@ function meteringFault(
     | "plunger-drag"
     | "external-link"
     | "holder-play"
+    | "membrane-leak"
+    | "boost-preload"
+    | "boost-binding"
     | "speed-control",
   nodes: string,
 ) {
@@ -3081,6 +3099,7 @@ function meteringFault(
   const map = {
     starting: "start",
     rework: "service",
+    smoke: "smoke",
     return: "return",
     idle: "idle",
     consumption: "consumption",
@@ -3499,6 +3518,9 @@ const modes = [
     "Check cold advance state before interpreting a reading.",
     ["mounted-timing", "wax-delay"],
   ),
+  meteringFault("membrane-leak", "pump.boost"),
+  meteringFault("boost-binding", "pump.boost"),
+  meteringFault("boost-preload", "pump.boost"),
   meteringFault("external-link", "pump.governor"),
   meteringFault("holder-play", "pump.governor"),
   meteringFault("speed-control", "pump.governor"),
