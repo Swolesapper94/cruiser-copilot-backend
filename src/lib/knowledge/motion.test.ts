@@ -153,6 +153,23 @@ it("links the chamber, bypass and pressure feedback to verified hardware and dia
       "turbo.manifold",
     ]);
   }
+  expect(running.feedback.fuel).toEqual([
+    "turbo.compressor",
+    "turbo.intake",
+    "pump.boost",
+    "pump.governor",
+    "pump.plunger",
+    "pump.head",
+    "pump.delivery",
+  ]);
+  expect(running.feedback.cold).toEqual([
+    "pump.timer",
+    "pump.acsd",
+    "pump.governor",
+  ]);
+  expect(new Set(running.simulations.map((s) => s.mode)).size).toBe(
+    running.simulations.length,
+  );
   for (const example of running.simulations) {
     const hypothesis = fuelGraph.modes.find((m) => m.id === example.mode)!;
     expect(hypothesis.parts).toContain(example.target);

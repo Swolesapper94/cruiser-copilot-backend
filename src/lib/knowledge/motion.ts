@@ -445,6 +445,42 @@ export function buildMotion(
         target: "turbo.rotor",
         perCylinder: false,
       },
+      {
+        mode: "timer-drag",
+        label: "Timer stuck at base",
+        target: "pump.timer",
+        perCylinder: false,
+      },
+      {
+        mode: "regulator-drift",
+        label: "Low pump housing pressure",
+        target: "pump.feed",
+        perCylinder: false,
+      },
+      {
+        mode: "speed-control",
+        label: "Early governor cutback",
+        target: "pump.governor",
+        perCylinder: false,
+      },
+      {
+        mode: "membrane-leak",
+        label: "Boost compensator loses pressure",
+        target: "pump.boost",
+        perCylinder: false,
+      },
+      {
+        mode: "spill-binding",
+        label: "Spill ring stuck at short delivery",
+        target: "pump.plunger",
+        perCylinder: false,
+      },
+      {
+        mode: "cold-advance",
+        label: "Cold lever stays engaged",
+        target: "pump.acsd",
+        perCylinder: false,
+      },
     ],
     combustion: branches.map((b) => [
       b.target,
@@ -463,6 +499,27 @@ export function buildMotion(
       "valvetrain.cam",
     ],
     pump: ["timing.pumpGear", "pump.shaft", "pump.cam", "pump.plunger"],
+    // Pressure feedback and metering are distinct from the wastegate line.
+    // The cold branches apply only to a pump with the optional device.
+    feedback: {
+      advance: [
+        "pump.shaft",
+        "pump.feed",
+        "pump.timer",
+        "pump.rollers",
+        "pump.cam",
+      ],
+      fuel: [
+        "turbo.compressor",
+        "turbo.intake",
+        "pump.boost",
+        "pump.governor",
+        "pump.plunger",
+        "pump.head",
+        "pump.delivery",
+      ],
+      cold: ["pump.timer", "pump.acsd", "pump.governor"],
+    },
     exhaust: branches.map((b) => [
       b.exhaust,
       "turbo.manifold",
@@ -490,6 +547,7 @@ export function buildMotion(
     ...delivery,
     running.timing,
     running.pump,
+    ...Object.values(running.feedback),
     ...running.exhaust,
     ...running.induction,
     ...running.injection,
