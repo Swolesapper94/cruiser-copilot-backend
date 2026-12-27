@@ -1,7 +1,9 @@
+import { pumpEvidence } from "./pump-evidence";
 // Public vocabulary only. A model prefix identifies a family, never a build,
 // a particular truck, engine, or any component fitted to it.
 export const recordModel = {
   version: "cruiser.record.1",
+  pumpEvidence,
   families: [
     {
       series: "80",
@@ -19,6 +21,7 @@ export const recordModel = {
     removed: "Removed",
     service: "Work recorded",
     observed: "Reported",
+    bench: "Bench reading",
     conflict: "Conflicting reports",
     ordered: "Ordered",
     shipped: "Shipped",

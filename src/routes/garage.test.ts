@@ -89,6 +89,7 @@ it("protects enrollment, fleet revisions, files, case credentials and two-device
   files.set("garage/v1/engine.pdf", "synthetic");
   await request(app).get(garage).expect(200, { signedIn: false });
   for (const path of [
+    "pump-reference",
     "library",
     "atlas",
     "atlas/" + asset,
@@ -127,6 +128,29 @@ it("protects enrollment, fleet revisions, files, case credentials and two-device
     .send({ password, code: "bad" })
     .expect(401);
   const phone = await signIn(true);
+  await request(app)
+    .get(garage + "/pump-reference")
+    .set(phone)
+    .expect(404);
+  const pack = "data/manuals/pump-reference.json";
+  const edition =
+    "garage/v1/pump-8173e621c4c74ceaa4ce04c498838e032b63537eb426a59f175c91d304a3607e.json";
+  files.set(edition, "{}");
+  await request(app)
+    .get(garage + "/pump-reference")
+    .set(phone)
+    .expect(422);
+  if (existsSync(pack)) {
+    files.set(edition, readFileSync(pack, "utf8"));
+    const privateRef = await request(app)
+      .get(garage + "/pump-reference")
+      .set(phone)
+      .expect("Cache-Control", /private, no-store/)
+      .expect(200);
+    expect(privateRef.body.observations.length).toBeGreaterThan(0);
+    expect(privateRef.body.matched).toBe(false);
+    expect(privateRef.text).not.toMatch(/https?:/);
+  }
   await request(app)
     .get(garage + "/atlas")
     .set(phone)

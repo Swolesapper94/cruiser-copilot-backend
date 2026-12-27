@@ -23,6 +23,7 @@ import {
   referenceRows,
   referenceFile,
 } from "@/lib/knowledge/workshop";
+import { benchReading, validBench } from "@/lib/knowledge/bench-reading";
 import { bearerToken } from "@/lib/api/handlers";
 
 // Single-owner garage. Only the private store administrator can provision
@@ -71,6 +72,7 @@ const event = z
       )
       .max(6)
       .optional(),
+    reading: benchReading.optional(),
     part: short(80).optional(),
     setup: short(140).optional(),
     date: z.iso.date().optional(),
@@ -83,9 +85,10 @@ const event = z
   })
   .refine(
     (e) =>
+      validBench(e) &&
       new Set(e.targets).size === e.targets.length &&
       (!e.setup || ["factory", "fitted"].includes(e.kind)) &&
-      (!["factory", "fitted", "removed"].includes(e.kind) ||
+      (!["factory", "fitted", "removed", "bench"].includes(e.kind) ||
         (e.targets.length === 1 &&
           !!e.part &&
           !!e.date &&
@@ -319,6 +322,28 @@ garageRouter.put("/fleet", async (req, res) => {
   if (parsed.data.version !== current.version) return reject(res, 409);
   const version = await write("fleet", parsed.data.fleet, current.version);
   res.json({ version });
+});
+// The fixed, reviewed edition contains no owner identity or file links.
+// Treat missing or changed bytes as unavailable, never fall back across editions.
+const pumpEdition =
+  "8173e621c4c74ceaa4ce04c498838e032b63537eb426a59f175c91d304a3607e";
+garageRouter.get("/pump-reference", async (_req, res) => {
+  try {
+    const obj = await get(prefix + "pump-" + pumpEdition + ".json", {
+      ...options(),
+      useCache: false,
+    });
+    if (!obj || obj.statusCode !== 200) return reject(res, 404);
+    const bytes = Buffer.from(
+      await new globalThis.Response(obj.stream).arrayBuffer(),
+    );
+    if (createHash("sha256").update(bytes).digest("hex") !== pumpEdition)
+      return reject(res, 422);
+    res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
+    res.type("application/json").send(bytes);
+  } catch {
+    reject(res, 503);
+  }
 });
 garageRouter.get("/library", async (_req, res) => {
   res.json((await read("library")).data);
