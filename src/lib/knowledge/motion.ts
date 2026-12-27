@@ -8,7 +8,7 @@ type Route = {
   id: string;
   assembly: string;
   name: string;
-  domain: "induction" | "electrical" | "torque" | "diesel";
+  domain: "induction" | "electrical" | "torque" | "diesel" | "hydraulic";
   detail: string;
   requires: string[];
   sources: Source[];
@@ -326,6 +326,42 @@ export function buildMotion(
     "converter pump",
     "The engine turns the converter shell and pump drive, supplying hydraulic pressure even with the turbine stationary.",
   );
+  // RM184E AT-5, printed operating circles. F0 and F2 react mechanically.
+  // The selector is held in D during upshifts. Do not derive a port map or
+  // an in-between shift, lock-up command or pressure from a steady state.
+  const hydraulic = [
+    ["D", "1", "c0 c1", "f0 f2"],
+    ["D", "2", "c0 c1 b2", "f0"],
+    ["D", "3", "c0 c1 c2", "f0"],
+    ["D", "OD", "c1 c2 b0", ""],
+    ["P", "Park", "c0", "f0"],
+    ["R", "Reverse", "c0 c2 b3", "f0"],
+    ["N", "Neutral", "c0", "f0"],
+    ["3", "1", "c0 c1", "f0 f2"],
+    ["3", "2", "c0 c1 b2", "f0"],
+    ["3", "3", "c0 c1 c2", "f0"],
+    ["2", "2", "c0 c1 b2", "f0"],
+    ["L", "1", "c0 c1 b3", "f0 f2"],
+  ].map(([selector, gear, packs, clutches]) => {
+    const id = "apply-" + selector + "-" + gear;
+    const apply = packs.split(" ");
+    const mechanical = clutches.split(" ").filter(Boolean);
+    for (const key of mechanical) {
+      if (!links["automatic." + key]?.length)
+        throw Error("Missing one-way clutch " + key);
+    }
+    path(
+      id,
+      "automatic",
+      "Valve body · " + selector + " / " + gear,
+      "hydraulic",
+      "Early A442F reference. The trace shows supply and applied elements in a steady state. It cannot predict pressure, shift timing or the path inside the casting.",
+      ["AT-5", "AT-6", "AT-7"],
+      apply.map((pack) => "strainer pump valve " + pack),
+      ["transmission:1", "autocode:0", "engine:0", "chassis:0,1"],
+    );
+    return { id, selector, gear, apply, mechanical };
+  });
   const high = "input inputGear idler high range hub";
   const split = (prefix: string) =>
     ["front", "rear"].map(
@@ -575,6 +611,25 @@ export function buildMotion(
   return {
     version: 1,
     routes,
+    hydraulic,
+    // Cover identification only. No inferences about the target vehicle
+    // or completeness of the amendments from the two cover photographs.
+    wiringEditions: [
+      {
+        publication: "67336",
+        yearMonth: "1989-10",
+        model: "S-HDJ81V",
+        kind: "Base",
+        evidence: "cover",
+      },
+      {
+        publication: "67379",
+        yearMonth: "1991-08",
+        model: "S-HDJ81V",
+        kind: "Supplement",
+        evidence: "cover",
+      },
+    ],
     meter: meterLessons.map(({ pages, ...item }) => ({
       ...item,
       sources: pages.map(page),

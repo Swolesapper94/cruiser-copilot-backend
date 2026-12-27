@@ -111,7 +111,18 @@ export const drivelineGroups = {
     name: "A442F automatic",
     scope:
       "Early 1HD-T hydraulic four-speed reference. A440F overdrive gearing and brake packs differ. Verify control generation and market before applying tests to a later A442F or swap.",
-    refs: ["AT-3", "AT-4", "AT-5", "AT-8", "AT-30", "AT-31", "AT-32", "AT-33"],
+    refs: [
+      "AT-3",
+      "AT-4",
+      "AT-5",
+      "AT-6",
+      "AT-7",
+      "AT-8",
+      "AT-30",
+      "AT-31",
+      "AT-32",
+      "AT-33",
+    ],
     parts: {
       converter: [
         "Converter cover and impeller",
@@ -217,6 +228,10 @@ export const drivelineGroups = {
       separator: [
         "Separator plate and gaskets",
         "Port alignment and gasket order depend on the valve body revision. No check-ball placement is implied by this cutaway.",
+      ],
+      manualValve: [
+        "Manual selector valve",
+        "Selects a range. Its position stays in D through automatic upshifts. Detent spacing and location in the cutaway are symbolic. See ATH021F, diagram 2, item 34 and RM184E AT-32.",
       ],
       spools: [
         "Valve spools and springs",
@@ -703,6 +718,18 @@ export function linkDriveline(pair: Pair) {
   pair("automatic.lockup", "Clamps to", "automatic.converter", "Locked by");
   pair("automatic.lockup", "Couples to", "automatic.input", "Coupled by");
   pair("automatic.pump", "Draws through", "automatic.strainer", "Feeds");
+  pair(
+    "automatic.valve",
+    "Contains",
+    "automatic.manualValve",
+    "Selects range in",
+  );
+  pair(
+    "automatic.valve",
+    "Switches flow with",
+    "automatic.spools",
+    "Control flow in",
+  );
   pair("automatic.pump", "Supplies", "automatic.valve", "Fed by");
   pair("automatic.input", "Turns", "automatic.od", "Driven by");
   pair("automatic.od", "Mesh with", "automatic.sun", "Meshes with");

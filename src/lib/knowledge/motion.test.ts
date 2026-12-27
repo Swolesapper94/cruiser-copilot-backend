@@ -273,3 +273,82 @@ it("ties every meter station to applicable hardware and a cited inspection", () 
     graph.motion.meter.find((l) => l.id === "superTimer")!.rows.at(-1)?.pair[0],
   ).toBe("11");
 });
+
+it("keeps all twelve AT-5 states, with only pressurized branches in the oil trace", () => {
+  const rows = graph.motion.hydraulic;
+  // Columns of RM184E AT-5 in the published order.
+  const columns = ["c0", "c1", "c2", "b0", "b2", "b3", "f0", "f2"];
+  const states = Object.fromEntries(
+    rows.map((row) => {
+      const r = routes.find((r) => r.id === row.id)!;
+      expect(r.domain).toBe("hydraulic");
+      expect(r.requires).toEqual([
+        "transmission:1",
+        "autocode:0",
+        "engine:0",
+        "chassis:0,1",
+      ]);
+      expect(r.paths).toEqual(
+        row.apply.map((k) => [
+          "automatic.strainer",
+          "automatic.pump",
+          "automatic.valve",
+          "automatic." + k,
+        ]),
+      );
+      expect(r.sources.map((s) => s.pdfPage)).toEqual([105, 106, 107]);
+      expect(row.apply.every((k) => /^[bc]/.test(k))).toBe(true);
+      expect(row.mechanical.every((k) => /^f/.test(k))).toBe(true);
+      return [
+        row.selector + row.gear,
+        columns
+          .map((k) => +(row.apply.includes(k) || row.mechanical.includes(k)))
+          .join(""),
+      ];
+    }),
+  );
+  expect(states).toEqual({
+    PPark: "10000010",
+    RReverse: "10100110",
+    NNeutral: "10000010",
+    D1: "11000011",
+    D2: "11001010",
+    D3: "11100010",
+    DOD: "01110000",
+    "31": "11000011",
+    "32": "11001010",
+    "33": "11100010",
+    "22": "11001010",
+    L1: "11000111",
+  });
+  expect(ids("automatic.manualValve")).toContain("automatic.valve");
+});
+
+it("keeps Japanese publication leads separate from the supported meter and timer paths", () => {
+  expect(
+    graph.motion.wiringEditions.map((e) => [e.publication, e.evidence]),
+  ).toEqual([
+    ["67336", "cover"],
+    ["67379", "cover"],
+  ]);
+  const route = (id: string) => graph.motion.circuits.find((c) => c.id === id)!;
+  for (const [id, target, page] of [
+    ["tach-signal", "meters.tach", 609],
+    ["coolant-gauge", "meters.sender", 613],
+    ["oil-gauge", "oil.sender", 615],
+    ["volt-gauge", "earth.dash", 615],
+  ] as const) {
+    const c = route(id);
+    expect(c.requires).toContain("cluster:0");
+    expect(c.steps.at(-1)?.target).toBe(target);
+    expect(c.sources.map((s) => s.pdfPage)).toEqual([603, page]);
+    expect(c.sources.every((s) => s.manual === "RM184E")).toBe(true);
+  }
+  expect(route("relay-return").requires).toContain("cranking:1");
+  expect(route("relay-return").steps.map((s) => s.target)).toEqual([
+    "startControl.coil",
+    "changeover.socket",
+    "changeover.timer",
+  ]);
+  expect(route("lamp").sources.at(-1)?.pdfPage).toBe(304);
+});

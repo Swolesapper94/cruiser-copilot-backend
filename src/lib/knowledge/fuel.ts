@@ -4184,7 +4184,7 @@ const modes = [
   mode(
     "at-reseal",
     "Leak or shift complaint after hydraulic service",
-    "automatic.frontBody automatic.rearBody automatic.lowerBody automatic.separator automatic.spools automatic.setBolts automatic.bodyBolts automatic.pickupSeal automatic.pickupBolts automatic.panSeal automatic.panBolts automatic.drain",
+    "automatic.frontBody automatic.rearBody automatic.lowerBody automatic.separator automatic.spools automatic.manualValve automatic.setBolts automatic.bodyBolts automatic.pickupSeal automatic.pickupBolts automatic.panSeal automatic.panBolts automatic.drain",
     ["service", "delay", "shift"],
     ["valveStack"],
     ["atBase", "lineTest"],

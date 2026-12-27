@@ -163,6 +163,7 @@ export const bodyGroups = {
       "BE-55",
       "BE-56",
       "BE-57",
+      "BE-60",
       "BE-61",
       "BE-62",
       "BE-67",
@@ -176,7 +177,7 @@ export const bodyGroups = {
       ],
       sockets: [
         "Meter connectors",
-        "Connector letters and population depend on the cluster.",
+        "Four housings on BE-49 and BE-50. The BE-51 GCC layout differs. Verify connector faces and terminal population against the fitted cluster.",
       ],
       speed: [
         "Speedometer",
@@ -827,6 +828,21 @@ export function linkBody(pair: Pair) {
   pair("switchgear.fog", "Enabled via", "switchgear.tail", "Enables");
   pair("switchgear.level", "Controls", "headlamp.level", "Controlled by");
   pair("meters.case", "Fits into", "cabin.dashboard", "Houses");
+  // RM184E BE-50. Endpoints of the tachometer-equipped drawing.
+  // No wire route, physical ground location or Japanese pin assignment.
+  pair(
+    "distribution.gauge",
+    "Feeds meter via",
+    "meters.sockets",
+    "Instrument feed from",
+  );
+  pair(
+    "meters.pickup",
+    "Signal via",
+    "meters.sockets",
+    "Receives diesel signal from",
+  );
+  pair("meters.voltage", "Returns via", "earth.dash", "Instrument return for");
   pair("meters.board", "Clips behind", "meters.case", "Carries");
   pair("meters.sockets", "Terminate at", "meters.board", "Connected via");
   pair("meters.sockets", "Connect to", "harness.dash", "Serves");

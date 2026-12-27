@@ -65,13 +65,21 @@ const trigger = [
   step("harness.trigger", "Trigger lead", "MG → 50"),
   step("starter.s", "Starter switch", "Terminal 50"),
 ];
+const instrument = "RM184E · diesel with tachometer · comparison";
+const socket = step("meters.sockets", "Meter connectors", "Instrument side");
+const board = step("meters.board", "Meter board", "Receiver circuit");
+const meterFeed = [
+  step("distribution.gauge", "GAUGE fuse", "Switched feed"),
+  socket,
+  board,
+];
 export const circuits = [
   branch(
     "lamp",
     "Charge warning lamp",
     ic,
     "Key ON, engine stopped. The CHG fuse is between the warning lamp and L.",
-    ["CH-3", "CH-2"],
+    ["CH-3", "CH-2", "CH-6"],
     charging,
     [
       ...ignitionIG2,
@@ -130,6 +138,59 @@ export const circuits = [
       step("harness.stop", "Fuel-cut feed", "IG4 · 10 (B-L)"),
       step("pump.solenoid", "Fuel cut", "F11 · 3 → 2"),
       step("engine.block", "Block ground", "EC · BR"),
+    ],
+  ),
+  branch(
+    "tach-signal",
+    "Instrument · diesel tachometer",
+    instrument,
+    "Follow the pickup signal to the receiver. A speed command is not a measured pickup frequency.",
+    ["BE-50", "BE-56"],
+    ["cluster:0"],
+    [
+      step("meters.pickup", "Pump pickup", "Diesel signal"),
+      socket,
+      board,
+      step("meters.tach", "Tachometer", "Engine speed"),
+    ],
+  ),
+  branch(
+    "oil-gauge",
+    "Instrument · oil pressure",
+    instrument,
+    "Gauge sender branch only. A warning switch is a different circuit. An open sender can give a low indication without establishing pressure.",
+    ["BE-50", "BE-62"],
+    ["cluster:0"],
+    [
+      ...meterFeed,
+      step("meters.pressure", "Oil gauge", "Receiver"),
+      step("oil.sender", "Oil sender", "Gauge type"),
+    ],
+  ),
+  branch(
+    "coolant-gauge",
+    "Instrument · coolant",
+    instrument,
+    "Follow the receiver to its sender. An open circuit can indicate cool even on a hot engine.",
+    ["BE-50", "BE-60"],
+    ["cluster:0"],
+    [
+      ...meterFeed,
+      step("meters.temp", "Coolant gauge", "Receiver"),
+      step("meters.sender", "Coolant sender", "Instrument sender"),
+    ],
+  ),
+  branch(
+    "volt-gauge",
+    "Instrument · voltmeter",
+    instrument,
+    "The meter reads its switched supply relative to ground. Ground is a functional return. The physical earth point and harness routing are unresolved.",
+    ["BE-50", "BE-62"],
+    ["cluster:0"],
+    [
+      ...meterFeed,
+      step("meters.voltage", "Voltmeter", "Board supply"),
+      step("earth.dash", "Meter ground", "Return only"),
     ],
   ),
   start(true),
@@ -242,6 +303,19 @@ export const circuits = [
       step("startControl.run", "Ignition", "IG1"),
       step("distribution.ign", "IGN fuse", "7.5 A"),
       step("preheat.fixed", "Timer supply", "3"),
+    ],
+  ),
+  branch(
+    "relay-return",
+    "Starter relay · timer return",
+    "HDJ80 · with converter timer",
+    "The coil return goes to the timer. Compare the conventional diagram where E returns directly to ground. Never bridge the relay.",
+    ["ST-14", "ST-13"],
+    ["cranking:1"],
+    [
+      step("startControl.coil", "Relay coil", "E return"),
+      step("changeover.socket", "Timer plug", "Return input"),
+      step("changeover.timer", "Converter timer", "Coil control"),
     ],
   ),
 ];
