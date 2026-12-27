@@ -1,5 +1,6 @@
 import { pumpDetails, pumpInterfaces } from "./pumpDetails";
 import { buildMotion } from "./motion";
+import { serviceOperations } from "./servicePlan";
 import { coachGroups, linkCoach } from "./coach";
 import { bodyGroups, linkBody } from "./body";
 import { electricalGroups, linkElectrical } from "./electrical";
@@ -1407,6 +1408,7 @@ export const vehicleGraph = {
       },
     ]),
   ),
+  serviceOperations,
 };
 
 // Use the same set of navigable targets for saved actions and the map.

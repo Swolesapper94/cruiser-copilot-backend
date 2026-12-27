@@ -1,5 +1,5 @@
 // Export both public reference graphs. No local manual, vehicle or case files.
-import { writeFileSync } from "node:fs";
+import { copyFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { vehicleGraph } from "@/lib/knowledge/vehicle";
 import { fuelGraph } from "@/lib/knowledge/fuel";
@@ -13,3 +13,9 @@ for (const [file, graph] of [
     join(directory, file + ".json"),
     JSON.stringify(graph, null, 2) + "\n",
   );
+
+// Keep the exact same resolver offline. Its only inputs are comparison choices.
+copyFileSync(
+  new URL("../lib/knowledge/servicePlan.ts", import.meta.url),
+  join(directory, "servicePlan.ts"),
+);
