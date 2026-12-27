@@ -14,13 +14,16 @@ it("rejects a different edition even if the server returns the requested byte co
   }
 });
 
-const file = "data/manuals/engine.pdf";
-it.skipIf(!existsSync(file) || !existsSync("data/manuals/chassis.pdf"))(
+// A local replay can read both originals directly from a private synced folder.
+const engine = process.env.CRUISER_ENGINE_PDF || "data/manuals/engine.pdf";
+const chassis = process.env.CRUISER_CHASSIS_PDF || "data/manuals/chassis.pdf";
+const requested = !!(process.env.CRUISER_ENGINE_PDF || process.env.CRUISER_CHASSIS_PDF);
+it.skipIf(!requested && (!existsSync(engine) || !existsSync(chassis)))(
   "reads each checked stream of the local private edition without exporting tables",
   async () => {
     const pdf = {
-      engine: readFileSync(file),
-      chassis: readFileSync("data/manuals/chassis.pdf"),
+      engine: readFileSync(engine),
+      chassis: readFileSync(chassis),
     };
     const rows = (
       await Promise.all(
