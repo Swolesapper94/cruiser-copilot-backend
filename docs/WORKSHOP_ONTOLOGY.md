@@ -423,3 +423,11 @@ provides candidate mount station names for one example. BO-99 and BO-100
 cover frame measurement. Neither establishes an installed washer sequence,
 clamping torque or body lift. Identify the frame, month, side, station and
 actual support before assigning fitment.
+
+## Position evidence and component reviews
+
+The companion map keeps reviewed catalog choices separate from the owner fleet. A v2 truck adds an ordered position journal. A holder station, mount side or inspection prompt scopes evidence independently of a reusable graph definition. Old imports retain their v1 shape. Both versions share the event limit. An existing truck cannot silently lose, reorder or edit its saved journal on a fleet update. An observation can supersede earlier evidence at the same site and scope. Explicit removal of a vehicle is still a separate action.
+
+Run the Garage route tests with the mocked private store to check authentication, conditional writes, stale revisions and legacy downgrade protection. Use the frontend January acceptance guide for offline catalog verification. Keep the private store and all credentials out of test fixtures.
+
+The hydraulic control model separates the internal set, attachment, pickup, pan and drain interfaces. Hydraulic service history is a reason to inspect a joint. It provides no calibration or fitted-part evidence. Transfer reference links distinguish the part-time coupling from the full-time centre differential. A drawing of a locking control does not establish its presence. The combination meter and relay block are training layouts. Installed cavity assignments and ratings need the applicable electrical reference.

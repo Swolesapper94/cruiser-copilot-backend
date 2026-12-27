@@ -154,6 +154,8 @@ export const bodyGroups = {
       "Early instrument pack comparison. Confirm tachometer, market scale, speed input and gauge versus warning switch. Illustration uses symbolic scales only.",
     refs: [
       "BE-47",
+      "BE-48",
+      "BE-63",
       "BE-49",
       "BE-50",
       "BE-51",
@@ -179,6 +181,10 @@ export const bodyGroups = {
       speed: [
         "Speedometer",
         "Compare roller speed to indication before diagnosing the head.",
+      ],
+      voltage: [
+        "Voltmeter",
+        "Indicates electrical system voltage on the gauge-equipped reference. Compare with an independent meter and the correct cluster diagram.",
       ],
       odo: ["Odometer drums", "Distance mechanism shares the speed input."],
       tach: [
@@ -826,6 +832,7 @@ export function linkBody(pair: Pair) {
   pair("meters.sockets", "Connect to", "harness.dash", "Serves");
   pair("meters.speed", "Receives drive from", "transfer.speed", "Drives");
   pair("meters.speed", "Mounted on", "meters.board", "Supports");
+  pair("meters.voltage", "Mounted on", "meters.board", "Supports");
   pair("meters.odo", "Driven by", "meters.speed", "Drives");
   pair("meters.tach", "Mounted on", "meters.board", "Supports");
   pair("meters.pickup", "Sends pulses to", "meters.tach", "Reads");

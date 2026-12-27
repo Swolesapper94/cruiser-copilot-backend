@@ -580,6 +580,14 @@ export const electricalGroups = {
         "Relay block cover",
         "Protects the cavities and carries the fitted legend.",
       ],
+      canRelay: [
+        "Round relay cans",
+        "Round relay envelope in the engine bay reference. Verify the stamped function and fitted contacts before tracing.",
+      ],
+      cubeRelay: [
+        "Rectangular plug-in relays",
+        "Rectangular housings with removable blade terminals. The shape cannot identify the circuit or pinout.",
+      ],
       sockets: ["Relay sockets", "Spring contacts retain relay blades."],
       panel: ["Cabin fuse block", "Interior low-current branch protection."],
       bus: [
@@ -1009,6 +1017,18 @@ export function linkElectrical(pair: Pair) {
   pair("distribution.gauge", "Located in", "distribution.panel", "Holds");
   pair("distribution.block", "Connected to", "harness.trunk", "Serves");
   pair("distribution.cover", "Clips to", "distribution.block", "Closed by");
+  pair(
+    "distribution.canRelay",
+    "Plugs into",
+    "distribution.sockets",
+    "Receive",
+  );
+  pair(
+    "distribution.cubeRelay",
+    "Plugs into",
+    "distribution.sockets",
+    "Receive",
+  );
   pair("distribution.sockets", "Fit into", "distribution.block", "Locates");
   pair("distribution.panel", "Connected to", "harness.dash", "Feeds");
   pair("distribution.bus", "Located behind", "distribution.panel", "Supports");
