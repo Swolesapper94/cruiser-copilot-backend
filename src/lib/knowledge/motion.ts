@@ -1,5 +1,6 @@
 import { meterLessons } from "./meter";
 import { circuits } from "./circuits";
+import { terminalReview } from "./terminalReview";
 // Ordered functional paths are separate from browsing links. In particular,
 // supports, neighbours and return lines are never inferred as supply paths.
 type Link = { relation: string; target: string };
@@ -648,5 +649,6 @@ export function buildMotion(
       delivery,
       sources: ["EM-3", "A-3", "A-11"].map(page),
     },
+    terminalReview: terminalReview(page, circuits),
   };
 }

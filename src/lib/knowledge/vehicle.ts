@@ -1344,6 +1344,15 @@ for (const [id, edges] of Object.entries(links))
       to = e.target.split(".")[0];
     if (from !== to) link(from, e.relation, to);
   }
+// Terminal references are component-level navigation. Add them after the
+// overview pass so a branch-specific mark never labels an entire assembly.
+pair("distribution.chg", "Lamp branch via", "harness.reg", "L protected by");
+pair("distribution.ign", "Ignition branch via", "harness.reg", "IG supplied by");
+pair("distribution.am1", "Sense branch via", "harness.reg", "S supplied by");
+pair("startControl.plug12", "Coil terminals for", "startControl.coil", "Conventional leads at");
+pair("startControl.plug24", "Coil terminals for", "startControl.coil", "Changeover leads at");
+pair("changeover.studs", "Battery connection via cables", "changeover.second", "Switched at");
+
 const offsets: Record<string, number> = {
   BE: 553,
   AC: 871,
