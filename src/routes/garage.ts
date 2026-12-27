@@ -1,3 +1,4 @@
+import { validJournal, locationAssertion } from "@/lib/knowledge/locations";
 import {
   createHash,
   createHmac,
@@ -95,30 +96,35 @@ const event = z
           e.date <=
             new Date(Date.now() + 86400000).toISOString().slice(0, 10))),
   );
+const originalTruck = z.strictObject({
+  version: z.literal("cruiser.record.1"),
+  id: key,
+  name: short(72),
+  family: z.enum(["HDJ80", "HDJ81"]),
+  model: short(40).optional(),
+  month: z
+    .string()
+    .regex(/^(19|20)\d\d-(0[1-9]|1[0-2])$/)
+    .optional(),
+  market: short(40).optional(),
+  engine: short(32).optional(),
+  year: z.number().int().min(1950).max(2100).optional(),
+  entries: z.array(event).max(2000),
+});
+const locatedTruck = originalTruck.extend({
+  version: z.literal("cruiser.record.2"),
+  positions: z.array(locationAssertion).max(2000),
+});
 const truck = z
-  .strictObject({
-    version: z.literal("cruiser.record.1"),
-    id: key,
-    name: short(72),
-    family: z.enum(["HDJ80", "HDJ81"]),
-    model: short(40).optional(),
-    month: z
-      .string()
-      .regex(/^(19|20)\d\d-(0[1-9]|1[0-2])$/)
-      .optional(),
-    market: short(40).optional(),
-    engine: short(32).optional(),
-    year: z.number().int().min(1950).max(2100).optional(),
-    entries: z.array(event).max(2000),
-  })
+  .discriminatedUnion("version", [originalTruck, locatedTruck])
+  .refine(validJournal)
   .refine(
     (t) =>
-      new Set(t.entries.map((e) => e.id)).size === t.entries.length &&
-      (!t.model ||
-        [
-          t.model.toUpperCase(),
-          t.model.toUpperCase().replace(/^[A-Z0-9]{1,4}-/, ""),
-        ].some((v) => v.startsWith(t.family))),
+      !t.model ||
+      [
+        t.model.toUpperCase(),
+        t.model.toUpperCase().replace(/^[A-Z0-9]{1,4}-/, ""),
+      ].some((v) => v.startsWith(t.family)),
   );
 const fleetSchema = z
   .strictObject({

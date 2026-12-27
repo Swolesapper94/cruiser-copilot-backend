@@ -286,6 +286,64 @@ it("protects enrollment, fleet revisions, files, case credentials and two-device
   expect((await request(app).get(garage).set(desktop)).body.fleet).toEqual(
     update.fleet,
   );
+  const current = (await request(app).get(garage).set(phone)).body;
+  const position = {
+    id: "item",
+    site: "injectors.holder@2",
+    scope: "installed",
+    field: "holder",
+    decision: "verified",
+    date: "2020-01-01",
+    source: "sample",
+    locator: "row 1",
+    reviewer: "example",
+    original: "a-b",
+    normalized: "AB",
+    supersedes: [],
+  };
+  const writePosition = (version: string, site: string) => ({
+    version: current.version,
+    fleet: {
+      ...update.fleet,
+      trucks: [{ ...truck, version, positions: [{ ...position, site }] }],
+    },
+  });
+  const located = writePosition("cruiser.record.2", position.site);
+  await request(app)
+    .put(garage + "/fleet")
+    .set(headers)
+    .send(located)
+    .expect(401);
+  await request(app)
+    .put(garage + "/fleet")
+    .set(phone)
+    .send(writePosition(truck.version, position.site))
+    .expect(422);
+  await request(app)
+    .put(garage + "/fleet")
+    .set(phone)
+    .send(writePosition("cruiser.record.2", "injectors.holder@9"))
+    .expect(422);
+  await request(app)
+    .put(garage + "/fleet")
+    .set(phone)
+    .send(located)
+    .expect(200);
+  await request(app)
+    .put(garage + "/fleet")
+    .set(desktop)
+    .send(update)
+    .expect(409);
+  expect((await request(app).get(garage).set(desktop)).body.fleet).toEqual(
+    located.fleet,
+  );
+  expect(
+    (
+      await request(app)
+        .get(garage)
+        .set({ ...headers, Cookie: "__Host-cruiser=other" })
+    ).body.fleet,
+  ).toBeUndefined();
   await request(app)
     .get(garage + "/files/engine")
     .set(phone)
