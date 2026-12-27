@@ -316,7 +316,8 @@ const optionalParts: Record<string, string[]> = {
   "rearbar:0": ["rearRide.bar", "rearRide.mounts", "rearRide.links"],
   "assist:1": ["steerBox.solenoid", "steerBox.ecu", "steerBox.speed"],
   "assist:0,1": ["steerPump", "steerBox"],
-  "engine:0": ["steerPump", "vacuum"],
+  "engine:0": ["steerPump", "vacuum", "pump.acsd"],
+  "acsd:0": ["pump.acsd"],
   "rearbrake:0": ["rearDisc"],
   "rearbrake:1": ["rearDrum"],
   "loadvalve:0": ["bias"],
@@ -426,6 +427,7 @@ function pumpFit(
     | "height"
     | "phase"
     | "blades"
+    | "cold"
     | "boostCurve",
 ) {
   const source = pumpDiagnostics.checks[id];
@@ -453,7 +455,7 @@ function pumpFit(
       ),
     ].join(" "),
     source.caution,
-    ["engine:0"],
+    id === "cold" ? ["engine:0", "acsd:0"] : ["engine:0"],
   );
 }
 const checks = {
@@ -2911,15 +2913,7 @@ const checks = {
     "EM-6",
     "Do not loosen injection pipes or check for spray. Delivery alone does not establish nozzle opening pressure.",
   ),
-  coldAdvance: check(
-    "Cold advance and fast idle",
-    "bench",
-    "Matched pump bench plan",
-    "For a confirmed ACSD installation, compare the specialist’s cold advance and fast idle results with the matched pump plan.",
-    "EM-7",
-    "The hydraulic timer alone cannot identify an installed cold start device.",
-    ["acsd:0"],
-  ),
+  coldAdvance: pumpFit("cold"),
   pipe: check(
     "Individual high-pressure pipe",
     "shop",
@@ -3535,7 +3529,7 @@ const modes = [
   mode(
     "cold-advance",
     "Cold advance or fast idle out of response",
-    "pump.timer pump.governor",
+    "pump.acsd pump.timer pump.governor",
     ["start", "cold"],
     ["coldAdvance"],
     ["timing"],

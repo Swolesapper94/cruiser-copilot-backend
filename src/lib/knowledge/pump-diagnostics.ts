@@ -366,7 +366,7 @@ export const failureModes = [
   ),
   mode(
     "wax-delay",
-    "timer",
+    "acsd",
     "Thermo-wax actuator and idle-up lever",
     "Cold advance or fast idle absent",
     "cold-advance",

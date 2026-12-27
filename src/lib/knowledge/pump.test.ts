@@ -12,7 +12,11 @@ it("serves a closed navigable 1HD-T reference graph with manual locators", async
   expect(injectionPump.status).toBe("reference-only");
   const nodes = injectionPump.components;
   const ids = new Set(nodes.map((n) => n.id));
-  expect(ids.size).toBe(12);
+  expect(ids.size).toBe(13);
+  const cold = nodes.find((node) => node.id === "acsd")!;
+  expect(cold.failureModeIds).toEqual(["wax-delay"]);
+  expect(cold.links.map((e) => e.target)).toEqual(["timer", "governor"]);
+  expect(cold.sources.map((s) => s.printedPage)).toContain("FU-91");
   for (const node of nodes) {
     expect(node.sources.length).toBeGreaterThan(0);
     for (const link of node.links)

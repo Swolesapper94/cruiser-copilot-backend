@@ -31,6 +31,7 @@ const pumpNames = {
   governor: "Governor",
   boost: "Boost compensator",
   solenoid: "Fuel cut solenoid",
+  acsd: "Cold start device (ACSD)",
 };
 // Each bore has its own intake and exhaust valve. Shared hardware is
 // grouped by function, preserving the cylinder identity of measured valves.
@@ -841,6 +842,8 @@ function pair(a: string, r: string, b: string, back: string) {
 for (const c of injectionPump.components)
   for (const e of c.links) link("pump." + c.id, e.relation, "pump." + e.target);
 pair("pump.shaft", "Runs in", "pump.body", "Supports");
+pair("pump.acsd", "Biases when cold", "pump.timer", "Cold advance from");
+pair("pump.acsd", "Raises idle through", "pump.governor", "Idle-up from");
 pair("pump.timer", "Positions", "pump.rollers", "Positioned by");
 pair("pump.solenoid", "Controls flow into", "pump.head", "Admitted by");
 pair("pump.boost", "Acts through", "pump.governor", "Influenced by");

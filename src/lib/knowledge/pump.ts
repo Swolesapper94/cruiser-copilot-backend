@@ -116,6 +116,15 @@ const components = {
     topics: ["fuel-shutoff"],
     links: [["Controls flow into", "head"]],
   },
+  acsd: {
+    role: "Optional automatic cold start device (ACSD). As the thermo-wax plunger extends on warming, the cold-start lever releases advance and the idle-up linkage relaxes. Check timer piston travel and adjusting lever clearance separately against fuel temperature.",
+    pages: [31, 68, 69, 90, 91],
+    topics: ["cold-advance"],
+    links: [
+      ["Biases when cold", "timer"],
+      ["Raises idle through", "governor"],
+    ],
+  },
 } satisfies Record<string, Component>;
 
 export type PumpGroup = keyof typeof components;

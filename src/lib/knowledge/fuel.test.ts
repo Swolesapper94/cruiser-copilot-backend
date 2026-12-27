@@ -436,3 +436,20 @@ it("separates 1HD-T housing pressure, piston stroke, pin and installed timing", 
   expect(f.checks.pumpAdvance.caution).toContain("non-European");
   expect(f.checks.pumpPressure.caution).toContain("regulator");
 });
+
+it("uses the optional 1HD-T ACSD checks for both timing and idle-up", () => {
+  expect(f.optionalParts["acsd:0"]).toContain("pump.acsd");
+  expect(f.checks.coldAdvance.requires).toEqual(["engine:0", "acsd:0"]);
+  expect(f.checks.coldAdvance.setting).toBe("pumpBench");
+  expect(f.checks.coldAdvance.sources.map((s) => s.printedPage)).toEqual(
+    expect.arrayContaining(["FU-90", "FU-91"]),
+  );
+  expect(f.modes.find((m) => m.id === "cold-advance")).toMatchObject({
+    parts: ["pump.acsd", "pump.timer", "pump.governor"],
+    direct: ["coldAdvance"],
+    alternatives: ["timing"],
+  });
+  for (const id of ["pump.timer", "pump.governor"]) {
+    expect(g.links[id].some((edge) => edge.target === "pump.acsd")).toBe(true);
+  }
+});
