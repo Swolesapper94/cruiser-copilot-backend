@@ -337,6 +337,46 @@ it("protects enrollment, fleet revisions, files, case credentials and two-device
   expect((await request(app).get(garage).set(desktop)).body.fleet).toEqual(
     located.fleet,
   );
+  const fresh = (await request(app).get(garage).set(phone)).body.version;
+  // Even a current revision cannot silently roll a journal back to v1,
+  // erase prior observations or rewrite the site of a past installation.
+  for (const fleet of [
+    update.fleet,
+    writePosition("cruiser.record.2", "injectors.holder@5").fleet,
+    {
+      ...located.fleet,
+      trucks: [{ ...located.fleet.trucks[0], positions: [] }],
+    },
+  ]) {
+    await request(app)
+      .put(garage + "/fleet")
+      .set(phone)
+      .send({ version: fresh, fleet })
+      .expect(409);
+  }
+  const replacement = {
+    ...position,
+    id: "replacement",
+    original: "second",
+    normalized: "SECOND",
+    supersedes: [position.id],
+  };
+  const journal = [position, replacement];
+  await request(app)
+    .put(garage + "/fleet")
+    .set(phone)
+    .send({
+      version: fresh,
+      fleet: {
+        ...located.fleet,
+        trucks: [{ ...located.fleet.trucks[0], positions: journal }],
+      },
+    })
+    .expect(200);
+  expect(
+    (await request(app).get(garage).set(desktop)).body.fleet.trucks[0]
+      .positions,
+  ).toEqual(journal);
   expect(
     (
       await request(app)

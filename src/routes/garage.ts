@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import { validJournal, locationAssertion } from "@/lib/knowledge/locations";
 import {
   createHash,
@@ -326,6 +327,24 @@ garageRouter.put("/fleet", async (req, res) => {
   if (!parsed.success) return reject(res, 422);
   const current = await read("fleet");
   if (parsed.data.version !== current.version) return reject(res, 409);
+  // A revision match alone does not prevent an older editor stripping a
+  // journal. Changes at retained sites must append or supersede evidence.
+  // Explicit removal of a vehicle remains a separate Garage action.
+  const before = fleetSchema.parse(current.data);
+  for (const prior of before.trucks) {
+    if (prior.version !== "cruiser.record.2" || !prior.positions.length)
+      continue;
+    const next = parsed.data.fleet.trucks.find((t) => t.id === prior.id);
+    if (
+      next &&
+      (next.version !== "cruiser.record.2" ||
+        !isDeepStrictEqual(
+          next.positions.slice(0, prior.positions.length),
+          prior.positions,
+        ))
+    )
+      return reject(res, 409);
+  }
   const version = await write("fleet", parsed.data.fleet, current.version);
   res.json({ version });
 });
