@@ -418,6 +418,14 @@ function pumpFit(
     | "maximum"
     | "seal"
     | "boostSpring"
+    | "pressure"
+    | "overflow"
+    | "advance"
+    | "timerBase"
+    | "pin"
+    | "height"
+    | "phase"
+    | "blades"
     | "boostCurve",
 ) {
   const source = pumpDiagnostics.checks[id];
@@ -449,6 +457,14 @@ function pumpFit(
   );
 }
 const checks = {
+  pumpPressure: pumpFit("pressure"),
+  pumpOverflow: pumpFit("overflow"),
+  pumpAdvance: pumpFit("advance"),
+  pumpTimerBase: pumpFit("timerBase"),
+  pumpTimerPin: pumpFit("pin"),
+  pumpRollers: pumpFit("height"),
+  pumpCamPhase: pumpFit("phase"),
+  pumpBlades: pumpFit("blades"),
   pumpSeal: pumpFit("seal"),
   pumpBoostSpring: pumpFit("boostSpring"),
   pumpBoostCurve: pumpFit("boostCurve"),
@@ -3070,9 +3086,20 @@ const valveIDs = Array.from(
   { length: 6 },
   (_, i) => "valvetrain.intake" + (i + 1) + " valvetrain.exhaust" + (i + 1),
 ).join(" ");
-// Surface internal metering faults in the clickable equipment graph.
-// The simulated ring position is one possible outcome, never case evidence.
+// Surface internal pump faults in the clickable equipment graph.
+// Simulated positions and pressures never become case evidence.
 const pumpTests = {
+  pressure: "pumpPressure",
+  overflow: "pumpOverflow",
+  advance: "pumpAdvance",
+  timerBase: "pumpTimerBase",
+  pin: "pumpTimerPin",
+  height: "pumpRollers",
+  phase: "pumpCamPhase",
+  blades: "pumpBlades",
+  static: "timing",
+  supply: "prime",
+  fittings: "fittings",
   slide: "pumpSlide",
   pinFit: "pumpPinFit",
   thrust: "pumpHolder",
@@ -3083,8 +3110,15 @@ const pumpTests = {
   boostSpring: "pumpBoostSpring",
   boostCurve: "pumpBoostCurve",
 } as const satisfies Record<string, Test>;
-function meteringFault(
+function pumpFault(
   id:
+    | "regulator-drift"
+    | "blade-bind"
+    | "liner-index"
+    | "timer-drag"
+    | "timer-preset"
+    | "pin-disengaged"
+    | "uneven-rollers"
     | "spill-binding"
     | "plunger-drag"
     | "external-link"
@@ -3097,6 +3131,8 @@ function meteringFault(
 ) {
   const m = pumpDiagnostics.modes.find((m) => m.id === id)!;
   const map = {
+    noStart: "start",
+    noise: "noise",
     starting: "start",
     rework: "service",
     smoke: "smoke",
@@ -3107,7 +3143,7 @@ function meteringFault(
   } as const satisfies Record<string, Symptom>;
   const observations = m.observations.map((key) => {
     if (!Object.hasOwn(map, key))
-      throw new Error("Missing metering symptom: " + key);
+      throw new Error("Missing pump symptom: " + key);
     return map[key as keyof typeof map];
   });
   const related = (role: "direct" | "alternative") =>
@@ -3518,14 +3554,21 @@ const modes = [
     "Check cold advance state before interpreting a reading.",
     ["mounted-timing", "wax-delay"],
   ),
-  meteringFault("membrane-leak", "pump.boost"),
-  meteringFault("boost-binding", "pump.boost"),
-  meteringFault("boost-preload", "pump.boost"),
-  meteringFault("external-link", "pump.governor"),
-  meteringFault("holder-play", "pump.governor"),
-  meteringFault("speed-control", "pump.governor"),
-  meteringFault("spill-binding", "pump.plunger pump.governor"),
-  meteringFault("plunger-drag", "pump.plunger pump.head"),
+  pumpFault("regulator-drift", "pump.body pump.feed"),
+  pumpFault("blade-bind", "pump.feed"),
+  pumpFault("liner-index", "pump.feed"),
+  pumpFault("timer-drag", "pump.timer"),
+  pumpFault("timer-preset", "pump.timer"),
+  pumpFault("pin-disengaged", "pump.rollers pump.timer"),
+  pumpFault("uneven-rollers", "pump.rollers"),
+  pumpFault("membrane-leak", "pump.boost"),
+  pumpFault("boost-binding", "pump.boost"),
+  pumpFault("boost-preload", "pump.boost"),
+  pumpFault("external-link", "pump.governor"),
+  pumpFault("holder-play", "pump.governor"),
+  pumpFault("speed-control", "pump.governor"),
+  pumpFault("spill-binding", "pump.plunger pump.governor"),
+  pumpFault("plunger-drag", "pump.plunger pump.head"),
   mode(
     "idle",
     "Warm idle does not settle",

@@ -33,7 +33,7 @@ const components = {
   },
   feed: {
     role: "Four sliding blades sweep fuel through an eccentric liner. The regulator limits delivery pressure into the housing.",
-    pages: [49, 3, 45],
+    pages: [49, 3, 45, 50, 76, 77],
     topics: ["pump-supply"],
     links: [
       ["Pressurises", "body"],
@@ -43,7 +43,7 @@ const components = {
   },
   rollers: {
     role: "Four rollers support the face cam on the 1HD-T. A slide pin connects the ring to the timer sub-piston. Moving the ring shifts when the plunger rises.",
-    pages: [51, 3, 43],
+    pages: [51, 3, 32, 43, 52, 56],
     topics: ["timing"],
     links: [
       ["Supports", "cam"],
@@ -86,8 +86,8 @@ const components = {
     links: [["Mounted on", "head"]],
   },
   timer: {
-    role: "Fuel pressure moves a transverse piston below the shaft. Its slide pin turns the roller ring to change injection timing. Cold-start hardware varies by pump.",
-    pages: [51, 3, 44],
+    role: "Housing pressure acts against the timer spring. The transverse piston carries the sub-piston, which moves the slide pin and turns the four-roller ring against shaft rotation. The plunger rises earlier. Cold and load-sensitive advance are separate checks.",
+    pages: [51, 3, 32, 43, 44, 52, 76, 77, 78],
     topics: ["timing", "cold-advance"],
     links: [
       ["Supported by", "body"],

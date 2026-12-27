@@ -402,3 +402,37 @@ it("traces 1HD-T charge pressure separately from the governor drive and maps the
   ]);
   expect(f.checks.pumpBoostCurve.caution).toContain("BACS");
 });
+
+it("separates 1HD-T housing pressure, piston stroke, pin and installed timing", () => {
+  for (const [from, relation, target] of [
+    ["shaft", "Drives", "feed"],
+    ["feed", "Supplies", "timer"],
+    ["timer", "Moves", "rollers"],
+    ["rollers", "Supports", "cam"],
+    ["cam", "Drives", "plunger"],
+  ] as const)
+    expect(g.links["pump." + from]).toContainEqual({
+      relation,
+      target: "pump." + target,
+    });
+  for (const [fault, part, check, page] of [
+    ["regulator-drift", "feed", "pumpPressure", "FU-77"],
+    ["blade-bind", "feed", "pumpBlades", "FU-49"],
+    ["timer-drag", "timer", "pumpAdvance", "FU-78"],
+    ["timer-preset", "timer", "pumpTimerBase", "FU-52"],
+    ["pin-disengaged", "rollers", "pumpTimerPin", "FU-51"],
+    ["uneven-rollers", "rollers", "pumpRollers", "FU-43"],
+  ] as const) {
+    const m = f.modes.find((m) => m.id === fault)!;
+    expect(m.parts).toContain("pump." + part);
+    expect(m.direct).toEqual([check]);
+    expect(f.checks[check].requires).toEqual(["engine:0"]);
+    expect(f.checks[check].sources.map((p) => p.printedPage)).toContain(page);
+  }
+  expect(f.modes.find((m) => m.id === "timer-drag")?.alternatives).toEqual(
+    expect.arrayContaining(["pumpPressure", "pumpTimerPin", "pumpTimerBase"]),
+  );
+  expect(f.checks.pumpAdvance.setting).toBe("pumpBench");
+  expect(f.checks.pumpAdvance.caution).toContain("non-European");
+  expect(f.checks.pumpPressure.caution).toContain("regulator");
+});
