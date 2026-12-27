@@ -481,6 +481,12 @@ export function buildMotion(
         target: "pump.acsd",
         perCylinder: false,
       },
+      {
+        mode: "cylinder",
+        label: "Compression loss with no burn",
+        target: "engine.pistons",
+        perCylinder: true,
+      },
     ],
     combustion: branches.map((b) => [
       b.target,

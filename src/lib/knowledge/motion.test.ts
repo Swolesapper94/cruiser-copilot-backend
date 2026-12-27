@@ -170,6 +170,12 @@ it("links the chamber, bypass and pressure feedback to verified hardware and dia
   expect(new Set(running.simulations.map((s) => s.mode)).size).toBe(
     running.simulations.length,
   );
+  expect(
+    running.simulations.filter((s) => s.perCylinder).map((s) => s.mode),
+  ).toEqual(["drag", "cylinder"]);
+  expect(fuelGraph.modes.find((m) => m.id === "cylinder")!.direct).toContain(
+    "compression",
+  );
   for (const example of running.simulations) {
     const hypothesis = fuelGraph.modes.find((m) => m.id === example.mode)!;
     expect(hypothesis.parts).toContain(example.target);
