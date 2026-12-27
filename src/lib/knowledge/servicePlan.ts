@@ -4,8 +4,8 @@ export const serviceOperations = {
   holder: { name: "Injector holder", target: "injectors.holder", intent: "replacement", view: "2201-0002", callout: "23600", checks: ["seating", "leakoff", "pipe"] },
   filter: { name: "Fuel filter", target: "filter.can", intent: "replacement", view: "2302-0001", callout: "23303", checks: ["element", "water", "prime"] },
   pump: { name: "Injection pump", target: "pump.body", intent: "inspection or replacement", view: "2202-0002", callout: "22100", checks: ["timing"] },
-  radiator: { name: "Radiator", target: "radiator.core", intent: "replacement review", view: null, callout: null, checks: ["coolantLoss", "airflow"] },
-  intercooler: { name: "Intercooler", target: "turbo.intake", intent: "proposed modification", view: null, callout: null, checks: ["airPath"] },
+  radiator: { name: "Radiator", target: "radiator.core", intent: "replacement review", view: null, callout: null, checks: ["coolantLoss", "capRelief", "airflow"] },
+  intercooler: { name: "Intercooler", target: "turbo.intake", intent: "proposed modification", view: null, callout: null, checks: ["airPath", "boostPressure"] },
 } as const;
 
 export type ServiceFamily = keyof typeof serviceOperations;
@@ -19,7 +19,22 @@ export type ServiceInput = {
   acsd?: ServiceChoice;
   radiator?: boolean;
   intercooler?: boolean;
+  intakePipe?: "unknown" | "original" | "changed";
+  coolerRoute?: "unknown" | "radiator" | "external" | "changed";
+  chargeRoute?: "unknown" | "front" | "top";
 };
+
+// Illustrated parts index, JP 791140. Pages identify context, not the fitted
+// row or a replacement procedure. The last three views predate any proposal.
+export const serviceDrawings = [
+  {id:"1603-0005", page:21, title:"Radiator and water outlet · 1HD series", family:"radiator"},
+  {id:"1603-0009", page:22, title:"Radiator and water outlet · 1HD series and 1HZ", family:"radiator"},
+  {id:"1601-0003", page:20, title:"Water pump and fan drive", family:"radiator"},
+  {id:"3514-0002", page:64, title:"Automatic transmission oil cooler and tubes", family:"radiator"},
+  {id:"1701-0005", page:24, title:"1HD-T manifold · first view", family:"intercooler"},
+  {id:"1701-0006", page:25, title:"1HD-T manifold · second view", family:"intercooler"},
+  {id:"1703-0004", page:27, title:"1HD-T air cleaner", family:"intercooler"},
+] as const;
 type Step = {
   id: string;
   family: ServiceFamily;
@@ -46,11 +61,15 @@ type Hold = { reason: string; needs: "physical" | "documentation" | "mechanic"; 
 // A second opening starts a new comparison. This graph never authorizes service.
 export function planService(options: ServiceInput) {
   const {holders = [], filter = false, head = 'unknown', transfer = 'unknown', pump = 'off',
-         acsd = 'unknown', radiator = false, intercooler = false} = options;
+         acsd = 'unknown', radiator = false, intercooler = false,
+         intakePipe = 'unknown', coolerRoute = 'unknown', chargeRoute = 'unknown'} = options;
   if (!Array.isArray(holders) || holders.some(c => !Number.isInteger(c) || c < 1 || c > 6)
       || ![filter,radiator,intercooler].every(v => typeof v === 'boolean')
       || !['unknown','heated','standard','modified'].includes(head)
       || ![transfer,acsd].every(value => ['yes','no','unknown'].includes(value))
+      || !['unknown','original','changed'].includes(intakePipe)
+      || !['unknown','radiator','external','changed'].includes(coolerRoute)
+      || !['unknown','front','top'].includes(chargeRoute)
       || !['off','inspect','replace','both'].includes(pump)) throw Error('Invalid comparison');
   const selected = [...new Set(holders)].sort((a,b)=>a-b);
   const all = [1,2,3,4,5,6];
@@ -85,6 +104,19 @@ export function planService(options: ServiceInput) {
   if (selected.length) {
     const h=serviceOperations.holder.view;
     task('access','Intake access and six nozzle ends',[],['FU-16 §1–2','EM-34 §6'],['turbo.intake','pipes.unions']);
+    // Only the 1HD-T branch of EM-34 / EM-38 applies. The adjacent
+    // four-bolt 1PZ/1HZ procedure must never supply this quantity.
+    if (intakePipe === 'original') {
+      const ref = 'FU-16 §1 / EM-34 §6, FU-26 §4 / EM-38 §3 · 1HD-T';
+      for (const n of [1,2,3]) item('access','turbo.intake','pipe bolt '+n,'Intake pipe bolt','Reuse open',ref,'hardware');
+      item('access','turbo.intake','pipe flange','Intake pipe gasket','Renew on original refit',ref,'seal');
+      item('access','turbo.intake','air hose','Air hose clamp bolt','Loosen only',ref,'hardware');
+      item('access','pump.boost','intake pipe signal','Compensator hose connection','Check routing','TC-10 §2 / TC-15 §11','interface');
+    } else {
+      block('intake-layout', intakePipe === 'changed'
+        ? 'Changed intake. Identify its access joints, gasket and boost signal route before applying the holder procedure.'
+        : 'Check whether the original intake pipe remains. Pipe hardware is withheld until a layout is selected for comparison.');
+    }
     nozzleEnds('access', 'FU-16 §2 / FU-26 §3');
     task('return','Common leak-off assembly',['access'],['FU-16 §3','FU-26 §2'],['pipes.tail','pipes.leakage','pipes.bolts','pipes.washers']);
     item('return','pipes.leakage','common','Leakage pipe','Inspect route',h+' · 23760','assembly');
@@ -108,7 +140,7 @@ export function planService(options: ServiceInput) {
         ['washer','Clamp washer','Reuse open','clampWasher','hardware']
       ] as const) item(id,'injectors.'+part,'C'+c,title,rule,h+' · '+code,kind);
     }
-    task('holder-close','Restore return, pipe and intake joints',holderJobs,['FU-26 §2–4'],['pipes.leakage','pipes.unions','turbo.intake']);
+    task('holder-close','Restore return, pipe and intake joints',holderJobs,['FU-26 §2–4','EM-38 §3 · original pipe only'],['pipes.leakage','pipes.unions','turbo.intake']);
     task('holder-test','Holder job leak check',['holder-close'],['FU-26 §5'],['injectors.holder','pipes.leakage']);
   }
   if (filter) {
@@ -171,14 +203,52 @@ export function planService(options: ServiceInput) {
   }
   if (radiator) {
     family='radiator';
-    task('cooling','Cooling diagnosis and interfaces',[],['CO-4–5','CO-12'],['radiator.core','radiator.cap','radiator.upper','radiator.lower','radiator.fan'],['Radiator cap tester for inspection']);
-    task('radiator','Radiator replacement evidence hold',['cooling'],['CO-12 · inspection only'],['radiator.core','radiator.tanks','cooler.condenser']);
-    block('radiator','Need vehicle-specific removal and installation evidence, actual hose, cooler and shroud interfaces, mounts, fasteners, coolant specification and validation.', 'documentation');
+    task('cooling','Check level, condition and airflow',[],['CO-4 §1–2','CO-12 · cleaning','1601-0003'],
+      ['radiator.reservoir','radiator.core','radiator.fan','radiator.hub','cooler.condenser']);
+    task('cap','Distinguish cap relief from system leakage',['cooling'],['CO-12 §1'],
+      ['radiator.cap','radiator.reservoir'],['Radiator cap tester']);
+    task('retention','Review cooling circuit pressure retention',['cooling'],['CO-12 §2'],
+      ['radiator.core','radiator.tanks','radiator.upper','radiator.lower','radiator.water','turbo.water'],['Radiator cap tester']);
+    task('coolant','Coolant change scope and cold-system precautions',['cooling'],['CO-4 §3a–c','CO-5 §3d–g'],
+      ['radiator.core','radiator.cap','radiator.reservoir'],[],['Coolant · verify specification and amount']);
+    task('radiator-fit','Compare core, hose, shroud and mount interfaces',[],['1603-0005','1603-0009','1601-0003'],
+      ['radiator.core','radiator.tanks','radiator.upper','radiator.lower','radiator.fan','radiator.hub']);
+    task('cooler-route','Trace automatic cooler lines independently',['radiator-fit'],['3514-0002 · automatic application'],
+      ['automatic.case',...(coolerRoute==='external'?[]:['radiator.tanks'])]);
+    const routing = {
+      unknown: 'Trace both transmission cooler lines. A catalog drawing does not prove a radiator connection.',
+      radiator: 'Compare actual tank ports, pipe unions, seal design and any additional cooler in series.',
+      external: 'Verify whether the tank is bypassed and document the separate cooler, routing and supports.',
+      changed: 'Document every adapter and bypass on the modified circuit before identifying replacement parts.',
+    };
+    block('cooler-fit',routing[coolerRoute]);
+    block('cooling-layout','Identify radiator markings, mounts, insulators, shroud clearance, hose ends, heater circuits and previous modifications.');
+    task('radiator','Radiator replacement evidence hold',['cap','retention','coolant','cooler-route'],
+      ['1603-0005','1603-0009','3514-0002','CO-12 · inspection only'],['radiator.core','radiator.tanks']);
+    block('radiator','Need the applicable chassis removal and installation pages, fastener and seal requirements, and specific fluid and refill procedures.', 'documentation');
+    block('cooling-check','Confirm isolation, safe sequence and post-work refill, air removal and leak checks. Never open a hot cooling system. HDJ80 capacity rows do not establish the HDJ81 fill.', 'mechanic');
   }
   if (intercooler) {
     family='intercooler';
-    task('proposal','Proposed intercooler fit review',[],['airPath · TC-5 / 8 / 9 · existing charge path'],['turbo.compressor','turbo.intake','engine.head']);
-    block('proposal','Obtain exact kit and installation instructions, measured routing and clearances, support and hose details, and mechanic review. No fitted hardware inferred.', 'documentation');
+    task('air-baseline','Trace the existing air path and boost signal',[],['1703-0004','1701-0005','1701-0006','TC-8 §1','TC-10 §2','TC-15 §11'],
+      ['turbo.compressor','turbo.intake','valvetrain.inlet','engine.head','pump.boost']);
+    task('charge-measure','Review the original boost test separately',['air-baseline'],['TC-8 §3 · existing system only'],
+      ['turbo.intake','pump.boost'],['Turbocharger pressure gauge','Three-way union']);
+    const top = chargeRoute === 'top';
+    const front = chargeRoute === 'front';
+    task('charge-route',top?'Top mount clearance review':front?'Front mount clearance review':'Compare routing options',
+      ['air-baseline'],['TC-9 · original assembly context','1701-0005','1701-0006'],
+      ['turbo.intake',...(front?[]:['bonnet.panel']),...(top?[]:['grille.frame','cooler.condenser','radiator.core'])]);
+    block('charge-fit',top
+      ? 'Measure bonnet clearance through engine movement, duct path and support points. Verify access to the service joints.'
+      : front ? 'Measure the grille, condenser and radiator stack, pipe crossings and support points. Check for chafing and airflow obstruction.'
+      : 'Choose a proposed route for comparison. Record outlet and inlet dimensions, available space and mounting points.');
+    task('proposal','Proposed intercooler installation hold',['charge-route','charge-measure'],
+      ['TC-5 / TC-8 · original system checks only'],['turbo.compressor','turbo.intake','valvetrain.inlet']);
+    block('proposal','Obtain manufacturer, exact kit revision, application, installation instructions and parts list including brackets, pipes, couplers, clamps and fasteners.', 'documentation');
+    block('charge-check','Have a mechanic confirm structural support, movement, signal routing and the kit-specific leak and boost test method. The factory check cannot certify a modified system.', 'mechanic');
+    if (selected.length) block('intake-overlap','Holder access touches the intake pipe. Confirm whether the kit replaces it before sharing removal work or counting a factory refit gasket.', 'mechanic');
+    if (radiator && !top) block('front-overlap','Check shared front access and cooling airflow before combining these jobs. No shared fasteners or fluid operations assumed.', 'mechanic');
   }
   family='pump';
   if(selected.length && swap) block('union-overlap','Six nozzle ends appear in both scopes. Confirm one continuous disassembly before counting the work once. Keep distinct closure checks.', 'mechanic');
@@ -196,7 +266,9 @@ export function planService(options: ServiceInput) {
     }
     return [...byName].map(([name, owners]) => ({name, owners}));
   };
-  return {tools: resources('tools'), materials: resources('materials'), baseline:'1992-01 · HDJ81V-RNPEX · 791140 · 1HD-T',installed:'Unverified' as const,
+  const drawings = serviceDrawings.filter((d) => d.family === 'radiator' ? radiator : intercooler);
+  for (const d of drawings) sourceSet.add(d.id);
+  return {drawings, tools: resources('tools'), materials: resources('materials'), baseline:'1992-01 · HDJ81V-RNPEX · 791140 · 1HD-T',installed:'Unverified' as const,
           selected,tasks:[...tasks.values()],slots:[...slots.values()],holds:Object.fromEntries(holds),
           proposed:intercooler?['Intercooler']:[],serviceReady:false as const,sourceIds:[...sourceSet]};
 }

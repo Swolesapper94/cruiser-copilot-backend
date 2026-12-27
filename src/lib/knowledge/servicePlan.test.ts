@@ -72,3 +72,47 @@ it("rejects unsupported comparisons and withholds unsupported requirements", () 
   expect(cold.tasks.some((t) => t.targets.includes("pump.acsd"))).toBe(false);
   expect(planService({radiator:true,intercooler:true}).slots).toHaveLength(0);
 });
+
+it("counts the 1HD-T intake joint once across holders and never as a kit", () => {
+  for (const holders of [[2],[2,5],[1,2,3,4,5,6]]) {
+    const visit = planService({holders, intakePipe:"original", intercooler:true});
+    const joint = visit.slots.filter((s)=>s.target==="turbo.intake");
+    expect(joint.filter((s)=>s.title==="Intake pipe bolt")).toHaveLength(3);
+    expect(joint.filter((s)=>s.kind==="seal")).toHaveLength(1);
+    expect(joint.filter((s)=>s.title==="Air hose clamp bolt")).toHaveLength(1);
+    expect(joint.every((s)=>s.owners.length===1 && s.owners[0]==="access")).toBe(true);
+    expect(visit.holds["intake-overlap"].needs).toBe("mechanic");
+    for (const intakePipe of ["unknown","changed"] as const) {
+      const review=planService({holders, intakePipe});
+      expect(review.slots.some((s)=>s.target==="turbo.intake")).toBe(false);
+      expect(review.holds["intake-layout"].needs).toBe("physical");
+    }
+  }
+  expect(planService({intercooler:true,intakePipe:"original"}).slots).toEqual([]);
+});
+
+it("reviews radiator and charge path choices without an installation inference", () => {
+  for (const coolerRoute of ["unknown","radiator","external","changed"] as const)
+    for (const chargeRoute of ["unknown","front","top"] as const) {
+      const plan=planService({radiator:true,intercooler:true,coolerRoute,chargeRoute});
+      expect(plan.drawings.map((v)=>v.page)).toEqual([21,22,20,64,24,25,27]);
+      expect(plan.drawings.every((d)=>plan.sourceIds.includes(d.id))).toBe(true);
+      const targets=(id:string)=>plan.tasks.find((t)=>t.id===id)!.targets;
+      expect(targets("cooler-route").includes("radiator.tanks")).toBe(coolerRoute!=="external");
+      expect(targets("charge-route").includes("grille.frame")).toBe(chargeRoute!=="top");
+      expect(targets("charge-route").includes("bonnet.panel")).toBe(chargeRoute!=="front");
+      expect(!!plan.holds["front-overlap"]).toBe(chargeRoute!=="top");
+      expect(plan.tools.find((t)=>t.name==="Radiator cap tester")?.owners).toEqual(["cap","retention"]);
+      expect(plan.slots).toHaveLength(0);
+      expect(plan.installed).toBe("Unverified");
+      expect(plan.serviceReady).toBe(false);
+      for (const family of ["radiator","intercooler"])
+        expect(new Set(Object.values(plan.holds).filter((h)=>h.family===family).map((h)=>h.needs)))
+          .toEqual(new Set(["physical","documentation","mechanic"]));
+    }
+  expect(planService({}).drawings).toEqual([]);
+  expect(planService({radiator:true,pump:"replace",acsd:"yes"}).materials
+    .find((m)=>m.name.startsWith("Coolant"))?.owners).toEqual(["cold","coolant"]);
+  for (const bad of [{chargeRoute:"rear"},{coolerRoute:"fixed"},{intakePipe:"1HZ"}])
+    expect(()=>planService(bad as ServiceInput)).toThrow();
+});
