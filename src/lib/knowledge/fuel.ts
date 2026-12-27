@@ -2053,6 +2053,15 @@ const checks = {
     "",
     ["transmission:1"],
   ),
+  valveStack: check(
+    "Valve body and pickup sealing",
+    "trans",
+    "Dated overhaul report and component photographs",
+    "Compare case apply seals, valve engagement, pickup gasket and fastener groups against the hydraulic generation. Check pan flange and drain sealing separately. Internal valve calibration needs the matched overhaul sheet.",
+    "AT-30 AT-31 AT-32 AT-33",
+    "Specialist review. Secure the vehicle independently and support the assembly. Do not release accumulator pistons.",
+    ["transmission:1", "autocode:0"],
+  ),
   autoLag: check(
     "Drive and reverse time lag",
     "trans",
@@ -4173,6 +4182,16 @@ const modes = [
     "Check sender and external controls before assigning converter failure.",
   ),
   mode(
+    "at-reseal",
+    "Leak or shift complaint after hydraulic service",
+    "automatic.frontBody automatic.rearBody automatic.lowerBody automatic.separator automatic.spools automatic.setBolts automatic.bodyBolts automatic.pickupSeal automatic.pickupBolts automatic.panSeal automatic.panBolts automatic.drain",
+    ["service","delay","shift"],
+    ["valveStack"],
+    ["atBase","lineTest"],
+    "A discrepancy in a prior repair record warrants checking that interface.",
+    "Separate external leaks from hydraulic pressure loss. A symptom alone cannot identify a spool.",
+  ),
+  mode(
     "at-feed",
     "Common hydraulic pressure loss",
     "automatic.pump automatic.case automatic.valve automatic.strainer automatic.pan automatic.gaskets",
@@ -4245,7 +4264,7 @@ const modes = [
   mode(
     "tf-support",
     "Input or idler bearing whine",
-    "transfer.case transfer.input transfer.inputGear transfer.pto transfer.bearings transfer.idler transfer.tapers",
+    "transfer.case transfer.input transfer.inputGear transfer.pto transfer.bearings transfer.snapRings transfer.idler transfer.tapers",
     ["whine", "noise"],
     ["inputCheck"],
     ["tfOil"],
@@ -4305,7 +4324,7 @@ const modes = [
   mode(
     "tf-pump",
     "Extension leak or oil circulation loss",
-    "transfer.front transfer.rear transfer.pump transfer.relief transfer.strainer transfer.speed transfer.seals",
+    "transfer.front transfer.rear transfer.frontHousing transfer.rearHousing transfer.pumpCover transfer.pump transfer.relief transfer.strainer transfer.speed transfer.seals",
     ["grease", "heat", "whine"],
     ["tfOil"],
     ["inputCheck"],

@@ -111,7 +111,7 @@ export const drivelineGroups = {
     name: "A442F automatic",
     scope:
       "Early 1HD-T hydraulic four-speed reference. A440F overdrive gearing and brake packs differ. Verify control generation and market before applying tests to a later A442F or swap.",
-    refs: ["AT-3", "AT-4", "AT-5", "AT-8", "AT-30", "AT-31"],
+    refs: ["AT-3", "AT-4", "AT-5", "AT-8", "AT-30", "AT-31", "AT-32", "AT-33"],
     parts: {
       converter: [
         "Converter cover and impeller",
@@ -202,6 +202,54 @@ export const drivelineGroups = {
         "Valve body and spools",
         "Routes line pressure to the apply circuits. Channels are illustrative.",
       ],
+      frontBody: [
+        "Front upper valve body",
+        "Separate casting containing spool bores. Check control generation before comparing internal components.",
+      ],
+      rearBody: [
+        "Rear upper valve body",
+        "Rear casting above the separator stack. Preserve the position of each spring and plug.",
+      ],
+      lowerBody: [
+        "Lower valve body",
+        "Supports the lower hydraulic bores and the strainer interface.",
+      ],
+      separator: [
+        "Separator plate and gaskets",
+        "Port alignment and gasket order depend on the valve body revision. No check-ball placement is implied by this cutaway.",
+      ],
+      spools: [
+        "Valve spools and springs",
+        "Illustrative land and spring arrangement. Keep bores, retainers and calibration parts matched.",
+      ],
+      setBolts: [
+        "Valve body set bolts and washers",
+        "Join the valve body sections. Use the matching lettered diagram for locations. Keep separate from the case fasteners.",
+      ],
+      bodyBolts: [
+        "Valve body to case bolts",
+        "Clamp the hydraulic assembly to the transmission case. Retain original locations and check manual valve engagement.",
+      ],
+      pickupSeal: [
+        "Strainer gasket",
+        "Seals the oil pickup interface at the lower body. Confirm revision before ordering.",
+      ],
+      pickupBolts: [
+        "Strainer bolts",
+        "Secure pickup and gasket to the lower body. Different bolt sizes have separate service evidence.",
+      ],
+      panSeal: [
+        "Oil pan gasket",
+        "Seals the pan flange to the case. Separate from the drain gasket.",
+      ],
+      panBolts: [
+        "Pan flange bolts",
+        "Fasten the pan flange to the transmission case.",
+      ],
+      drain: [
+        "Drain plug and gasket",
+        "Independent sealing joint at the oil pan.",
+      ],
       governor: [
         "Hydraulic governor",
         "Develops a road-speed-dependent pressure signal on this version.",
@@ -241,6 +289,9 @@ export const drivelineGroups = {
       "TF-63",
       "TF-65",
       "TF-71",
+      "TF-59",
+      "TF-75",
+      "TF-78",
     ],
     parts: {
       case: [
@@ -321,6 +372,22 @@ export const drivelineGroups = {
       ],
       front: ["Front output and flange", "Feeds the front propeller shaft."],
       rear: ["Rear output and flange", "Feeds the rear propeller shaft."],
+      frontHousing: [
+        "Front extension housing",
+        "Carries the forward output and its seal. Confirm the coupling arrangement at this end.",
+      ],
+      rearHousing: [
+        "Rear extension housing",
+        "Carries the rear output and oil pump. Verify extension type and speedometer drive.",
+      ],
+      pumpCover: [
+        "Oil pump cover and fasteners",
+        "Retains the rotor set against the rear extension housing. Keep the cover and pump faces matched.",
+      ],
+      snapRings: [
+        "Input retaining rings",
+        "Seat in the input bearing and shaft grooves. Select only after checking the applicable groove and clearance.",
+      ],
       seals: ["Extension oil seals", "Retain oil at both flanges."],
       pump: [
         "Rear extension oil pump",
@@ -685,6 +752,33 @@ export function linkDriveline(pair: Pair) {
     "Signals",
   );
   pair("automatic.governor", "Driven by", "automatic.output", "Drives");
+  for (const section of ["frontBody", "rearBody", "lowerBody"]) {
+    pair("automatic.valve", "Contains", "automatic." + section, "Part of");
+    pair("automatic." + section, "Locates", "automatic.spools", "Slide in");
+    pair(
+      "automatic." + section,
+      "Seals against",
+      "automatic.separator",
+      "Separates",
+    );
+    pair("automatic.setBolts", "Clamp", "automatic." + section, "Fastened by");
+  }
+  pair("automatic.bodyBolts", "Secure", "automatic.valve", "Mounted by");
+  pair("automatic.bodyBolts", "Thread into", "automatic.case", "Receives");
+  pair("automatic.strainer", "Sealed by", "automatic.pickupSeal", "Seals");
+  pair("automatic.pickupSeal", "Seats on", "automatic.lowerBody", "Supports");
+  pair("automatic.pickupBolts", "Clamp", "automatic.strainer", "Fastened by");
+  pair(
+    "automatic.pickupBolts",
+    "Thread into",
+    "automatic.lowerBody",
+    "Receives",
+  );
+  pair("automatic.pan", "Sealed by", "automatic.panSeal", "Seals");
+  pair("automatic.panSeal", "Seats against", "automatic.case", "Supports");
+  pair("automatic.panBolts", "Clamp", "automatic.pan", "Fastened by");
+  pair("automatic.panBolts", "Thread into", "automatic.case", "Receives");
+  pair("automatic.pan", "Drains through", "automatic.drain", "Seals");
   pair("automatic.strainer", "Draws from", "automatic.pan", "Supplies");
   pair("automatic.pan", "Seals to", "automatic.case", "Carries");
   pair(
@@ -766,6 +860,16 @@ export function linkDriveline(pair: Pair) {
   pair("transfer.front", "Sealed by", "transfer.seals", "Seal");
   pair("transfer.rear", "Drives", "axles.prop", "Driven by");
   pair("transfer.rear", "Sealed by", "transfer.seals", "Seal");
+  for (const side of ["front", "rear"]) {
+    const housing = "transfer." + side + "Housing";
+    pair(housing, "Supports", "transfer." + side, "Supported by");
+    pair(housing, "Bolts to", "transfer.case", "Locates");
+    pair(housing, "Houses", "transfer.seals", "Seat in");
+  }
+  pair("transfer.pumpCover", "Retains", "transfer.pump", "Retained by");
+  pair("transfer.pumpCover", "Fastens to", "transfer.rearHousing", "Receives");
+  pair("transfer.snapRings", "Locate", "transfer.bearings", "Retained by");
+  pair("transfer.snapRings", "Fit", "transfer.input", "Locates");
   pair("transfer.rear", "Turns", "transfer.speed", "Driven by");
   pair("transfer.rear", "Turns", "transfer.pump", "Driven by");
   pair("transfer.seals", "Seat in", "transfer.case", "Houses");
