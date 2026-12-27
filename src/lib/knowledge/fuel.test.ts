@@ -316,3 +316,26 @@ it("keeps glazing, opposite closures and mounting stations distinct", () => {
   });
   expect(targets("mounts.twoRight")).toContain("mounts.twoUpper");
 });
+
+it("distinguishes the governor link and matched pump parts from injector return", () => {
+  const spill = f.modes.find((m) => m.id === "spill-binding")!;
+  expect(spill.parts).toEqual(["pump.plunger", "pump.governor"]);
+  expect(spill.direct).toEqual(["pumpSlide", "pumpPinFit"]);
+  expect(f.modes.find((m) => m.id === "plunger-drag")?.direct).toEqual([
+    "pumpSlide",
+  ]);
+  for (const [k, source] of [
+    ["pumpSlide", "slide"],
+    ["pumpPinFit", "pinFit"],
+  ] as const) {
+    const ref = f.checks[k];
+    expect(ref.name).toBe(pumpDiagnostics.checks[source].name);
+    expect(ref.requires).toEqual(["engine:0"]);
+    expect(ref.sources[0]).toEqual({
+      manual: "RM172E",
+      printedPage: "FU-47",
+      pdfPage: 186,
+    });
+    expect(ref.name).not.toBe(f.checks.slide.name);
+  }
+});

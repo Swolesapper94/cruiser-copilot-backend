@@ -4,6 +4,7 @@ import { page } from "./vehicle";
 import { pumpDiagnostics } from "./pump-diagnostics";
 
 const settings = {
+  pumpInspection: pumpDiagnostics.settings.inspection,
   coach:
     "Park securely. Keep clear of glass, hinges, loaded springs and power mechanisms. Use professional support for heavy leaves and structural checks. Stop use for a loose mount, insecure closure or damaged structure. Do not loosen body mounts or open pressurised stays.",
   occupant:
@@ -401,7 +402,23 @@ function check(
 const sub = ["tanks:1"],
   heat = ["heater:0"],
   relay = ["heater:0", "chassis:0"];
+// The nozzle's existing "slide" test is a different precision pair.
+// Reuse the pump inspection text and locators without exporting its settings.
+function pumpFit(id: "slide" | "pinFit") {
+  const source = pumpDiagnostics.checks[id];
+  return check(
+    source.name,
+    "pumpInspection",
+    source.tool,
+    source.observe,
+    source.sources.map((s) => s.printedPage).join(" "),
+    source.caution,
+    ["engine:0"],
+  );
+}
 const checks = {
+  pumpSlide: pumpFit("slide"),
+  pumpPinFit: pumpFit("pinFit"),
   shellLine: check(
     "Frame datum comparison",
     "coach",
@@ -3014,6 +3031,24 @@ const valveIDs = Array.from(
   { length: 6 },
   (_, i) => "valvetrain.intake" + (i + 1) + " valvetrain.exhaust" + (i + 1),
 ).join(" ");
+// Surface internal metering faults in the clickable equipment graph.
+// The simulated ring position is one possible outcome, never case evidence.
+function meteringFault(id: "spill-binding" | "plunger-drag", nodes: string) {
+  const m = pumpDiagnostics.modes.find((m) => m.id === id)!;
+  const direct: Test[] = ["pumpSlide"];
+  if (m.checkRoles.pinFit === "direct") direct.push("pumpPinFit");
+  return mode(
+    id,
+    m.name,
+    nodes,
+    ["power", "idle"],
+    direct,
+    [],
+    m.supports,
+    m.alternative,
+    [id],
+  );
+}
 const modes = [
   mode(
     "tank-damage",
@@ -3406,6 +3441,8 @@ const modes = [
     "Check cold advance state before interpreting a reading.",
     ["mounted-timing", "wax-delay"],
   ),
+  meteringFault("spill-binding", "pump.plunger pump.governor"),
+  meteringFault("plunger-drag", "pump.plunger pump.head"),
   mode(
     "idle",
     "Warm idle does not settle",
