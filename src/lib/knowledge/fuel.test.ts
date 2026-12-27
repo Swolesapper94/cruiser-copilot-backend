@@ -339,3 +339,36 @@ it("distinguishes the governor link and matched pump parts from injector return"
     expect(ref.name).not.toBe(f.checks.slide.name);
   }
 });
+
+it("keeps governor holder, cable and specialist stand checks distinct", () => {
+  const checks = [
+    ["holder-play", "pumpHolder", "pumpInspection", "FU-58"],
+    ["external-link", "pumpLever", "pumpVehicle", "EM-8"],
+    ["speed-control", "pumpCutback", "pumpBench", "FU-76"],
+  ] as const;
+  for (const [id, key, setting, page] of checks) {
+    const fault = f.modes.find((m) => m.id === id)!;
+    expect(fault.parts).toEqual(["pump.governor"]);
+    expect(fault.direct).toEqual([key]);
+    expect(f.checks[key]).toMatchObject({ setting, requires: ["engine:0"] });
+    expect(f.checks[key].sources[0].printedPage).toBe(page);
+  }
+  expect(f.modes.find((m) => m.id === "holder-play")?.alternatives).toContain(
+    "pumpProjection",
+  );
+  expect(f.modes.find((m) => m.id === "speed-control")?.alternatives).toContain(
+    "pumpLever",
+  );
+  expect(f.checks.pumpCutback.observe).toContain(
+    pumpDiagnostics.checks.baseline.observe,
+  );
+  expect(f.checks.pumpCutback.sources.map((s) => s.printedPage)).toContain(
+    "FU-70",
+  );
+  expect(f.modes.find((m) => m.id === "speed-control")?.observations).toEqual([
+    "consumption",
+    "power",
+    "return",
+  ]);
+  expect(f.checks.pumpCutback.caution).toContain("Never");
+});

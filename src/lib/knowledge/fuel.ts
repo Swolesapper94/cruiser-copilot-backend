@@ -5,6 +5,8 @@ import { pumpDiagnostics } from "./pump-diagnostics";
 
 const settings = {
   pumpInspection: pumpDiagnostics.settings.inspection,
+  pumpBench: pumpDiagnostics.settings.stand,
+  pumpVehicle: pumpDiagnostics.settings.vehicle,
   coach:
     "Park securely. Keep clear of glass, hinges, loaded springs and power mechanisms. Use professional support for heavy leaves and structural checks. Stop use for a loose mount, insecure closure or damaged structure. Do not loosen body mounts or open pressurised stays.",
   occupant:
@@ -98,6 +100,8 @@ const symptoms = {
   stop: "Cranks but will not fire",
   stall: "Stalls or loses prime",
   power: "Low power",
+  return: pumpDiagnostics.symptoms.return,
+  consumption: pumpDiagnostics.symptoms.consumption,
   idle: "Rough idle",
   smoke: "Excess smoke",
   leak: "Fuel leak or odour",
@@ -403,20 +407,43 @@ const sub = ["tanks:1"],
   heat = ["heater:0"],
   relay = ["heater:0", "chassis:0"];
 // The nozzle's existing "slide" test is a different precision pair.
-// Reuse the pump inspection text and locators without exporting its settings.
-function pumpFit(id: "slide" | "pinFit") {
+// Preserve the pump's workshop boundaries and source locators.
+function pumpFit(
+  id: "slide" | "pinFit" | "thrust" | "projection" | "linkage" | "maximum",
+) {
   const source = pumpDiagnostics.checks[id];
+  const baseline = source.prerequisites.includes("baseline")
+    ? pumpDiagnostics.checks.baseline
+    : undefined;
+  const location = {
+    inspection: "pumpInspection",
+    stand: "pumpBench",
+    vehicle: "pumpVehicle",
+  } as const satisfies Record<
+    keyof typeof pumpDiagnostics.settings,
+    keyof typeof settings
+  >;
   return check(
     source.name,
-    "pumpInspection",
+    location[source.setting],
     source.tool,
-    source.observe,
-    source.sources.map((s) => s.printedPage).join(" "),
+    baseline ? baseline.observe + " " + source.observe : source.observe,
+    [
+      ...new Set(
+        [...source.sources, ...(baseline?.sources ?? [])].map(
+          (s) => s.printedPage,
+        ),
+      ),
+    ].join(" "),
     source.caution,
     ["engine:0"],
   );
 }
 const checks = {
+  pumpHolder: pumpFit("thrust"),
+  pumpProjection: pumpFit("projection"),
+  pumpLever: pumpFit("linkage"),
+  pumpCutback: pumpFit("maximum"),
   pumpSlide: pumpFit("slide"),
   pumpPinFit: pumpFit("pinFit"),
   shellLine: check(
@@ -3033,17 +3060,48 @@ const valveIDs = Array.from(
 ).join(" ");
 // Surface internal metering faults in the clickable equipment graph.
 // The simulated ring position is one possible outcome, never case evidence.
-function meteringFault(id: "spill-binding" | "plunger-drag", nodes: string) {
+const pumpTests = {
+  slide: "pumpSlide",
+  pinFit: "pumpPinFit",
+  thrust: "pumpHolder",
+  projection: "pumpProjection",
+  linkage: "pumpLever",
+  maximum: "pumpCutback",
+} as const satisfies Record<string, Test>;
+function meteringFault(
+  id:
+    | "spill-binding"
+    | "plunger-drag"
+    | "external-link"
+    | "holder-play"
+    | "speed-control",
+  nodes: string,
+) {
   const m = pumpDiagnostics.modes.find((m) => m.id === id)!;
-  const direct: Test[] = ["pumpSlide"];
-  if (m.checkRoles.pinFit === "direct") direct.push("pumpPinFit");
+  const map = {
+    starting: "start",
+    rework: "service",
+    return: "return",
+    idle: "idle",
+    consumption: "consumption",
+    power: "power",
+  } as const satisfies Record<string, Symptom>;
+  const observations = m.observations.map((key) => {
+    if (!Object.hasOwn(map, key))
+      throw new Error("Missing metering symptom: " + key);
+    return map[key as keyof typeof map];
+  });
+  const related = (role: "direct" | "alternative") =>
+    (Object.keys(pumpTests) as (keyof typeof pumpTests)[])
+      .filter((k) => m.checkRoles[k] === role)
+      .map((k) => pumpTests[k]);
   return mode(
     id,
     m.name,
     nodes,
-    ["power", "idle"],
-    direct,
-    [],
+    observations,
+    related("direct"),
+    related("alternative"),
     m.supports,
     m.alternative,
     [id],
@@ -3441,6 +3499,9 @@ const modes = [
     "Check cold advance state before interpreting a reading.",
     ["mounted-timing", "wax-delay"],
   ),
+  meteringFault("external-link", "pump.governor"),
+  meteringFault("holder-play", "pump.governor"),
+  meteringFault("speed-control", "pump.governor"),
   meteringFault("spill-binding", "pump.plunger pump.governor"),
   meteringFault("plunger-drag", "pump.plunger pump.head"),
   mode(
