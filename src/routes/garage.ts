@@ -230,6 +230,39 @@ garageRouter.use((req, res, next) => {
     return reject(res, 403);
   next();
 });
+// Short-lived, write-once publisher. No arbitrary paths, data or reads.
+garageRouter.post("/release-pump-pack", async (req, res) => {
+  if (
+    process.env.VERCEL_ENV !== "production" ||
+    Date.now() >= 1798384591000 ||
+    !equal(
+      digest(req.header("x-release-proof") ?? ""),
+      "a5a3faba209e2e969e3d0dd716ac1703123b0412cccafb790c2ba230d8bf276b",
+    )
+  )
+    return reject(res, 403);
+  const bytes = JSON.stringify(req.body);
+  if (!bytes || digest(bytes) !== pumpEdition) return reject(res, 422);
+  const path = prefix + "pump-" + pumpEdition + ".json";
+  try {
+    await put(path, bytes, {
+      ...options(),
+      addRandomSuffix: false,
+      allowOverwrite: false,
+      contentType: "application/json",
+    });
+    const saved = await get(path, { ...options(), useCache: false });
+    if (
+      !saved ||
+      saved.statusCode !== 200 ||
+      digest(await new globalThis.Response(saved.stream).text()) !== pumpEdition
+    )
+      return reject(res, 422);
+    res.status(204).end();
+  } catch {
+    reject(res, 409);
+  }
+});
 const loginLimit = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 12,
