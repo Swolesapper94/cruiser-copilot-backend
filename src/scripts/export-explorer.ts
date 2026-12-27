@@ -14,8 +14,6 @@ for (const [file, graph] of [
     JSON.stringify(graph, null, 2) + "\n",
   );
 
-// Keep the exact same resolver offline. Its only inputs are comparison choices.
-copyFileSync(
-  new URL("../lib/knowledge/servicePlan.ts", import.meta.url),
-  join(directory, "servicePlan.ts"),
-);
+// The same visit and sourcing rules run in the private offline workspace.
+for (const file of ["servicePlan.ts", "sourcing.ts"])
+  copyFileSync(new URL("../lib/knowledge/" + file, import.meta.url), join(directory, file));

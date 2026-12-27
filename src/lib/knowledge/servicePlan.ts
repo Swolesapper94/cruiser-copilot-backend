@@ -125,7 +125,7 @@ export function planService(options: ServiceInput) {
       for (const face of ['upper','lower']) item('return','pipes.washers','C'+c+' · '+face,'Return gasket','Renew',h+' · 23627B','seal');
     }
     block('holder','Match holder revision and kit contents at each selected position.');
-    block('clamp','Confirm clamp hardware condition, required tools and renewal rules.', 'mechanic');
+    block('clamp','Confirm clamp condition, tools, consumables and renewal rules.', 'mechanic');
     const holderJobs: string[] = [];
     for (const c of selected) {
       const id='injectors.holder@'+c;
@@ -195,6 +195,7 @@ export function planService(options: ServiceInput) {
     item('pump-mount','pump.body','stay to pump','Stay bolt','Check seating','FU-93 §1g','hardware');
     item('pump-mount','timing.pumpGear','drive gear','Drive gear O-ring','Renew','FU-94 §1h','seal');
     item('pump-mount','timing.pumpGear','gear set nut','Gear nut','Reuse open','FU-94 §1i–j','hardware');
+    item('pump-mount','pump.body','complete pump','Injection pump assembly','Check revision',serviceOperations.pump.view+' · 22100','assembly');
     task('timing-after','Post-install timing check',['pump-mount'],['FU-94 §2 → EM-24','EM-23–26'],['pump.head','pump.plunger',...(acsd==='no'?[]:['pump.acsd'])],['Dial indicator','SST 09275-54011','Crank position reference']);
     item('timing-after','pump.head','replacement pump · plug','Replacement pump plug gasket','Renew if opened','EM-26 §9','seal');
     task('reconnect','Pipes, controls and timing drive',['timing-after'],['FU-94 §3–14'],['pipes.unions','pump.boost','timing.belt','timing.lower']);
@@ -268,7 +269,7 @@ export function planService(options: ServiceInput) {
   };
   const drawings = serviceDrawings.filter((d) => d.family === 'radiator' ? radiator : intercooler);
   for (const d of drawings) sourceSet.add(d.id);
-  return {drawings, tools: resources('tools'), materials: resources('materials'), baseline:'1992-01 · HDJ81V-RNPEX · 791140 · 1HD-T',installed:'Unverified' as const,
+  return {configuration:{head,transfer,acsd,intakePipe}, drawings, tools: resources('tools'), materials: resources('materials'), baseline:'1992-01 · HDJ81V-RNPEX · 791140 · 1HD-T',installed:'Unverified' as const,
           selected,tasks:[...tasks.values()],slots:[...slots.values()],holds:Object.fromEntries(holds),
           proposed:intercooler?['Intercooler']:[],serviceReady:false as const,sourceIds:[...sourceSet]};
 }
