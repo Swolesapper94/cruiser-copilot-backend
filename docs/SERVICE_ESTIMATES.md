@@ -31,3 +31,19 @@ Only customerDraft projects the safe vehicle reference, service labels, work pos
 ## Verification
 
 Run `npm test -- src/lib/knowledge/estimate.test.ts`, then the complete native suite. Export with `node_modules/.bin/tsx src/scripts/export-explorer.ts "$OUT"` into an empty temporary directory. Compare the existing JSON and service modules plus estimate.ts and estimateExample.ts with the paired explorer byte for byte. The synthetic fixture builds its own packet, decisions, pricing and labor book from the existing controlled examples. It accepts no owner evidence or shop defaults. See the paired frontend service review guide for the click path.
+
+### Proposed intercooler comparison
+
+The Work drawer calls previewUpgrade with the current visit and a scoped,
+in-memory proposal. It reuses the charge-route task, service holds, estimateVisit
+and a temporary compareVisit. A held kit has no installed price or supported
+difference, even when the other jobs are fully priced. This comparison never
+writes to the saved A or an installed equipment record.
+
+compareBench accepts one pair of measurements for a specific configuration and
+evidence type. Baseline has no kit. The candidate must match route and revision.
+Require one dated test source, valid through review, matching method, conditions,
+speed, load, point and units. A missing or incompatible channel yields Unknown.
+No conversions, inferred gains or additive upgrade model. The only supplied
+pair is fictional and lives in exampleBench, outside the visit and print data.
+Real measurements, shop prices and kit documentation remain outstanding.

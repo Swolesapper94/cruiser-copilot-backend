@@ -1,4 +1,5 @@
 // One isolated fictional visit. No truck, packet, price book or rate argument.
+import type { Bench } from "./upgradeComparison";
 import { planService, type ServiceInput } from "./servicePlan";
 import {
   sealExercise,
@@ -286,4 +287,26 @@ export function exampleWithC5Rate(v: Visit) {
       ],
     },
   };
+}
+
+// Opt-in parts exercise only. No product, garage or measured baseline.
+export function exampleBench() {
+  const basis = {
+    configuration: "Fictional bench A",
+    kitRevision: "Demo T1",
+    kind: "fictional" as const,
+  };
+  const run = {
+    ...basis, date: exampleDay, through: exampleDay,
+    source: "Fictional paired test", method: "Stationary bench",
+    conditions: "Same simulated ambient conditions", rpm: 3000, load: "Fixed load",
+  };
+  const readings = (power: number, torque: number, flow: number) => ({
+    power: { value: power, unit: "hp", point: "Crankshaft" },
+    torque: { value: torque, unit: "N·m", point: "Crankshaft" },
+    flow: { value: flow, unit: "g/s", point: "Intake inlet" },
+  });
+  const before: Bench = { ...run, route: "baseline", kitRevision: "", readings: readings(120,285,90) };
+  const after: Bench = { ...run, route: "top", readings: readings(126,299,94) };
+  return { basis, before, after };
 }
