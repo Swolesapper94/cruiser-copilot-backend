@@ -207,7 +207,13 @@ export function applicable(graph: LaborGraph, book: LaborBook): LaborBook {
   };
 }
 
-export function estimateLabor(g: LaborGraph, raw: LaborBook, date: string) {
+export function estimateLabor(
+  g: LaborGraph,
+  raw: LaborBook,
+  date: string,
+  asOf = date,
+) {
+  stamp.parse(asOf);
   stamp.parse(date);
   const book = applicable(g, raw);
   const { plan } = g;
@@ -362,8 +368,15 @@ export function estimateLabor(g: LaborGraph, raw: LaborBook, date: string) {
               : (time.minutes - deduction) * time.crew
             : null;
           const billed = time?.billable ? minutes : time ? 0 : null;
+          // Retain the selected rate as evidence of expiry, never as a charge.
+          const price =
+            time && !included && typeof rate === "object" ? rate : undefined;
+          const outsideIssueDate =
+            price && (asOf < price.effective || asOf > price.expires);
           const blocking =
-            issue || (!included && typeof rate === "string" ? rate : undefined);
+            issue ||
+            (!included && typeof rate === "string" ? rate : undefined) ||
+            (outsideIssueDate ? "Rate outside issue date" : undefined);
           if (time && !time.qualified)
             resources.push(
               task.title + " · verify " + time.crew + " × " + time.skill,
@@ -374,13 +387,11 @@ export function estimateLabor(g: LaborGraph, raw: LaborBook, date: string) {
                 " · confirm " +
                 [...task.tools, time.resources].join(", "),
             );
-          const price =
-            time && !included && typeof rate === "object" ? rate : undefined;
           // Round each occurrence once, half up to the currency's minor unit.
           const charge =
             billed === 0
               ? 0
-              : billed === null || !price
+              : billed === null || !price || outsideIssueDate
                 ? null
                 : Math.floor((price.hourlyMinor * billed + 30) / 60);
           return {

@@ -346,3 +346,92 @@ it("can restore pinned work after deselecting every job without treating clear-p
   expect(calc(restoreVisit(pin, empty, date))).toEqual(pin.summary);
   expect(() => pinVisit(empty, 1, date)).toThrow();
 });
+
+it("cannot restore a withdrawn C5 line over a retained selling price or evidence edit", () => {
+  const v = both();
+  const pin = pinVisit(v, 1, date);
+  const holder = pin.summary.lines.find(
+    (l) => l.title === "Holder set" && l.places.includes("C5"),
+  )!;
+  const original = v.pricing.prices[holder.scope];
+  v.work = base;
+  for (const change of [{ price: "3" }, { price: "" }, { revision: "D2" }]) {
+    v.pricing.prices[holder.scope] = { ...original, ...change };
+    const b = calc(v);
+    expect(b.total).toBe(24600);
+    const diff = compareVisit(pin, b, date, v);
+    expect(diff.delta.total).toBeNull();
+    expect(diff.conflicts.length).toBeGreaterThan(0);
+    expect(() => restoreVisit(pin, v, date)).toThrow();
+  }
+  expect(pin.summary.total).toBe(28200);
+  v.pricing.prices[holder.scope] = original;
+  expect(compareVisit(pin, calc(v), date, v).delta.total).toBe(-3600);
+  expect(calc(restoreVisit(pin, v, date))).toEqual(pin.summary);
+});
+
+it("does not compare a cached B after a live price edit or B-only expiry", () => {
+  const a = fixture(),
+    b = both();
+  a.book.rates[0].expires = b.book.rates[0].expires = "2026-01-31";
+  const pin = pinVisit(a, 1, date);
+  const line = calc(b).lines.find(
+    (l) => l.title === "Holder set" && l.places.includes("C5"),
+  )!;
+  const price = b.pricing.prices[line.scope];
+  price.expires = date;
+  const cached = calc(b);
+  expect(compareVisit(pin, cached, date, b).delta.total).toBe(3600);
+  expect(compareVisit(pin, cached, "2026-01-15").delta.total).toBeNull();
+  expect(compareVisit(pin, cached, "2026-01-15", b).valid).toBe(false);
+  price.price = "3";
+  expect(compareVisit(pin, cached, date, b).valid).toBe(false);
+  expect(compareVisit(pin, calc(b), date, b).delta.total).toBe(3700);
+});
+
+it("withholds stale charges at issue time while retaining valid effort and independent subtotals", () => {
+  const v = fixture();
+  const tomorrow = "2026-01-15";
+  const expiredRate = estimateVisit(v, tomorrow);
+  expect(expiredRate.summary).toMatchObject({
+    expired: true,
+    total: null,
+    minutes: 105,
+    charge: null,
+    parts: 3600,
+  });
+  expect(expiredRate.labor.separate.charge).toBeNull();
+  v.book.rates[0].expires = "2026-01-31";
+  const part = calc(v).lines[0].part.id;
+  v.packet.offers.find((o) => o.part === part)!.validThrough = date;
+  match(v);
+  expect(calc(v).total).toBe(24600);
+  const expiredOffer = estimateVisit(v, tomorrow);
+  expect(expiredOffer.draft.landed).toBeNull();
+  expect(expiredOffer.summary).toMatchObject({
+    expired: true,
+    total: null,
+    known: 3400,
+    parts: null,
+    landed: null,
+    charge: 21000,
+    minutes: 105,
+    available: false,
+  });
+});
+
+it("rechecks a changed offer selection for removed work even if the old offer still exists", () => {
+  const v = both();
+  const holder = calc(v).lines.find(
+    (l) => l.title === "Holder set" && l.places.includes("C5"),
+  )!;
+  const offer = v.packet.offers.find((o) => o.part === holder.part.id)!;
+  v.packet.offers.push({ ...offer, id: "alternate", supplier: "Another shop" });
+  const pin = pinVisit(v, 1, date);
+  expect(pin.summary.total).toBe(28200);
+  v.selection.offers![holder.part.id] = "alternate";
+  v.work = base;
+  expect(calc(v).total).toBe(24600);
+  expect(compareVisit(pin, calc(v), date, v).valid).toBe(false);
+  expect(() => restoreVisit(pin, v, date)).toThrow();
+});

@@ -177,10 +177,10 @@ function lineBasis(v: Visit, d: Draft, line: Draft["lines"][number]) {
 export function estimateVisit(input: Visit, asOf: string) {
   const { work, context, packet, selection, pricing, synthetic } = input;
   const plan = planService(work);
-  const draft = sourceVisit(plan, packet, selection, context);
+  const draft = sourceVisit(plan, packet, selection, context, asOf);
   const graph = laborGraph(plan, context);
   const book = applicable(graph, input.book);
-  const labor = estimateLabor(graph, book, draft.date);
+  const labor = estimateLabor(graph, book, draft.date, asOf);
   const combined = labor.combined;
   const errors: Gap[] = [];
   function hold(section: Where, reason: string) {
@@ -548,6 +548,16 @@ function activeSources(pin: Pinned, current: Visit): Visit {
   return {
     ...original,
     packet: current.packet,
+    // A removed job leaves no B line to compare. Recheck any retained edits
+    // for the exact pinned scope, including blank or revised selling evidence.
+    pricing: {
+      ...original.pricing,
+      prices: { ...original.pricing.prices, ...current.pricing.prices },
+    },
+    selection: {
+      ...original.selection,
+      offers: { ...original.selection.offers, ...current.selection.offers },
+    },
     context: {
       ...current.context,
       sites: { ...original.context.sites, ...current.context.sites },
@@ -577,14 +587,19 @@ export function compareVisit(
     key(estimateVisit(activeSources(pin, current), now).summary) !== key(a)
   )
     conflicts.push(
-      "Pinned applicability, catalog or offer evidence is no longer current.",
+      "Pinned applicability, catalog, offer or selling evidence is no longer current.",
     );
+  if (current && key(estimateVisit(current, now).summary) !== key(b))
+    conflicts.push("Recalculate B with the current pricing and evidence.");
   if (a.date !== b.date) conflicts.push("Pricing dates differ.");
   if (a.code !== b.code) conflicts.push("Currencies differ.");
   if (a.basis.policy !== b.basis.policy)
     conflicts.push("Policy, charges or supporting revision changed.");
-  if (a.expires && a.expires < day.parse(now))
+  const issueDay = day.parse(now);
+  if (a.expired || (a.expires && a.expires < issueDay))
     conflicts.push("Pinned evidence expired.");
+  if (b.expired || (b.expires && b.expires < issueDay))
+    conflicts.push("Option B evidence expired.");
   for (const l of a.basis.sites) {
     const next = b.basis.sites.find((r) => r.id === l.id);
     if (!next) continue;

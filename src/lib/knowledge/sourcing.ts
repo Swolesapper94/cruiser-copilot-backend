@@ -528,15 +528,15 @@ function checked(n: number) {
     throw Error("Quantity or cost exceeds safe range");
   return n;
 }
-function quote(o: Offer, required: number, date: string) {
+function quote(o: Offer, required: number, date: string, asOf: string) {
   const packs = Math.max(o.minimumPacks, Math.ceil(required / o.pack));
   const supplied = checked(packs * o.pack);
   const timing =
-    o.observed > date
+    o.observed > date || o.observed > asOf
       ? "Future observation"
       : o.validThrough === null
         ? "Validity unknown"
-        : date > o.validThrough
+        : date > o.validThrough || asOf > o.validThrough
           ? "Stale offer"
           : null;
   const priceHold = timing ?? (o.unitMinor === null ? "Price missing" : null);
@@ -665,7 +665,9 @@ export function sourceVisit(
   raw: unknown,
   selection: Selection,
   context: Context = {},
+  asOf = selection.date,
 ) {
+  day.parse(asOf);
   const data = packetSchema.parse(raw);
   const date = day.parse(selection.date);
   const parts = new Map(
@@ -759,7 +761,7 @@ export function sourceVisit(
     const candidates = loose
       ? data.offers
           .filter((o) => o.part === id)
-          .map((o) => quote(o, loose, date))
+          .map((o) => quote(o, loose, date, asOf))
       : [];
     const selected = candidates.find(
       (q) => q.offer.id === lookup(selection.offers, id),

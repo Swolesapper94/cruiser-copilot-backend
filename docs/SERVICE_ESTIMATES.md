@@ -24,6 +24,8 @@ Use the current ServiceInput, Context with vehicle and visit identity, existing 
 
 pinVisit copies the active scope, applicable evidence, decisions, pricing and result and recursively freezes them. B remains the planner's live selection. compareVisit checks the same visit, common prices, rates, applicable revisions and dates. Pass the live Visit as the fourth argument to recheck the pinned scope even when a position has since disappeared from B. Preserve the original snapshot. A conflict or incomplete option suppresses the signed B minus A figures. Resolve a conflict or explicitly replace A with a new revision. restoreVisit checks the current sources before returning a copy. Clear plan discards both options.
 
+Removing a job from B cannot undo a change to its selling evidence or selected offer. For example, pin both holders and the filter, revise the C5 holder price and remove C5. B retains its supported $246 in the fictional example. A remains historical and cannot be restored, printed or compared until its evidence matches again or the mechanic pins a new revision. A cached B must still match the live visit. Expiry is inclusive for each option independently. After expiry, affected supplier and labor amounts are held while supported technician minutes and unrelated subtotals remain available.
+
 Only customerDraft projects the safe vehicle reference, service labels, work positions, quantities, prices, adjustments, dates, exclusions and generic checks. Its incomplete, stale or expired output carries no prices. The private screen can continue to show supported subtotals. A printed or saved copy is outside the session and cannot be recalled. Verify the stated validity when reviewing a saved draft.
 
 ## Verification
