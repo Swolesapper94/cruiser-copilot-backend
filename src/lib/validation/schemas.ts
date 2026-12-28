@@ -416,6 +416,10 @@ export const actionRequestSchema = z
         flow: z.string().min(1).max(80),
         check: z.string().min(1).max(80),
         state: z.enum(["clear", "concern", "uncertain", "reopened"]),
+        cylinders: z.array(z.number().int().min(1).max(6)).min(1).max(6)
+          .refine((items) => new Set(items).size === items.length)
+          .transform((items) => [...items].sort((a, b) => a - b))
+          .optional(),
       })
       .optional(),
     id: z.string().uuid(),
@@ -499,6 +503,10 @@ export const diagnosticUpdateSchema = z.object({
           path: z.array(z.string()),
           current: z.string(),
           phase: z.enum(["check", "hold", "review"]),
+          comparison: z.strictObject({
+            family: z.enum(["holder", "pump", "filter"]),
+            findingId: z.string().uuid().optional(),
+          }).optional(),
           message: z.string(),
           sites: z.record(
             z.string(),

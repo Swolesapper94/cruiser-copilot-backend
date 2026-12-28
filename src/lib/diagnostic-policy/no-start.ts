@@ -126,6 +126,7 @@ export function noStartGuide(session: DiagnosticSession): Guide {
     entries.map((p) => [p.step.check, { ...p.data }]),
   );
   const first = steps[0].check;
+  const findings = new Map<string, string>();
   // Replay in server append order. Revisiting the delivery fork starts a fresh
   // branch. Older observations stay in history, never silently clearing tests.
   const targets = new Map<string, string>(
@@ -135,8 +136,12 @@ export function noStartGuide(session: DiagnosticSession): Guide {
     const tag = a.inspection;
     if (tag?.flow !== id || !a.target || targets.get(tag.check) !== a.target)
       continue;
-    if (tag.check === first)
+    if (tag.check === first) {
+      findings.clear();
       for (const s of Object.values(sites)) delete s.state;
+    }
+    if (tag.state === "concern") findings.set(tag.check, a.id);
+    else findings.delete(tag.check);
     sites[tag.check].state = tag.state === "reopened" ? undefined : tag.state;
   }
   const delivery = sites[first].state;
@@ -189,10 +194,19 @@ export function noStartGuide(session: DiagnosticSession): Guide {
           steps.find((t) => t.check === pending)!.label.toLowerCase() +
           " with the workshop.";
   }
+  // Only the active check can offer a handoff. A check can accept a
+  // position before recording, but only a held finding can seed a draft.
+  const family = pending === "nozzleStages" ? "holder"
+    : pending === "prime" ? "filter"
+    : pending === "timing" || pending === "coldAdvance" ? "pump"
+    : undefined;
+  const comparison: Visual["comparison"] = family
+    ? { family, findingId: findings.get(current) }
+    : undefined;
   return {
     id,
     title: "Cranks normally but won’t start",
     steps,
-    visual: { path, sites, current, phase, message },
+    visual: { path, sites, current, phase, message, comparison },
   };
 }

@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { newSession } from "@/lib/store";
 import { fuelGraph } from "@/lib/knowledge/fuel";
-import { diagnosticUpdateSchema } from "@/lib/validation/schemas";
+import { actionRequestSchema, diagnosticUpdateSchema } from "@/lib/validation/schemas";
 import { guideFor, validInspection } from "./guides";
 import { evaluateSession } from "./engine";
 
@@ -117,4 +117,40 @@ it("holds uncertain findings, branches only on delivery and never turns marks in
   const after = evaluateSession(s);
   expect(after.hypotheses).toEqual(before.hypotheses);
   expect(after.specificationLocked).toBe(true);
+});
+
+it("carries only a confirmed, current inspection into a comparison", () => {
+  const s = fixture();
+  const first = record(s, "nozzleSupply", "clear");
+  expect(first.comparison).toBeUndefined();
+  expect(record(s, "pipe", "concern").comparison).toBeUndefined();
+  for (const key of ["pipe", "railTest", "plugTest"])
+    record(s, key, "clear");
+  expect(record(s, "timing", "concern").comparison).toEqual({
+    family: "pump", findingId: s.actions!.at(-1)!.id,
+  });
+  record(s, "timing", "clear");
+  expect(record(s, "nozzleStages", "uncertain").comparison?.findingId).toBeUndefined();
+  const tag = { flow: guideFor(s)!.id, check: "nozzleStages", state: "concern", cylinders: [5, 2] };
+  const request = { ...s.actions!.at(-1)!, id: crypto.randomUUID(), inspection: tag };
+  const { recordedAt, ...raw } = request;
+  for (const cylinders of [[], [2, 2], [0], [7], [1.5], ["2"]])
+    expect(actionRequestSchema.safeParse({ ...raw, inspection: { ...tag, cylinders } }).success).toBe(false);
+  const action = actionRequestSchema.parse(raw);
+  expect(action.inspection?.cylinders).toEqual([2, 5]);
+  expect(validInspection(s, action)).toBe(true);
+  for (const changes of [{ check: "timing" }, { state: "clear" as const }, { flow: "visual", check: "condition" }])
+    expect(validInspection(s, { ...action, inspection: { ...action.inspection!, ...changes } })).toBe(false);
+  s.actions!.push({ ...action, recordedAt });
+  const result = diagnosticUpdateSchema.parse(evaluateSession(s));
+  expect(result.guide?.visual?.comparison).toEqual({ family: "holder", findingId: action.id });
+  expect(result.specificationLocked).toBe(true);
+  expect(record(s, "nozzleStages", "reopened").comparison?.findingId).toBeUndefined();
+  record(s, "nozzleStages", "concern");
+  expect(record(s, "nozzleSupply", "concern").comparison).toBeUndefined();
+  expect(validInspection(s, action)).toBe(false);
+  record(s, "shutoff", "clear");
+  expect(record(s, "prime", "concern").comparison).toEqual({
+    family: "filter", findingId: s.actions!.at(-1)!.id,
+  });
 });

@@ -139,6 +139,8 @@ export function validInspection(
 ) {
   const tag = action.inspection;
   if (!tag) return true;
+  if (tag.cylinders && (tag.state !== "concern" || tag.check !== "nozzleStages"))
+    return false;
   if (tag.flow === "visual")
     return (
       action.kind === "Inspection" &&
@@ -150,6 +152,8 @@ export function validInspection(
   return (
     !!guide &&
     guide.id === tag.flow &&
+    (!tag.cylinders ||
+      (guide.visual?.current === tag.check && guide.visual.comparison?.family === "holder")) &&
     (!guide.visual ||
       (guide.visual.path.includes(tag.check) &&
         (guide.visual.current === tag.check ||
