@@ -117,12 +117,11 @@ export function previewUpgrade(live: Visit, proposed: Visit, now: string) {
   const holds = Object.values(plan.holds).filter(
     (h) => h.family === "intercooler",
   );
-  const comparison = compareVisit(
-    pinVisit(live, 1, now),
-    summary,
-    now,
-    proposed,
-  );
+  // Browsing before selecting any service is valid. An empty visit
+  // cannot be pinned and supplies no basis for a signed difference.
+  const comparison = estimateVisit(live, now).summary.jobs.length
+    ? compareVisit(pinVisit(live, 1, now), summary, now, proposed)
+    : null;
   const route = proposed.work.chargeRoute ?? "unknown";
   const targets =
     plan.tasks.find((s) => s.id === "charge-route")?.targets ?? [];
@@ -131,8 +130,8 @@ export function previewUpgrade(live: Visit, proposed: Visit, now: string) {
     route,
     targets,
     holds,
-    conflicts: comparison.conflicts,
+    conflicts: comparison?.conflicts ?? [],
     installed: priced ? summary : null,
-    delta: priced && comparison.valid ? comparison.delta : null,
+    delta: priced && comparison?.valid ? comparison.delta : null,
   };
 }

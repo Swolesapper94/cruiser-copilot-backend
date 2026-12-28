@@ -93,6 +93,17 @@ describe("scoped upgrade proposal", () => {
       ).not.toMatch(/bench|Demo T1|hp|N·m|g\/s/i);
     },
   );
+  it("starts with an empty plan without pinning or inventing a zero-price visit", () => {
+    const live = estimateExample({});
+    const preview = previewUpgrade(
+      live,
+      estimateExample({ intercooler: true, chargeRoute: "front" }),
+      exampleDay,
+    );
+    expect(preview.delta).toBeNull();
+    expect(preview.installed).toBeNull();
+    expect(preview.holds.length).toBeGreaterThan(0);
+  });
   it("never accepts another visit or treats a filter price as an upgrade", () => {
     const live = estimateExample();
     expect(() => previewUpgrade(live, live, exampleDay)).toThrow();
