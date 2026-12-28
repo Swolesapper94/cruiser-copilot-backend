@@ -1,5 +1,5 @@
-// A proposed route is a service decision, never evidence of a fitted kit.
-// Bench data stays outside Visit (and consequently outside customerDraft).
+// A route is a proposal. Private measurements remain outside customerDraft.
+import { reviewKit, topSku, matchesStudy } from "./intercooler";
 import { z } from "zod";
 import { compareVisit, estimateVisit, pinVisit, type Visit } from "./estimate";
 import type { ServiceInput } from "./servicePlan";
@@ -131,7 +131,38 @@ export function previewUpgrade(live: Visit, proposed: Visit, now: string) {
     targets,
     holds,
     conflicts: comparison?.conflicts ?? [],
+    subtotal: plan.study ? summary : null,
     installed: priced ? summary : null,
     delta: priced && comparison?.valid ? comparison.delta : null,
+  };
+}
+
+// Pricing, clearance and measured results are independent claims. Bind a run
+// to the current, privately reviewed installation study, never to a route alone.
+export function kitBench(v: Visit, now: string) {
+  const study = reviewKit(v.work.chargeKit);
+  if (
+    !study?.measurements ||
+    study.sku !== topSku ||
+    v.synthetic ||
+    v.context.mismatch ||
+    !v.work.intercooler ||
+    v.work.chargeRoute !== "top" ||
+    v.work.intakePipe !== "original" ||
+    study.intake !== "retain" ||
+    ![v.selection.date, now].every(
+      (d) =>
+        day.safeParse(d).success && d >= study.reviewed && d <= study.expires,
+    ) ||
+    !matchesStudy(study, v.packet.chargeStudy)
+  )
+    return;
+  return {
+    basis: {
+      configuration: study.configuration,
+      kitRevision: study.revision,
+      kind: "observed" as const,
+    },
+    ...study.measurements,
   };
 }

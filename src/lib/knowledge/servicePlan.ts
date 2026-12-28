@@ -1,3 +1,4 @@
+import { checkGap, reviewKit, itemSite, position, items, type KitChoice } from "./intercooler";
 // Canonical read-only model. The explorer exporter copies this module verbatim
 // for offline use. No vehicle identifier, owner record or service values here.
 export const serviceOperations = {
@@ -21,6 +22,7 @@ export type ServiceInput = {
   intercooler?: boolean;
   intakePipe?: "unknown" | "original" | "changed";
   coolerRoute?: "unknown" | "radiator" | "external" | "changed";
+  chargeKit?: KitChoice;
   chargeRoute?: "unknown" | "front" | "top";
 };
 
@@ -229,6 +231,8 @@ export function planService(options: ServiceInput) {
     block('radiator','Need the applicable chassis removal and installation pages, fastener and seal requirements, and specific fluid and refill procedures.', 'documentation');
     block('cooling-check','Confirm isolation, safe sequence and post-work refill, air removal and leak checks. Never open a hot cooling system. HDJ80 capacity rows do not establish the HDJ81 fill.', 'mechanic');
   }
+  const chargeKit=intercooler ? options.chargeKit : undefined;
+  const study=chargeRoute==="top" ? reviewKit(chargeKit) : undefined;
   if (intercooler) {
     family='intercooler';
     task('air-baseline','Trace the existing air path and boost signal',[],['1703-0004','1701-0005','1701-0006','TC-8 §1','TC-10 §2','TC-15 §11'],
@@ -244,12 +248,22 @@ export function planService(options: ServiceInput) {
       ? 'Measure bonnet clearance through engine movement, duct path and support points. Verify access to the service joints.'
       : front ? 'Measure the grille, condenser and radiator stack, pipe crossings and support points. Check for chafing and airflow obstruction.'
       : 'Choose a proposed route for comparison. Record outlet and inlet dimensions, available space and mounting points.');
-    task('proposal','Proposed intercooler installation hold',['charge-route','charge-measure'],
-      ['TC-5 / TC-8 · original system checks only'],['turbo.compressor','turbo.intake','valvetrain.inlet']);
-    block('proposal','Obtain manufacturer, exact kit revision, application, installation instructions and parts list including brackets, pipes, couplers, clamps and fasteners.', 'documentation');
+    if (study) task('charge-open','Open charge path and protect joints',['charge-route','charge-measure'],[study.instructions],['turbo.intake']);
+    task('proposal',study?'Review documented installation':'Proposed intercooler installation hold',study?['charge-open']:['charge-route','charge-measure'],
+      study?[study.instructions]:["TC-5 / TC-8 · original system checks only"],['turbo.compressor','turbo.intake','valvetrain.inlet']);
+    if (study) {
+      if(study.gaps?.some(g=>checkGap(study,g.item).state==="interference"))
+        block('charge-collision','A reviewed envelope exceeds the measured space. Reconcile interference before pricing installation.','mechanic');
+      task('charge-close','Reconnect charge path and verify signal and leaks',['proposal'],[study.instructions],['turbo.intake','pump.boost']);
+      for (const piece of study.items) {
+        const title=items.find(i=>i[0]===piece.id)![1];
+        for(let i=1;i<=piece.quantity;i++)
+          item('proposal',itemSite(study.sku,piece.id),position(piece.id,i),title,'One unit',study.instructions,'assembly');
+      }
+    } else block('proposal','Obtain manufacturer, exact kit revision, application, installation instructions and parts list including brackets, pipes, couplers, clamps and fasteners.', 'documentation');
     block('charge-check','Have a mechanic confirm structural support, movement, signal routing and the kit-specific leak and boost test method. The factory check cannot certify a modified system.', 'mechanic');
-    if (selected.length) block('intake-overlap','Holder access touches the intake pipe. Confirm whether the kit replaces it before sharing removal work or counting a factory refit gasket.', 'mechanic');
-    if (radiator && !top) block('front-overlap','Check shared front access and cooling airflow before combining these jobs. No shared fasteners or fluid operations assumed.', 'mechanic');
+    if ((selected.length || study) && (!study || study.intake!=='retain' || intakePipe!=='original')) block('intake-overlap','Holder access touches the intake pipe. Confirm whether the kit replaces it before sharing removal work or counting a factory refit gasket.', 'mechanic');
+    if ((radiator && !top) || (study && (radiator || study.cooling!=='independent'))) block('front-overlap','Check shared front access and cooling airflow before combining these jobs. No shared fasteners or fluid operations assumed.', 'mechanic');
   }
   family='pump';
   if(selected.length && swap) block('union-overlap','Six nozzle ends appear in both scopes. Confirm one continuous disassembly before counting the work once. Keep distinct closure checks.', 'mechanic');
@@ -269,7 +283,7 @@ export function planService(options: ServiceInput) {
   };
   const drawings = serviceDrawings.filter((d) => d.family === 'radiator' ? radiator : intercooler);
   for (const d of drawings) sourceSet.add(d.id);
-  return {configuration:{head,transfer,acsd,intakePipe}, drawings, tools: resources('tools'), materials: resources('materials'), baseline:'1992-01 · HDJ81V-RNPEX · 791140 · 1HD-T',installed:'Unverified' as const,
+  return {chargeKit,study,configuration:{head,transfer,acsd,intakePipe}, drawings, tools: resources('tools'), materials: resources('materials'), baseline:'1992-01 · HDJ81V-RNPEX · 791140 · 1HD-T',installed:'Unverified' as const,
           selected,tasks:[...tasks.values()],slots:[...slots.values()],holds:Object.fromEntries(holds),
           proposed:intercooler?['Intercooler']:[],serviceReady:false as const,sourceIds:[...sourceSet]};
 }

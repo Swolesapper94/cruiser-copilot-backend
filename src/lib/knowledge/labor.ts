@@ -39,7 +39,7 @@ export const rateSchema = z.strictObject({
 });
 export const sharingSchema = z.strictObject({
   ...proof,
-  group: z.enum(["holders", "nozzles", "identity"]),
+  group: z.enum(["holders", "nozzles", "identity", "intake"]),
   continuous: z.boolean(),
   openMinutes: z.int().nonnegative().max(60000),
   closeMinutes: z.int().nonnegative().max(60000),
@@ -136,7 +136,11 @@ export function laborGraph(plan: ServiceReview, context: Context) {
       filter: [head, transfer],
       pump: acsd,
       radiator: plan.holds["cooler-fit"]?.reason,
-      intercooler: plan.holds["charge-fit"]?.reason,
+      intercooler: [
+        plan.holds["charge-fit"]?.reason,
+        plan.chargeKit,
+        intakePipe,
+      ],
     }[family];
     const binding = [
       visit,
@@ -152,6 +156,7 @@ export function laborGraph(plan: ServiceReview, context: Context) {
   });
   const jobs = unique(rows.flatMap((r) => r.jobs));
   const groups: Group[] = [];
+  if (holders.length && plan.study) groups.push("intake");
   if (holders.length > 1) groups.push("holders");
   if (holders.length && pump.includes("replace")) groups.push("nozzles");
   if (pump.length === 2) groups.push("identity");
@@ -167,11 +172,13 @@ export function laborGraph(plan: ServiceReview, context: Context) {
     target.startsWith("task:") ? scopeFor([target.slice(5)]) : visit;
   const reviewScope = (group: Group) =>
     scopeFor(
-      group === "identity"
-        ? ["pump-id", "timing-before", "pump-mount"]
-        : group === "holders"
-          ? [...common, ...holders]
-          : [...nozzleTasks, ...holders],
+      group === "intake"
+        ? ["access", "holder-close", "charge-open", "charge-close", ...holders]
+        : group === "identity"
+          ? ["pump-id", "timing-before", "pump-mount"]
+          : group === "holders"
+            ? [...common, ...holders]
+            : [...nozzleTasks, ...holders],
     );
   return {
     plan,
@@ -251,7 +258,8 @@ export function estimateLabor(
     const entries = claims(id);
     const parsed = timeSchema.safeParse(entries[0]);
     let issue: string | undefined;
-    if (id === "proposal" || id === "radiator") issue = plan.holds[id].reason;
+    if ((id === "proposal" && !plan.study) || id === "radiator")
+      issue = plan.holds[id].reason;
     else if (!entries.length) issue = "Enter supported time";
     else if (entries.length !== 1) issue = "Conflicting time evidence";
     else if (!parsed.success || !allowed(parsed.data))
@@ -265,7 +273,8 @@ export function estimateLabor(
           return (
             claims(key).length !== 1 ||
             peer.jobs.join() !== jobs.join() ||
-            ["radiator", "proposal"].includes(key)
+            key === "radiator" ||
+            (key === "proposal" && !plan.study)
           );
         })
       )
@@ -320,6 +329,36 @@ export function estimateLabor(
         );
       }
     }
+    const intake = terms("intake");
+    let shareIntake = false;
+    if (includes("intercooler") && plan.study) {
+      if (plan.holds["intake-overlap"] || plan.holds["front-overlap"])
+        holds.push("Review changed intake hardware, refit and cooling access.");
+      if (cylinders.length && !intake)
+        holds.push("Review separate or shared intake access and closure.");
+      if (cylinders.length && intake?.continuous) {
+        const single = (id: string) => {
+          const t = evidence.find((r) => r.task.id === id)?.entry;
+          return t?.covers.length === 1 && t.crew === 1 && t.billable
+            ? t.minutes
+            : 0;
+        };
+        const { openMinutes: o, closeMinutes: c } = intake;
+        if (
+          (cylinders.length > 1 && !opening?.continuous) ||
+          !o ||
+          !c ||
+          o + (union ? nozzles!.openMinutes : 0) > single("access") ||
+          c + (union ? nozzles!.closeMinutes : 0) > single("holder-close") ||
+          o > single("charge-open") ||
+          c > single("charge-close")
+        )
+          holds.push(
+            "Isolate attributable charge opening and closing minutes in both jobs.",
+          );
+        else shareIntake = true;
+      }
+    }
     const rows = evidence.filter((r) => r.jobs.some(includes));
     const sequence = ordered(
       rows.map((r) => {
@@ -330,6 +369,11 @@ export function estimateLabor(
         // When comparing replacement alone, identity replaces the prior inspection.
         if (task.parents.includes("timing-validation") && !includes("inspect"))
           parents.push("pump-id");
+        if (shareIntake) {
+          if (task.id === "charge-open") parents.push("access");
+          if (task.id === "charge-close") parents.push(...cylinders);
+          if (task.id === "holder-close") parents.push("charge-close");
+        }
         if (union) {
           if (task.id === "pipes") parents.push("access");
           if (task.id === "reconnect") parents.push(...cylinders);
@@ -355,13 +399,17 @@ export function estimateLabor(
           const time = issue ? undefined : entry;
           const included = time && time.covers[0] !== task.id;
           const deduction =
-            union && nozzles
-              ? task.id === "pipes"
-                ? nozzles.openMinutes
-                : task.id === "reconnect"
-                  ? nozzles.closeMinutes
-                  : 0
-              : 0;
+            shareIntake && task.id === "charge-open"
+              ? intake!.openMinutes
+              : shareIntake && task.id === "charge-close"
+                ? intake!.closeMinutes
+                : union && nozzles
+                  ? task.id === "pipes"
+                    ? nozzles.openMinutes
+                    : task.id === "reconnect"
+                      ? nozzles.closeMinutes
+                      : 0
+                  : 0;
           const minutes = time
             ? included
               ? 0

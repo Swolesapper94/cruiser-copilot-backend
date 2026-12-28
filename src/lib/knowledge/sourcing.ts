@@ -1,3 +1,4 @@
+import { studySchema, equipmentFor, itemSite, topSku } from "./intercooler";
 // Exported verbatim by export-explorer. Inputs stay in memory. No owner IDs,
 // default price lists, automatic supplier decisions or writes.
 import { z } from "zod";
@@ -119,6 +120,7 @@ const unique = (xs: string[]) => xs.length === new Set(xs).size;
 export const packetSchema = z
   .strictObject({
     version: z.literal("cruiser.sourcing.1"),
+    chargeStudy: studySchema.optional(),
     parts: z.array(part).max(400),
     applications: z.array(fit).max(400),
     kits: z.array(kit).max(80),
@@ -263,6 +265,7 @@ function classify(r: Slot) {
   return "inspect";
 }
 export function siteFamily(slot: Slot) {
+  if (slot.owners.includes("proposal")) return "charge";
   if (slot.target.startsWith("filter.")) return "filter";
   if (slot.target === "turbo.intake" || slot.target === "pump.boost")
     return "intake";
@@ -275,6 +278,8 @@ export function siteFamily(slot: Slot) {
   return "holder";
 }
 function equipment(plan: ServiceReview, slot: Slot) {
+  if (siteFamily(slot) === "charge")
+    return plan.study ? equipmentFor(plan.study) : "unknown";
   const { head, acsd } = plan.configuration;
   if (slot.target.startsWith("filter.")) return head;
   if (siteFamily(slot) === "intake")
@@ -290,6 +295,8 @@ function equipment(plan: ServiceReview, slot: Slot) {
   return "holder";
 }
 function proofNeeded(s: Slot) {
+  if (siteFamily(s) === "charge")
+    return "Verify the kit revision, itemized contents and the exact intake application.";
   if (s.target.startsWith("filter."))
     return "A4 · Check the head, heater, switch, drain and element contents.";
   if (siteFamily(s) === "intake")
@@ -370,6 +377,11 @@ function assessment(
     at,
     context.mismatch,
     parentEvidence,
+    ...(siteFamily(slot) === "intake" &&
+    plan.study &&
+    plan.study.intake !== "retain"
+      ? [plan.study.sku, plan.study.revision, plan.study.intake]
+      : []),
     parent && lookup(selection.choices, parent),
   ]);
   const revision = JSON.stringify(current.map(identity));
@@ -394,6 +406,11 @@ function assessment(
     // decision between assemblies with different applications or revisions.
     sameApplication: JSON.stringify([
       parentEvidence,
+      ...(siteFamily(slot) === "intake" &&
+      plan.study &&
+      plan.study.intake !== "retain"
+        ? [plan.study.sku, plan.study.revision, plan.study.intake]
+        : []),
       parent && lookup(selection.choices, parent),
       at?.revision,
       revision,
@@ -902,8 +919,63 @@ export function sourceVisit(
   }
   const currencies = new Set(deliveries.map((s) => s.currency));
   const holds = Object.entries(plan.holds).map(([id, h]) => ({ id, ...h }));
+  const kitIssues: string[] = [];
+  const study = plan.study;
+  if (study) {
+    if (
+      JSON.stringify(study) !== JSON.stringify(data.chargeStudy) ||
+      study.reviewed > date ||
+      study.reviewed > asOf ||
+      study.expires < date ||
+      study.expires < asOf
+    )
+      kitIssues.push(
+        "Recheck the current kit study, inspection and validity dates.",
+      );
+    const k = data.kits.find((k) => k.part === study.bundle);
+    const bundle = parts.get(study.bundle);
+    const allocation = kitResults.find((r) => r.part === study.bundle);
+    if (
+      !k ||
+      k.authority !== "manufacturer" ||
+      !bundle ||
+      bundle.number !== study.sku ||
+      (study.sku === topSku &&
+        !/^(HPD|High Performance Diesel)$/i.test(bundle.brand)) ||
+      bundle.revision !== study.revision ||
+      allocation?.quantity !== 1 ||
+      allocation.extras.length ||
+      k.contents.length !== study.items.filter((i) => i.included).length
+    )
+      kitIssues.push(
+        "Select one matching manufacturer kit with the reviewed revision and complete contents.",
+      );
+    for (const piece of study.items) {
+      const sitesForItem = sites.filter(
+        (r) => r.slot.target === itemSite(study.sku, piece.id),
+      );
+      if (
+        sitesForItem.length !== piece.quantity ||
+        sitesForItem.some(
+          (r) =>
+            r.fit.selected !== piece.part ||
+            r.fit.match?.authority !== "manufacturer" ||
+            r.coveredBy !== (piece.included ? study.bundle : undefined),
+        ) ||
+        (piece.included &&
+          k?.contents.find((c) => c.part === piece.part)?.quantity !==
+            piece.quantity)
+      )
+        kitIssues.push(
+          "Reconcile kit contents, application and coverage for " +
+            piece.id +
+            ".",
+        );
+    }
+  }
   const reasons = [
     ...new Set([
+      ...kitIssues,
       ...sites.flatMap((s) => {
         const why = s.fit.reason ?? s.note;
         return why ? [s.slot.title + " · " + s.slot.place + " — " + why] : [];
@@ -922,6 +994,8 @@ export function sourceVisit(
               "proposal",
               "intake-layout",
               "intake-overlap",
+              "front-overlap",
+              "charge-collision",
               "cold",
             ].includes(h.id) ||
             (h.id === "head" && plan.configuration.head === "modified"),

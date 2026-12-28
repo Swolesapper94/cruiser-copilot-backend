@@ -1,3 +1,4 @@
+import { demoSku, matchesStudy } from "./intercooler";
 // A private visit is the only input. Only customerDraft may cross the print boundary.
 import { z } from "zod";
 import { planService, type ServiceInput } from "./servicePlan";
@@ -135,6 +136,9 @@ function lineBasis(v: Visit, d: Draft, line: Draft["lines"][number]) {
     !!v.context.mismatch,
     line.part,
     line.bundle,
+    ...(sites.some((s) => s.slot.owners.includes("proposal"))
+      ? [v.work.chargeKit]
+      : []),
     line.loose,
     kit && v.packet.kits.find((k) => k.part === kit.part),
     line.selected?.offer,
@@ -177,7 +181,18 @@ function lineBasis(v: Visit, d: Draft, line: Draft["lines"][number]) {
 }
 export function estimateVisit(input: Visit, asOf: string) {
   const { work, context, packet, selection, pricing, synthetic } = input;
-  const plan = planService(work);
+  const scope = planService(work);
+  const study = scope.study;
+  // Withdraw dependent rows when the imported revision or dated review changes.
+  const plan =
+    study &&
+    (!matchesStudy(study, packet.chargeStudy) ||
+      (study.sku === demoSku) !== synthetic ||
+      [asOf, selection.date].some(
+        (d) => d < study.reviewed || d > study.expires,
+      ))
+      ? planService({ ...work, chargeKit: undefined })
+      : scope;
   const draft = sourceVisit(plan, packet, selection, context, asOf);
   const graph = laborGraph(plan, context);
   const book = applicable(graph, input.book);
@@ -192,6 +207,16 @@ export function estimateVisit(input: Visit, asOf: string) {
   if (!synthetic && date > now)
     hold("Parts", "Choose a pricing date supported by current observations.");
   const expiries: string[] = [];
+  if (study) {
+    expiries.push(study.expires);
+    if (!plan.study)
+      hold(
+        "Parts",
+        "Refresh the reviewed kit packet and reselect its revision.",
+      );
+    if ((study.sku === demoSku) !== synthetic)
+      hold("Scope", "Keep exercise evidence separate from shop work.");
+  }
   const code = currency.safeParse(pricing.policy.currency).data ?? null;
   const current = (start: string, end: string) =>
     start <= date && date <= end && start <= now && now <= end;
