@@ -19,7 +19,7 @@ Inputs are reviewed assertions, not authenticated external feeds. Verify the cit
 
 Only the separate private preview entry point uses the snapshot. The production API never imports it. It requires the paired frontend with a completed build, a locally pinned release, extracted media and the independently checked stripped bench edition. Its JSON configuration outside both checkouts contains frontend, release, pin, media, pump and webPort. Use an isolated checkout without environment files or production credentials. It starts a loopback Next child, uses in-memory scripted sessions, verifies file content, exposes a fixed read-only allowlist and rejects Garage writes. The local default binds to loopback. A managed personal Cloud port relies on the environment owner's authenticated preview gateway. Never run this server on an unauthenticated network.
 
-For verification run backend typecheck, lint, test, evaluate and build. Compare all four explorer exports byte for byte. Private manual replay must execute locally with both corresponding PDFs. Keep checkout paths, credentials, private outputs and captured traffic outside version control and hosted tests.
+For verification run backend typecheck, lint, test, evaluate and build. Compare all eight explorer exports byte for byte. Private manual replay must execute locally with both corresponding PDFs. Keep checkout paths, credentials, private outputs and captured traffic outside version control and hosted tests.
 
 ## Per-position review in the Parts draft
 
@@ -42,3 +42,30 @@ The same source plan is reused without mutation. Inspect-only, loosen-only, incl
 Run `npm test -- src/lib/knowledge/sourcing.test.ts src/lib/knowledge/servicePlan.test.ts` for the synthetic combined job, all 189 holder and intake combinations, evidence isolation, pump openings and existing purchasing checks.
 
 For technician effort, shop rates and step coverage, see [Service labor evidence](SERVICE_LABOR.md). The Labor view reads the same draft date and landed result and cannot change a Parts decision.
+
+## Phase 4B • Compare products at a physical site
+
+Use the same local `cruiser.sourcing.1` file in **Parts → Load evidence**. A product is unique by manufacturer, normalized part number and revision. Two offers for that exact product use one part ID and two distinct offer IDs. A directed alternative belongs in the applicable root's `links`, never in a competing application. Keep independent applications when the equipment, stations, inspection or build range differ. The user supplies reviewed evidence. Schema validation cannot authenticate a document.
+
+The following optional fields preserve earlier packets.
+
+* On a part, `origin` and `purpose` each take an object with `kind`, `authority` and `source`. Origin kinds are `genuine` (Toyota), `oe` (documented OE supplier) and `aftermarket`. Purpose kinds are `replacement` and `upgrade`. Omit either field when unknown. A supplier listing, brand, price or edge never sets either field.
+* On a single application, `installations` may contain one finding per root or linked part. Each needs `part`, `kind`, `source` and `authority`. Use `same` only for evidence covering all of the standard supporting hardware, procedure and labor on this exact application. Use `proposal` with a nonempty `needs` string list for additional or unmodeled work. These fields accept manufacturer or catalog authority only. A finding cannot establish fit by itself.
+* Unclassified supported replacements can be sourced. A non-root substitution without equivalent installation evidence cannot complete a customer total. An upgrade without that evidence, or any proposal, cannot be used to fill demand. Never treat the missing work as free. Existing A2, A3, A4 and routing, inspection, conflict and supersession checks still apply.
+
+For a fictional example, add the second product to `parts`, give the second product its own offers and extend the one applicable `applications` entry as shown below. The browser regression in `tests/e2e/part-comparison.spec.ts` builds a complete test packet and imports it through the ordinary upload control.
+
+```json
+{
+  "links": [
+    {"from":"base","to":"option","kind":"alternative","authority":"catalog","source":"Fictional application listing"}
+  ],
+  "installations": [
+    {"part":"option","kind":"same","authority":"manufacturer","source":"Fictional installation bulletin"}
+  ]
+}
+```
+
+`partComparison.ts` evaluates the live visit and fresh candidate through `estimateVisit`. Only the selected site, explicitly selected product offer and, where requested, one additional service job are in scope. An added job must own the physical slot through the labor graph. The operation ID `injectors.holder@5` and purchase site `injectors.holder@C5` have different roles. Changing a holder invalidates the dependent hardware decisions for that cylinder. Unknown prices stay unknown. Delta is candidate visit minus current B only when both totals are supported on the same basis. A backorder does not change a known selling price. Existing pinned comparisons and customer print validation stay independent.
+
+The preview revision is a private, memory-only comparison of the inputs and issue day. Never log or transmit it. Apply resolves again, checks affected positions for a shared offer and rejects stale previews. No shop cost is a customer selling price. The examples exercise software behavior only. Run `npm test -- partComparison`, then the full checks. Export with `src/scripts/export-explorer.ts` and compare both JSON files and servicePlan, sourcing, labor, estimate, estimateExample and partComparison TypeScript files byte for byte.

@@ -9,11 +9,24 @@ const day = z.iso.date();
 const amount = z.int().min(0).max(100_000_000).nullable();
 const qty = z.int().min(1).max(10000);
 const evidence = z.enum(["manufacturer", "catalog", "supplier"]);
+const attribution = {
+  source: label,
+  authority: z.enum(["manufacturer", "catalog"]),
+};
 const part = z.strictObject({
   id: key,
   brand: label,
   number: label,
   revision: label,
+  origin: z
+    .strictObject({
+      ...attribution,
+      kind: z.enum(["genuine", "oe", "aftermarket"]),
+    })
+    .optional(),
+  purpose: z
+    .strictObject({ ...attribution, kind: z.enum(["replacement", "upgrade"]) })
+    .optional(),
   source: label,
 });
 const edge = z.strictObject({
@@ -40,6 +53,22 @@ const fit = z.strictObject({
   // Evidence that this exact application has been checked against the hardware,
   // never an assertion in the saved vehicle journal.
   inspection: label.nullable(),
+  // One explicit installation finding per exact product on this application.
+  // Same means same hardware, procedure AND time basis as the root.
+  installations: z
+    .array(
+      z.discriminatedUnion("kind", [
+        z.strictObject({ part: key, ...attribution, kind: z.literal("same") }),
+        z.strictObject({
+          part: key,
+          ...attribution,
+          kind: z.literal("proposal"),
+          needs: z.array(label).min(1).max(24),
+        }),
+      ]),
+    )
+    .max(49)
+    .optional(),
   links: z.array(edge).max(48).default([]),
 });
 export const currencyCodes = [
@@ -124,6 +153,10 @@ export const packetSchema = z
             a.from <= a.to &&
             component(a.part) &&
             unique(a.places) &&
+            unique((a.installations ?? []).map((i) => i.part)) &&
+            (a.installations ?? []).every(
+              (i) => i.part === a.part || a.links.some((l) => l.to === i.part),
+            ) &&
             a.links.every((l) => component(l.from) && component(l.to)),
         ) &&
         unique(data.offers.map((o) => o.id)) &&
@@ -432,6 +465,20 @@ type Resolution = {
   match?: Packet["applications"][number];
   selected?: string;
 };
+export function installationHold(
+  match: Packet["applications"][number],
+  part: Part,
+) {
+  const basis = match.installations?.find((i) => i.part === part.id);
+  if (basis?.kind === "proposal")
+    return "Proposal only · " + basis.needs.join(" · ");
+  if (!basis && (part.id !== match.part || part.purpose?.kind === "upgrade"))
+    return (
+      "Document equivalent hardware, procedure and labor for " +
+      part.number +
+      " at this application, or review the additional work as a proposal."
+    );
+}
 function resolve(
   plan: ServiceReview,
   s: Slot,
@@ -518,6 +565,16 @@ function resolve(
       options: [...options],
       reason: "Choose one supported replacement for this site.",
     };
+  const product = data.parts.find((p) => p.id === selected)!;
+  const reason = installationHold(match, product);
+  if (
+    reason &&
+    (product.purpose?.kind === "upgrade" ||
+      match.installations?.some(
+        (i) => i.part === selected && i.kind === "proposal",
+      ))
+  )
+    return { match, options: [...options], reason };
   return { match, options: [...options], selected };
 }
 

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { planService, type ServiceInput } from "./servicePlan";
 import {
   sourceVisit,
+  installationHold,
   minor,
   currencyCodes,
   type Packet,
@@ -225,6 +226,15 @@ export function estimateVisit(input: Visit, asOf: string) {
         "Estimate",
         "Review policy validity for both the pricing and issue dates.",
       );
+  }
+  // A directed substitution authorizes a sourcing choice, not equal labor.
+  for (const { fit, slot } of draft.sites) {
+    if (!fit.selected || !fit.match) continue;
+    const missing = installationHold(
+      fit.match,
+      packet.parts.find((p) => p.id === fit.selected)!,
+    );
+    if (missing) hold("Parts", slot.place + " · " + missing);
   }
   const demand = draft.sites.filter((s) => s.kind === "required").length;
   const laborOnly = !!(

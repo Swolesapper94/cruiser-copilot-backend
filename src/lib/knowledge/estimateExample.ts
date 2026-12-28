@@ -20,6 +20,7 @@ export const exampleWork: ServiceInput = {
 export function estimateExample(
   work: ServiceInput = exampleWork,
   visit = "example",
+  compareParts = false,
 ) {
   const plan = planService(work),
     context = { vehicle: "synthetic", visit };
@@ -71,6 +72,91 @@ export function estimateExample(
       leadDays: 1,
     });
     selection.offers![id] = id;
+  }
+  if (compareParts) {
+    const proof = {
+      source: "Fictional application bulletin D1",
+      authority: "manufacturer" as const,
+    };
+    selection.choices = {};
+    for (const row of sites.filter(
+      (s) =>
+        s.slot.target === "filter.can" || s.slot.target === "injectors.holder",
+    )) {
+      const filter = row.slot.target === "filter.can";
+      const app = packet.applications.find(
+        (a) =>
+          a.target === row.slot.target && a.places.includes(row.slot.place),
+      )!;
+      const root = packet.parts.find((p) => p.id === app.part)!;
+      root.origin = { ...proof, kind: "aftermarket" };
+      root.purpose = { ...proof, kind: "replacement" };
+      selection.choices[row.id] = app.part;
+      const offer = packet.offers.find((o) => o.part === app.part)!;
+      const alternatives = filter
+        ? ["oem", "drop-in", "proposal"]
+        : ["oe-holder"];
+      app.installations = [];
+      for (const id of alternatives) {
+        if (!packet.parts.some((p) => p.id === id)) {
+          packet.parts.push({
+            ...root,
+            id,
+            brand: "Fictional",
+            number: "DEMO-" + id.toUpperCase(),
+            origin: {
+              ...proof,
+              kind: id === "oem" ? "genuine" : filter ? "aftermarket" : "oe",
+            },
+            purpose: {
+              ...proof,
+              kind: id === "oem" || !filter ? "replacement" : "upgrade",
+            },
+          });
+          if (id !== "proposal") {
+            packet.offers.push({
+              ...offer,
+              id,
+              part: id,
+              sku: id,
+              leadDays: id === "oem" ? 2 : 4,
+            });
+            selection.offers![id] = id;
+          }
+          if (id === "oem")
+            packet.offers.push({
+              ...offer,
+              id: "oem-backorder",
+              part: id,
+              sku: "oem-B",
+              supplier: "Second example supplier",
+              stock: "backordered",
+              available: 0,
+              leadDays: 12,
+            });
+        }
+        app.links.push({
+          ...proof,
+          from: app.part,
+          to: id,
+          kind: "alternative",
+        });
+        app.installations.push(
+          id === "proposal"
+            ? {
+                ...proof,
+                part: id,
+                kind: "proposal",
+                needs: [
+                  "Adapter contents",
+                  "Head clearance",
+                  "Revised installation time",
+                ],
+              }
+            : { ...proof, part: id, kind: "same" },
+        );
+      }
+    }
   }
   for (const r of sourceVisit(plan, packet, selection, context).sites) {
     if (
@@ -127,6 +213,42 @@ export function estimateExample(
   };
   for (const l of estimateVisit(result, exampleDay).summary.lines)
     result.pricing.prices[l.scope] = { ...sale };
+  if (compareParts && work.filter) {
+    const filter = sites.find((r) => r.slot.target === "filter.can")!;
+    for (const id of ["oem", "drop-in", "oem-backorder"]) {
+      const product = id === "oem-backorder" ? "oem" : id;
+      const variant = {
+        ...result,
+        selection: {
+          ...selection,
+          choices: { ...selection.choices, [filter.id]: product },
+          offers: { ...selection.offers, [product]: id },
+        },
+      };
+      for (const l of estimateVisit(variant, exampleDay).summary.lines)
+        if (l.part.id === product)
+          result.pricing.prices[l.scope] = {
+            ...sale,
+            price: product === "oem" ? "8" : "14",
+          };
+    }
+  }
+  if (compareParts) {
+    // Only the fictional selling line is available. A changed holder still
+    // reopens its individual clamp, bolt and washer decisions.
+    for (const r of sites.filter((r) => r.slot.target === "injectors.holder")) {
+      const variant = {
+        ...result,
+        selection: {
+          ...selection,
+          choices: { ...selection.choices, [r.id]: "oe-holder" },
+        },
+      };
+      for (const l of estimateVisit(variant, exampleDay).summary.lines)
+        if (l.part.id === "oe-holder")
+          result.pricing.prices[l.scope] = { ...sale };
+    }
+  }
   const bolt = selection.decisions!["injectors.bolt@C2"];
   if (bolt) {
     const alternate = {
