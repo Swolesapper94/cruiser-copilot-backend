@@ -6,6 +6,7 @@ import {
   minor,
   sealExercise,
   emptyPacket,
+  withFirstApplication,
   type Packet,
   type Selection,
   type Offer,
@@ -466,4 +467,438 @@ it("holds a supplier SKU mapped to two parts or inconsistent same-shipment charg
     freight: 850,
   });
   expect(calc(data).landed?.amount).toBe(1800);
+});
+
+// Isolated January cost fixture. No installed or commercial data.
+const combined = {
+  holders: [2, 5],
+  intakePipe: "original",
+  head: "standard",
+  filter: true,
+  transfer: "yes",
+} as const;
+const visit = { vehicle: "test truck", visit: "demo visit" };
+const template = sealExercise().packet;
+function dollarVisit(
+  holders = [2, 5],
+  intakePipe: "original" | "unknown" | "changed" = "original",
+) {
+  const plan = planService({ ...combined, holders, intakePipe });
+  const data = emptyPacket();
+  const opt: Selection = { date: when, offers: {}, decisions: {} };
+  const initial = sourceVisit(plan, data, opt, visit);
+  function supply(row: (typeof initial.sites)[number], price = true) {
+    const id = row.slot.target + "." + row.slot.kind;
+    if (!data.parts.some((p) => p.id === id)) data.parts.push(part(id));
+    const old = { ...data, applications: data.applications.slice() };
+    data.applications.push({
+      ...template.applications[0],
+      part: id,
+      target: row.slot.target,
+      places: [row.slot.place],
+      equipment: row.equipment,
+    });
+    Object.assign(opt, withFirstApplication(plan, old, data, opt));
+    if (price && !data.offers.some((o) => o.id === id)) {
+      data.offers.push({
+        ...template.offers[0],
+        id,
+        part: id,
+        sku: id,
+        unitMinor: 100,
+        pack: 1,
+        stock: "available",
+        available: 99,
+        leadDays: 1,
+      });
+      opt.offers![id] = id;
+    }
+    return id;
+  }
+  const run = () => sourceVisit(plan, data, opt, visit);
+  initial.sites.filter((s) => s.kind === "required").forEach((s) => supply(s));
+  const reviews = run().sites.filter(
+    (s) => s.kind === "unresolved" || s.kind === "conditional",
+  );
+  const decide = (
+    r: (typeof reviews)[number],
+    choice: "reuse" | "replace" | "yes" | "no",
+  ) => {
+    opt.decisions![r.id] = {
+      scope: r.review!.scope,
+      revision: r.review!.revision,
+      choice,
+      basis: r.kind === "conditional" ? "fact" : "permitted",
+      criteria: "Fixture criteria §2",
+      inspection: "Bench check",
+      reviewer: "Synthetic reviewer",
+      date: when,
+      rationale: "Reviewed at " + r.slot.place,
+    };
+  };
+  const resolveAll = () =>
+    reviews.forEach((r) =>
+      decide(r, r.kind === "conditional" ? "yes" : "reuse"),
+    );
+
+  return { plan, data, opt, initial, run, supply, decide, reviews, resolveAll };
+}
+it("resolves the 20 + 15 + 1 visit and reopens individual cost decisions", () => {
+  const v = dollarVisit(),
+    d = v.run(),
+    before = structuredClone(v.plan);
+  expect(
+    ["required", "unresolved", "conditional"].map(
+      (k) => d.sites.filter((s) => s.kind === k).length,
+    ),
+  ).toEqual([20, 15, 1]);
+  expect(d.subtotals[0].amount).toBe(2000);
+  expect(d.deliveries[0].landed).toBe(2600);
+  expect(d.landed).toBeNull();
+  v.resolveAll();
+  const gasket = v.reviews.find((s) => s.slot.kind === "seal")!;
+  expect(v.run().sites.find((s) => s.id === gasket.id)?.kind).toBe("required");
+  expect(v.run().landed).toBeNull();
+  v.supply(gasket);
+  expect(v.run().landed?.amount).toBe(2700);
+  const bolt = v.reviews.find((s) => s.id === "injectors.bolt@C2")!;
+  v.decide(bolt, "replace");
+  expect(v.run().landed).toBeNull();
+  const id = v.supply(bolt);
+  delete v.opt.offers![id];
+  expect(v.run().landed).toBeNull();
+  v.opt.offers![id] = id;
+  expect(v.run().landed?.amount).toBe(2800);
+  v.decide(
+    v.run().sites.find((r) => r.id === bolt.id)!,
+    "reuse",
+  );
+  expect(v.run().landed?.amount).toBe(2700);
+  const one = sourceVisit(
+    planService({ ...combined, holders: [2] }),
+    v.data,
+    v.opt,
+    visit,
+  );
+  expect(one.landed?.amount).toBe(2400);
+  expect(
+    sourceVisit(
+      planService({ ...combined, holders: [5, 2, 5] }),
+      v.data,
+      v.opt,
+      visit,
+    ),
+  ).toEqual(v.run());
+  v.opt.decisions![bolt.id].inspection = " ";
+  expect(v.run().landed).toBeNull();
+  expect(v.run().subtotals[0].amount).toBe(2100);
+  expect(v.plan).toEqual(before);
+});
+
+it("checks all 189 holder subsets and intake layouts with and without a supported refit", () => {
+  let count = 0;
+  for (let mask = 1; mask <= 63; mask++) {
+    const holders = [1, 2, 3, 4, 5, 6].filter((n) => mask & (1 << (n - 1)));
+    for (const layout of ["original", "changed", "unknown"] as const) {
+      const v = dollarVisit(holders, layout);
+      expect(v.run().landed).toBeNull();
+      v.resolveAll();
+      const gasket = v.reviews.find((r) => r.review?.mode === "refit");
+      const open = v.run();
+      expect(open.landed).toBeNull();
+      expect(
+        open.sites.filter((r) => r.slot.target === "pipes.leakage"),
+      ).toHaveLength(1);
+      expect(
+        open.sites.filter((r) => r.slot.target === "pipes.bolts"),
+      ).toHaveLength(6);
+      expect(
+        open.sites.filter((r) => r.slot.target === "pipes.washers"),
+      ).toHaveLength(12);
+      if (layout === "original") {
+        expect(gasket?.equipment).toBe("original intake");
+        v.decide(gasket!, "no");
+        expect(v.run().landed?.amount).toBe((20 + 3 * holders.length) * 100);
+        v.decide(gasket!, "yes");
+        v.supply(gasket!);
+        expect(v.run().landed?.amount).toBe((21 + 3 * holders.length) * 100);
+        delete v.opt.decisions!["pipes.bolts@C1"];
+        expect(v.run().landed).toBeNull();
+      } else {
+        expect(gasket).toBeUndefined();
+        expect(open.reasons).toContain(v.plan.holds["intake-layout"].reason);
+      }
+      count++;
+    }
+  }
+  expect(count).toBe(189);
+}, 60000);
+
+it("requires dated, applicable inspection evidence at this joint in this visit", () => {
+  const v = dollarVisit(),
+    id = "injectors.bolt@C2";
+  v.resolveAll();
+  v.decide(
+    v.reviews.find((r) => r.review?.mode === "refit")!,
+    "no",
+  );
+  const valid = v.opt.decisions![id];
+  expect(v.run().landed?.amount).toBe(2600);
+  for (const bad of [
+    { date: "2026-02-31" },
+    { date: "2027-01-01" },
+    { reviewer: " " },
+    { inspection: "" },
+    { criteria: " " },
+    { rationale: "" },
+    { basis: "conflict" },
+    { basis: "mandatory" },
+    { choice: "inspect" },
+    { choice: "no" },
+    v.opt.decisions!["injectors.bolt@C5"],
+  ] as const) {
+    Object.assign(v.opt.decisions!, { [id]: { ...valid, ...bad } });
+    const draft = v.run();
+    expect(draft.landed).toBeNull();
+    expect(draft.reasons.some((t) => t.includes("Clamp bolt · C2"))).toBe(true);
+    expect(draft.sites.find((s) => s.id === "injectors.bolt@C5")?.kind).toBe(
+      "reuse",
+    );
+  }
+  v.opt.decisions![id] = valid;
+  for (const context of [
+    { ...visit, vehicle: "different" },
+    { ...visit, visit: "later" },
+    { ...visit, sites: { [id]: { mandatory: "manual §4" } } },
+    { ...visit, sites: { [id]: { hold: "conflict" } } },
+  ]) {
+    expect(sourceVisit(v.plan, v.data, v.opt, context).landed).toBeNull();
+  }
+  v.data.parts.find((p) => p.id.startsWith("injectors.holder"))!.revision =
+    "revised";
+  expect(v.run().sites.find((s) => s.id === id)?.kind).toBe("unresolved");
+  expect(v.run().sites.find((s) => s.id === "pipes.bolts@C1")?.kind).toBe(
+    "reuse",
+  );
+});
+
+it("prices first application through normal kit and pack rules and rechecks revisions", () => {
+  const v = dollarVisit();
+  v.resolveAll();
+  const pipe = v.reviews.find((s) => s.id === "turbo.intake@pipe bolt 1")!;
+  v.decide(
+    v.reviews.find((r) => r.review?.mode === "refit")!,
+    "no",
+  );
+  v.decide(pipe, "replace");
+  const id = v.supply(pipe);
+  const offer = v.data.offers.find((o) => o.id === id)!;
+  offer.pack = 3;
+  offer.minimumPacks = 2;
+  expect(v.run().landed?.amount).toBe(2800);
+  expect(v.run().lines.find((l) => l.part.id === id)?.selected?.spare).toBe(5);
+  v.data.parts.push(part("bolt-kit"));
+  v.data.kits.push({
+    part: "bolt-kit",
+    authority: "manufacturer",
+    source: "Synthetic list",
+    contents: [{ part: id, quantity: 1 }],
+  });
+  v.data.offers.push({
+    ...offer,
+    id: "kit-price",
+    sku: "kit",
+    part: "bolt-kit",
+    pack: 1,
+    minimumPacks: 1,
+  });
+  v.opt.offers!["bolt-kit"] = "kit-price";
+  v.opt.kits = { "bolt-kit": 1 };
+  expect(v.run().landed?.amount).toBe(2700);
+  expect(v.run().kitResults[0].allocations).toEqual([pipe.id]);
+  v.opt.decisions![pipe.id].choice = "reuse";
+  expect(v.run().kitResults).toEqual([]);
+  expect(v.run().landed?.amount).toBe(2600);
+  v.opt.decisions![pipe.id].choice = "replace";
+  const app = v.data.applications.find((a) => a.part === id)!;
+  for (const change of [
+    { equipment: "holder" },
+    { authority: "supplier" },
+    { inspection: null },
+  ] as const) {
+    const alt = structuredClone(v.data);
+    Object.assign(
+      alt.applications.find((a) => a.part === id)!,
+      change,
+    );
+    expect(sourceVisit(v.plan, alt, v.opt, visit).landed).toBeNull();
+  }
+  app.source = "Revised notice";
+  expect(v.run().landed).toBeNull();
+});
+
+it("separates opening facts for the old and new pump and checks A2 equipment", () => {
+  for (const acsd of ["yes", "no", "unknown"] as const) {
+    const plan = planService({ pump: "both", acsd });
+    const data = emptyPacket();
+    const opts: Selection = { date: when, decisions: {} };
+    const run = () => sourceVisit(plan, data, opts, visit);
+    const plugs = () =>
+      run().sites.filter((s) => s.slot.rule === "Renew if opened");
+    const [old, fresh] = plugs();
+    expect(old.id).not.toBe(fresh.id);
+    expect(old.equipment).toBe(
+      acsd === "unknown"
+        ? "unknown"
+        : acsd === "yes"
+          ? "with ACSD"
+          : "without ACSD",
+    );
+    for (const r of [old, fresh])
+      opts.decisions![r.id] = {
+        scope: r.review!.scope,
+        revision: r.review!.revision,
+        basis: "fact",
+        choice: r === old ? "no" : "yes",
+        criteria: "Test timing procedure",
+        inspection: "Test",
+        reviewer: "Reviewer",
+        date: when,
+        rationale: "Scope",
+      };
+    if (acsd === "unknown") {
+      expect(plugs().every((s) => s.note?.includes("A2"))).toBe(true);
+      continue;
+    }
+    expect(plugs().map((r) => r.kind)).toEqual(["excluded", "required"]);
+    expect(plugs()[1].fit.reason).toContain("A2");
+    data.parts.push(part("plug"));
+    data.applications.push({
+      ...sealExercise().packet.applications[0],
+      target: fresh.slot.target,
+      places: [fresh.slot.place],
+      part: "plug",
+      equipment: "holder",
+    });
+    expect(plugs()[1].fit.selected).toBeUndefined();
+    opts.decisions![fresh.id] = opts.decisions![old.id];
+    expect(plugs()[1].kind).toBe("conditional");
+  }
+});
+
+it("does not let matching offers resolve inspections, mandatory renewals or a documented exclusion", () => {
+  const v = dollarVisit();
+  for (const r of v.reviews) v.supply(r);
+  const waiting = v.run();
+  expect(waiting.subtotals[0].amount).toBe(2000);
+  expect(waiting.deliveries[0].landed).toBe(2600);
+  expect(waiting.landed).toBeNull();
+  const gasket = waiting.sites.find((r) => r.review?.mode === "refit")!;
+  for (const r of waiting.sites.filter((r) => r.review))
+    v.decide(r, r === gasket ? "no" : "reuse");
+  const ready = v.run();
+  expect(ready.landed?.amount).toBe(2600);
+  expect(ready.serviceReady || ready.calibrationReady || ready.orderable).toBe(
+    false,
+  );
+  const id = "injectors.bolt@C2";
+  v.opt.decisions![id].basis = "mandatory";
+  expect(v.run().landed).toBeNull();
+  v.opt.decisions![id].choice = "replace";
+  expect(v.run().landed?.amount).toBe(2700);
+  const conflict = {
+    ...visit,
+    sites: { [id]: { mandatory: "Factory requirement" } },
+  };
+  const exact = sourceVisit(v.plan, v.data, v.opt, conflict).sites.find(
+    (r) => r.id === id,
+  )!;
+  v.decide(exact, "reuse");
+  expect(
+    sourceVisit(v.plan, v.data, v.opt, conflict).sites.find((r) => r.id === id)
+      ?.note,
+  ).toContain("Mandatory");
+  // A mandatory seal and the inspected drain cannot be reclassified.
+  for (const row of ready.sites.filter(
+    (r) =>
+      r.slot.rule === "Renew" ||
+      r.slot.rule === "Inspect only" ||
+      r.slot.rule === "Loosen only",
+  )) {
+    v.opt.decisions![row.id] = v.opt.decisions![id];
+    expect(v.run().sites.find((r) => r.id === row.id)?.kind).toBe(row.kind);
+  }
+});
+
+it("keeps a fresh C2 visit equivalent after removing C5 and only charges one shipment", () => {
+  const results = [[2, 5], [2]].map((holders) => {
+    const v = dollarVisit(holders);
+    v.resolveAll();
+    v.supply(v.reviews.find((r) => r.review?.mode === "refit")!);
+    return sourceVisit(
+      planService({ ...combined, holders: [2] }),
+      v.data,
+      v.opt,
+      visit,
+    );
+  });
+  expect(results[0]).toEqual(results[1]);
+  expect(results[0].landed?.amount).toBe(2400);
+  expect(results[0].deliveries).toHaveLength(1);
+});
+
+it("admits only the inspected ACSD variant and renews each opened plug once", () => {
+  const plan = planService({ pump: "both", acsd: "yes" });
+  let data = emptyPacket();
+  let selection: Selection = { date: when, decisions: {} };
+  const context = { ...visit };
+  const run = () => sourceVisit(plan, data, selection, context);
+  const [original, replacement] = run().sites.filter(
+    (s) => s.review?.mode === "opened",
+  );
+  for (const r of [original, replacement]) {
+    selection.decisions![r.id] = {
+      scope: r.review!.scope,
+      revision: r.review!.revision,
+      choice: "yes",
+      basis: "fact",
+      criteria: "Timing inspection instructions",
+      reviewer: "Reviewer",
+      inspection: "Synthetic",
+      date: when,
+      rationale: "Opened",
+    };
+    const app = {
+      ...template.applications[0],
+      part: r === original ? "old" : "new",
+      target: "pump.head",
+      equipment: "with ACSD",
+      places: [r.slot.place],
+    };
+    const after = {
+      ...data,
+      parts: [...data.parts, part(app.part)],
+      applications: [...data.applications, app],
+    };
+    selection = withFirstApplication(plan, data, after, selection);
+    data = after;
+  }
+  expect(run().lines.map((l) => [l.part.id, l.required])).toEqual([
+    ["new", 1],
+    ["old", 1],
+  ]);
+  selection.decisions![original.id].choice = "no";
+  expect(run().lines.map((l) => l.part.id)).toEqual(["new"]);
+  const changed = sourceVisit(
+    planService({ pump: "both", acsd: "no" }),
+    data,
+    selection,
+    context,
+  );
+  expect(changed.lines).toHaveLength(0);
+  expect(
+    changed.sites
+      .filter((s) => s.review?.mode === "opened")
+      .every((s) => s.kind === "conditional"),
+  ).toBe(true);
 });

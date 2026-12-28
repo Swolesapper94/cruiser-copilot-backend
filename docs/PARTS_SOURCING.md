@@ -20,3 +20,23 @@ Inputs are reviewed assertions, not authenticated external feeds. Verify the cit
 Only the separate private preview entry point uses the snapshot. The production API never imports it. It requires the paired frontend with a completed build, a locally pinned release, extracted media and the independently checked stripped bench edition. Its JSON configuration outside both checkouts contains frontend, release, pin, media, pump and webPort. Use an isolated checkout without environment files or production credentials. It starts a loopback Next child, uses in-memory scripted sessions, verifies file content, exposes a fixed read-only allowlist and rejects Garage writes. The local default binds to loopback. A managed personal Cloud port relies on the environment owner's authenticated preview gateway. Never run this server on an unauthenticated network.
 
 For verification run backend typecheck, lint, test, evaluate and build. Compare all four explorer exports byte for byte. Private manual replay must execute locally with both corresponding PDFs. Keep checkout paths, credentials, private outputs and captured traffic outside version control and hosted tests.
+
+## Per-position review in the Parts draft
+
+A decision is a transient property of a visit selection. Never add it to a sourcing packet, the catalog or a vehicle assertion. Supply a vehicle scope and a fresh visit identity in the review context. The comparison-only view uses its own transient identity. Use the existing site key and the current site's `review.scope` and `review.revision` from `sourceVisit`. These are opaque in-memory comparison values. Do not log them.
+
+| Source rule | Evidence or fact | Effect on purchasing |
+| --- | --- | --- |
+| Reuse open | Inspection still needed, conflicting criteria, incomplete evidence or changed context | Keep this site open. Preserve known totals for other sites. |
+| Reuse open | Reuse permitted and supported by inspection | Remove purchase demand at this site only. |
+| Reuse open | Replace, including mandatory renewal | Run the existing fitment, substitution, kit and supplier checks. A mandatory requirement blocks reuse. |
+| Renew on original refit | Original pipe will be refitted | Require one flange gasket. The equipment qualifier is `original intake`. Check B4. Changed and unknown layouts stay on hold. |
+| Renew if opened | This pump plug will be opened | Require one gasket here. Original and replacement pump plugs have independent keys. Use the A2 configuration and the corresponding ACSD qualifier for both. |
+| Conditional gasket | Documented no to that specific fact | Exclude only its gasket. An unknown answer stays open. |
+| Switch seal | Existing transfer control | Yes renews it, no omits it and unknown keeps it conditional. |
+
+Inspection evidence includes the applicable criteria or fact source, inspection reference, reviewer, ISO review day and rationale. An assessment after the comparison date cannot substantiate that comparison. Each assertion remains the reviewer's responsibility. A listing or matching price cannot validate it. A supported first application may extend a pending purchase through `withFirstApplication`. Later revisions and competing or changed applications require a fresh review. Resolution is per position, even if one reference covers several individually selected sites.
+
+The same source plan is reused without mutation. Inspect-only, loosen-only, included and mandatory items cannot accept arbitrary decisions. Availability is separate from the known subtotal and landed parts cost. A completed estimate leaves service, calibration and ordering locked.
+
+Run `npm test -- src/lib/knowledge/sourcing.test.ts src/lib/knowledge/servicePlan.test.ts` for the synthetic combined job, all 189 holder and intake combinations, evidence isolation, pump openings and existing purchasing checks.

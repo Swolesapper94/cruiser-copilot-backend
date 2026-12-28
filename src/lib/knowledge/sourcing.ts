@@ -145,19 +145,38 @@ export const emptyPacket = (): Packet => ({
   kits: [],
   offers: [],
 });
+// Deliberately outside the portable packet. These are private assertions for
+// this visit only. The existing slot, never a part number, owns a decision.
+const decisionSchema = z.strictObject({
+  scope: z.string().min(1),
+  revision: z.string().min(1),
+  choice: z.enum(["inspect", "reuse", "replace", "yes", "no"]),
+  basis: z.enum(["permitted", "mandatory", "fact", "conflict"]),
+  criteria: label,
+  inspection: label,
+  reviewer: label,
+  date: day,
+  rationale: label,
+});
+export type Decision = z.infer<typeof decisionSchema>;
 export type Selection = {
+  decisions?: Record<string, Decision>;
   date: string;
   choices?: Record<string, string>;
   kits?: Record<string, number>;
   offers?: Record<string, string>;
 };
 export type SiteReview = {
+  revision?: string;
+  mandatory?: string;
   hold?: string;
   installed?: string;
   factory?: string;
   candidate?: string;
 };
 export type Context = {
+  vehicle?: string;
+  visit?: string;
   mismatch?: boolean;
   sites?: Record<string, SiteReview>;
 };
@@ -210,10 +229,26 @@ function classify(r: Slot) {
   if (r.rule === "Reuse open") return "unresolved";
   return "inspect";
 }
+export function siteFamily(slot: Slot) {
+  if (slot.target.startsWith("filter.")) return "filter";
+  if (slot.target === "turbo.intake" || slot.target === "pump.boost")
+    return "intake";
+  if (
+    slot.owners.some((o) =>
+      ["pump-mount", "timing-before", "timing-after"].includes(o),
+    )
+  )
+    return "pump";
+  return "holder";
+}
 function equipment(plan: ServiceReview, slot: Slot) {
   const { head, acsd } = plan.configuration;
   if (slot.target.startsWith("filter.")) return head;
-  if (slot.owners.includes("pump-mount"))
+  if (siteFamily(slot) === "intake")
+    return plan.configuration.intakePipe === "original"
+      ? "original intake"
+      : "unknown";
+  if (siteFamily(slot) === "pump")
     return acsd === "yes"
       ? "with ACSD"
       : acsd === "no"
@@ -224,9 +259,172 @@ function equipment(plan: ServiceReview, slot: Slot) {
 function proofNeeded(s: Slot) {
   if (s.target.startsWith("filter."))
     return "A4 · Check the head, heater, switch, drain and element contents.";
-  if (s.owners.includes("pump-mount"))
+  if (siteFamily(s) === "intake")
+    return "B4 · Confirm the original intake pipe, flange and boost signal routing.";
+  if (siteFamily(s) === "pump")
     return "A2 · Check tag, revision, controls, routing and mounting application.";
   return "A3 · Verify holder revision, affected seals and kit contents at this site.";
+}
+function applications(data: Packet, s: Slot, eq: string) {
+  const records = data.applications.filter(
+    (a) => a.target === s.target && a.places.includes(s.place),
+  );
+  const valid = records.filter(
+    (a) =>
+      a.model === "HDJ81V-RNPEX" &&
+      a.market === "JP" &&
+      a.catalog === "791140" &&
+      a.engine === "1HD-T" &&
+      a.transmission === "automatic" &&
+      a.from <= "1992-01" &&
+      a.to >= "1992-01" &&
+      a.equipment === eq &&
+      a.authority !== "supplier",
+  );
+  return { records, valid };
+}
+
+function applicationIdentity(data: Packet, a: Packet["applications"][number]) {
+  return [
+    a,
+    [a.part, ...a.links.flatMap((l) => [l.from, l.to])].map((id) =>
+      data.parts.find((p) => p.id === id),
+    ),
+  ];
+}
+
+// Stamp each site separately so a scope change at C5 cannot invalidate C2.
+// Parent revisions affect only the hardware attached to that assembly.
+function assessment(
+  plan: ServiceReview,
+  slot: Slot,
+  data: Packet,
+  selection: Selection,
+  context: Context,
+) {
+  const id = siteKey(slot),
+    eq = equipment(plan, slot),
+    at = context.sites?.[id];
+  const mode =
+    slot.rule === "Reuse open"
+      ? "hardware"
+      : slot.rule === "Renew on original refit"
+        ? "refit"
+        : slot.rule === "Renew if opened"
+          ? "opened"
+          : undefined;
+  if (!mode) return;
+  const parent = slot.target.startsWith("injectors.")
+    ? "injectors.holder@" + slot.place
+    : siteFamily(slot) === "pump" && !slot.owners.includes("timing-before")
+      ? "pump.body@complete pump"
+      : undefined;
+  const related = parent && plan.slots.find((s) => siteKey(s) === parent);
+  const identity = (a: Packet["applications"][number]) =>
+    applicationIdentity(data, a);
+  const parentEvidence =
+    related && applications(data, related, eq).valid.map(identity);
+  const current = applications(data, slot, eq).valid;
+  const scope = JSON.stringify([
+    context.vehicle,
+    context.visit,
+    plan.baseline,
+    id,
+    slot.rule,
+    slot.refs,
+    slot.owners,
+    eq,
+    at,
+    context.mismatch,
+    parentEvidence,
+    parent && lookup(selection.choices, parent),
+  ]);
+  const revision = JSON.stringify(current.map(identity));
+  const request = lookup(selection.decisions, id);
+  const check = request && decisionSchema.safeParse(request);
+  const decision =
+    check?.success && check.data.scope === scope ? check.data : undefined;
+  const hardware = mode === "hardware";
+  const action = hardware
+    ? "Record the renewal criteria and inspection, then choose reuse or replacement."
+    : mode === "refit"
+      ? "Confirm whether the original intake pipe will be refitted."
+      : "Confirm whether this pump plug will be opened.";
+  const review = {
+    mode,
+    scope,
+    decision,
+    action,
+    revision,
+    mandatory: at?.mandatory,
+    // Bulk entry is opt-in even for corresponding hardware. Do not copy a
+    // decision between assemblies with different applications or revisions.
+    sameApplication: JSON.stringify([
+      parentEvidence,
+      parent && lookup(selection.choices, parent),
+      at?.revision,
+      revision,
+    ]),
+  };
+  const wait = (note: string) => ({
+    ...review,
+    note,
+    kind: hardware ? ("unresolved" as const) : ("conditional" as const),
+  });
+  if (context.mismatch) return wait("A1 · Resolve the vehicle mismatch.");
+  if (at?.hold) return wait(at.hold);
+  if (eq === "unknown") return wait(proofNeeded(slot));
+  if (!context.vehicle?.trim() || !context.visit?.trim())
+    return wait("Open the active vehicle visit. " + action);
+  if (!decision) {
+    if (check && !check.success) {
+      const missing = check.error.issues.map((i) => i.path[0]);
+      const fields = Object.entries({
+        criteria: hardware
+          ? "renewal criteria and source"
+          : "applicability evidence",
+        inspection: "inspection reference",
+        reviewer: "reviewer",
+        date: "valid review date",
+        rationale: "rationale",
+      })
+        .filter(([key]) => missing.includes(key))
+        .map(([, field]) => field);
+      if (fields.length) return wait("Complete the " + fields.join(", ") + ".");
+    }
+    return wait(request ? "Position or evidence changed. " + action : action);
+  }
+  if (decision.revision !== revision)
+    return wait("Application or revision changed. Review this site again.");
+  if (current.length > 1)
+    return wait("Reconcile competing application evidence for this position.");
+  if (decision.choice === "inspect") return wait(action);
+  if (decision.date > selection.date)
+    return wait("Review date follows the pricing date. Check both dates.");
+  if (decision.basis === "conflict")
+    return wait("Reconcile conflicting criteria or inspection evidence.");
+  if (hardware) {
+    if (
+      decision.basis === "fact" ||
+      !["reuse", "replace"].includes(decision.choice)
+    )
+      return wait(action);
+    if (
+      (at?.mandatory || decision.basis === "mandatory") &&
+      decision.choice !== "replace"
+    )
+      return wait(
+        "Mandatory replacement. Record Replace and supply applicable fitment.",
+      );
+    if (decision.choice === "reuse")
+      return { ...review, kind: "reuse" as const };
+  } else {
+    if (decision.basis !== "fact" || !["yes", "no"].includes(decision.choice))
+      return wait(action);
+    if (decision.choice === "no")
+      return { ...review, kind: "excluded" as const };
+  }
+  return { ...review, kind: "required" as const };
 }
 type Resolution = {
   options: string[];
@@ -250,26 +448,12 @@ function resolve(
     );
   if (at?.hold) return stop(at.hold);
   if (eq === "unknown") return stop(proofNeeded(s));
-  const records = data.applications.filter(
-    (a) => a.target === s.target && a.places.includes(s.place),
-  );
-  const valid = records.filter(
-    (a) =>
-      a.model === "HDJ81V-RNPEX" &&
-      a.market === "JP" &&
-      a.catalog === "791140" &&
-      a.engine === "1HD-T" &&
-      a.transmission === "automatic" &&
-      a.from <= "1992-01" &&
-      a.to >= "1992-01" &&
-      a.equipment === eq &&
-      a.authority !== "supplier",
-  );
+  const { records, valid } = applications(data, s, eq);
   if (!valid.length)
     return stop(
       (records.length
         ? "No applicable manufacturer or catalog evidence. "
-        : "") + proofNeeded(s),
+        : "Add fitment for this site. ") + proofNeeded(s),
     );
   if (valid.length !== 1)
     return stop(
@@ -278,7 +462,8 @@ function resolve(
         ".",
     );
   const match = valid[0];
-  if (!match.inspection) return stop(proofNeeded(s));
+  if (!match.inspection)
+    return stop("Add inspection evidence. " + proofNeeded(s));
   const first = data.parts.find((p) => p.id === match.part)!;
   if (
     [at?.factory, at?.candidate].some(
@@ -438,6 +623,43 @@ function shipments(selected: Quote[]) {
   return result;
 }
 
+// A newly documented first application can fill a pending purchase. Never
+// carry review over a correction, a competing root or a changed revision.
+export function withFirstApplication(
+  plan: ServiceReview,
+  before: Packet,
+  after: Packet,
+  selection: Selection,
+) {
+  if (!selection.decisions) return selection;
+  const decisions = { ...selection.decisions };
+  for (const slot of plan.slots) {
+    const id = siteKey(slot),
+      d = decisions[id],
+      eq = equipment(plan, slot);
+    if (
+      !d ||
+      d.revision !== "[]" ||
+      (d.choice !== "yes" && d.choice !== "replace")
+    )
+      continue;
+    const existing = applications(before, slot, eq).valid;
+    const next = applications(after, slot, eq).valid;
+    if (
+      !existing.length &&
+      next.length === 1 &&
+      !!next[0].inspection &&
+      !next[0].links.length
+    )
+      decisions[id] = {
+        ...d,
+        revision: JSON.stringify(
+          next.map((a) => applicationIdentity(after, a)),
+        ),
+      };
+  }
+  return { ...selection, decisions };
+}
 export function sourceVisit(
   plan: ServiceReview,
   raw: unknown,
@@ -453,7 +675,8 @@ export function sourceVisit(
     ]),
   );
   const sites = plan.slots.map((slot) => {
-    const kind = classify(slot),
+    const review = assessment(plan, slot, data, selection, context);
+    const kind = review?.kind ?? classify(slot),
       id = siteKey(slot);
     const fit: Resolution =
       kind === "required"
@@ -465,14 +688,14 @@ export function sourceVisit(
       kind,
       fit,
       coveredBy: undefined as string | undefined,
-      note:
-        kind === "unresolved"
-          ? "Mechanic · confirm condition and renewal rules before adding hardware."
-          : kind === "conditional"
-            ? slot.rule === "If transferred"
-              ? "A4 · Confirm switch transfer."
-              : "Mechanic · confirm actual opening or original refit."
-            : undefined,
+      review,
+      note: review
+        ? "note" in review
+          ? review.note
+          : undefined
+        : slot.rule === "If transferred"
+          ? "A4 · Confirm switch transfer under Scope."
+          : undefined,
       included: slot.target === "filter.can" ? ["Element gasket"] : [],
       equipment: equipment(plan, slot),
     };
@@ -622,8 +845,16 @@ export function sourceVisit(
   const holds = Object.entries(plan.holds).map(([id, h]) => ({ id, ...h }));
   const reasons = [
     ...new Set([
-      ...sites.flatMap((s) => s.fit.reason ?? s.note ?? []),
-      ...[...kitResults, ...lines, ...deliveries].flatMap((l) => l.hold ?? []),
+      ...sites.flatMap((s) => {
+        const why = s.fit.reason ?? s.note;
+        return why ? [s.slot.title + " · " + s.slot.place + " — " + why] : [];
+      }),
+      ...lines.flatMap((l) =>
+        l.hold
+          ? [l.part.number + " · " + l.origins.join(", ") + " — " + l.hold]
+          : [],
+      ),
+      ...[...kitResults, ...deliveries].flatMap((l) => l.hold ?? []),
       ...holds
         .filter(
           (h) =>
@@ -665,6 +896,7 @@ export function sourceVisit(
     landed,
     date,
     serviceReady: false,
+    calibrationReady: false,
     orderable: false,
   };
 }
