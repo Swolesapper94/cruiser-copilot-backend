@@ -20,4 +20,3 @@ Inspection and replacement retain distinct timing and validation work. In a comb
 Each job is recomputed alone and against the visit without it. Add equals combined minus the remaining visit. Remove is its signed inverse. Savings equal the sum of separate visits minus the combined visit. All comparisons use the same rates, dates and applicable task evidence. Marginal amounts overlap and should never be summed as an allocation. Missing evidence yields a hold. Inspect known effort, currency subtotals and per-step reasons.
 
 Run npm test -- src/lib/knowledge/labor.test.ts src/lib/knowledge/servicePlan.test.ts src/lib/knowledge/sourcing.test.ts for the comparison matrix and independent Parts checks.
-

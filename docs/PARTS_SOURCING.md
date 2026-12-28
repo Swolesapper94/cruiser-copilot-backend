@@ -40,3 +40,5 @@ Inspection evidence includes the applicable criteria or fact source, inspection 
 The same source plan is reused without mutation. Inspect-only, loosen-only, included and mandatory items cannot accept arbitrary decisions. Availability is separate from the known subtotal and landed parts cost. A completed estimate leaves service, calibration and ordering locked.
 
 Run `npm test -- src/lib/knowledge/sourcing.test.ts src/lib/knowledge/servicePlan.test.ts` for the synthetic combined job, all 189 holder and intake combinations, evidence isolation, pump openings and existing purchasing checks.
+
+For technician effort, shop rates and step coverage, see [Service labor evidence](SERVICE_LABOR.md). The Labor view reads the same draft date and landed result and cannot change a Parts decision.
