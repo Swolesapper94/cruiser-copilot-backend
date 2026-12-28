@@ -97,6 +97,9 @@ it("requires supported paths, references and consistent optional equipment for e
   expect(get("direct")).toEqual([
     ["manual.input", "manual.hub2", "manual.output"],
   ]);
+  expect(get("reverse-manual")).toEqual([
+    ["manual.input", "manual.counter", "manual.hub4", "manual.reverse", "manual.idler", "manual.output"],
+  ]);
   expect(get("locked").flat()).not.toContain("automatic.turbine");
   expect(get("two").flat()).not.toContain("transfer.front");
   for (const id of ["four", "low-part", "high-full", "low-full"])

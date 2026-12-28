@@ -298,6 +298,16 @@ export function buildMotion(
     "input counter fifth hub3 output",
     "The fifth gear sleeve couples the driven gear to the output on the five-speed reference.",
   );
+  path(
+    "reverse-manual",
+    "manual",
+    "Reverse gear",
+    "torque",
+    "No. 4 couples the countershaft to reverse. The intermediate plate holds the idler shaft still while the idler turns between the two gears, reversing output direction. Speeds and tooth counts are illustrative.",
+    ["MT-3", "MT-13", "MT-48", "MT-52"],
+    ["input counter hub4 reverse idler output"],
+    ["transmission:0", "manualcode:0"],
+  );
   const auto = (id: string, name: string, lane: string, detail: string) =>
     path(
       id,

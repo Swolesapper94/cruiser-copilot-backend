@@ -4,7 +4,7 @@ export const drivelineGroups = {
     name: "H151F manual",
     scope:
       "1HD-T five-speed reference. H150F has different ratios and ring limits. H140F is a four-speed. Confirm the case code before using clearances.",
-    refs: ["MT-3", "MT-12", "MT-13", "MT-27", "MT-33", "MT-43"],
+    refs: ["MT-3", "MT-12", "MT-13", "MT-27", "MT-33", "MT-43", "MT-48", "MT-52"],
     parts: {
       case: [
         "Ribbed transmission case",
@@ -89,13 +89,13 @@ export const drivelineGroups = {
       ],
       reverse: [
         "Counter reverse gear",
-        "Engages the reverse idler via its own sleeve.",
+        "Runs on a needle bearing until No. 4 couples it to the countershaft. Stays in mesh with the idler.",
       ],
       hub4: [
         "No. 4 reverse sleeve",
         "Synchronised reverse selector on the lower train.",
       ],
-      idler: ["Reverse idler and shaft", "The extra mesh reverses rotation."],
+      idler: ["Reverse idler and shaft", "A needle bearing lets the gear spin around a stationary shaft in the intermediate plate. Thrust washers locate the gear."],
       forks: ["Shift forks and rails", "Move sleeves along their hub splines."],
       detent: [
         "Detents and interlock pins",
