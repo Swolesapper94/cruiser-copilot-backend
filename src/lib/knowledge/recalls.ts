@@ -92,7 +92,9 @@ export function validEvent(e: Event) {
   );
 }
 
-export function reviewKey(e: Event) {
+// Distinct documents may address the same finding. Only this scope groups
+// outcomes and authorizes links, including links across Japanese market aliases.
+function campaignScope(e: Event) {
   const r = e.recall!;
   return JSON.stringify([
     r.truck,
@@ -101,6 +103,13 @@ export function reviewKey(e: Event) {
     normal(r.campaign),
     e.targets,
     e.site,
+  ]);
+}
+
+export function reviewKey(e: Event) {
+  const r = e.recall!;
+  return JSON.stringify([
+    campaignScope(e),
     r.finding,
     r.issued,
     normal(e.source),
@@ -130,11 +139,7 @@ export function validReviews(t: RecordScope) {
         !old ||
         retired.has(link) ||
         !r.campaign ||
-        normal(a.campaign) !== normal(r.campaign) ||
-        normal(a.issuer) !== normal(r.issuer) ||
-        normal(a.market) !== normal(r.market) ||
-        old.site !== e.site ||
-        old.targets[0] !== e.targets[0] ||
+        campaignScope(old) !== campaignScope(e) ||
         a.issued > r.issued ||
         old.date! > e.date! ||
         (r.remedies && a.finding !== "open") ||
@@ -156,16 +161,16 @@ export function reviewHistory(t?: RecordScope) {
       .filter(Boolean),
   );
   const outcomes = new Map<string, Set<Facts["finding"]>>();
-  for (const { id, recall } of entries) {
-    if (retired.has(id) || !recall?.campaign) continue;
-    const key = normal(recall.campaign);
+  for (const e of entries) {
+    if (retired.has(e.id) || !e.recall?.campaign) continue;
+    const key = campaignScope(e);
     const group = outcomes.get(key) ?? new Set<Facts["finding"]>();
-    group.add(recall.finding);
+    group.add(e.recall.finding);
     outcomes.set(key, group);
   }
   const rows = entries.map((e) => {
     const r = e.recall!;
-    const peers = outcomes.get(normal(r.campaign));
+    const peers = r.campaign ? outcomes.get(campaignScope(e)) : undefined;
     const conflict =
       peers?.has("open") && (peers.has("negative") || peers.has("remedy"));
     const state = retired.has(e.id)

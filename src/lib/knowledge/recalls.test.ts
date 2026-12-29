@@ -25,7 +25,7 @@ const row = (id: string, patch: Partial<Facts> = {}) => ({
   title: "Test review",
   date: "2025-02-04",
   source: "Synthetic document",
-  targets: [],
+  targets: [] as string[],
   recall: { ...facts, ...patch },
 });
 const open = row("open"),
@@ -104,4 +104,55 @@ it("requires a prior open campaign on this truck and a dated completion referenc
     { ...truck(open), id: "other" },
   ])
     expect(validReviews(invalid)).toBe(false);
+});
+
+const forHolder = (event: typeof open, cylinder: number) => ({
+  ...event,
+  targets: ["injectors.holder"],
+  site: "injectors.holder@" + cylinder,
+});
+
+it("a C2 completion leaves C5 open even with the same document and date", () => {
+  const c2 = forHolder(open, 2);
+  const c5 = forHolder(row("other"), 5);
+  const complete = forHolder(remedy, 2);
+  const vehicle = { ...truck(), entries: [complete, c5, c2] };
+  expect(vehicle.entries.every(validEvent)).toBe(true);
+  expect(validReviews(vehicle)).toBe(true);
+  expect(reviewHistory(vehicle).rows.map((r) => r.state)).toEqual([
+    "Remedy documented", "Confirmed open", "Linked prior finding",
+  ]);
+  expect(reviewHistory(vehicle).state).toBe("Confirmed open");
+  for (const mismatch of [
+    forHolder(remedy, 5),
+    remedy,
+    forHolder(row("done", { ...remedy.recall, market: "US" }), 2),
+    forHolder(row("done", { ...remedy.recall, issuer: "Other" }), 2),
+  ])
+    expect(validReviews({ ...truck(), entries: [mismatch, c2] })).toBe(false);
+});
+
+it("checks conflicts within the same authority, market, target and position", () => {
+  const c2 = forHolder(open, 2);
+  for (const separate of [
+    forHolder(negative, 5),
+    negative,
+    { ...negative, targets: ["injectors.holder"] },
+    { ...negative, targets: ["turbo.intake"] },
+    forHolder(row("other", { finding: "negative", issuer: "Another issuer" }), 2),
+  ]) {
+    const v = { ...truck(), entries: [separate, c2] };
+    expect(v.entries.every(validEvent)).toBe(true);
+    expect(validReviews(v)).toBe(true);
+    expect(reviewHistory(v).state).toBe("Confirmed open");
+    expect(reviewHistory(v).rows[0].state).toMatch(/checked scope only/);
+  }
+  const same = forHolder(row("same", { finding: "negative", market: "JDM" }), 2);
+  const conflict = { ...truck(), entries: [same, c2] };
+  expect(reviewHistory(conflict).state).toBe("Conflicting reports");
+  const correction = forHolder(row("fix", { supersedes: "same", market: "Japan" }), 2);
+  const fixed = { ...truck(), entries: [correction, ...conflict.entries] };
+  expect(validReviews(fixed)).toBe(true);
+  expect(reviewHistory(fixed).state).toBe("Confirmed open");
+  expect(validReviews({ ...fixed, entries: [forHolder(correction, 5), ...conflict.entries] })).toBe(false);
 });
