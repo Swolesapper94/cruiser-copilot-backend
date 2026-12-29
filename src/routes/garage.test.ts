@@ -377,6 +377,92 @@ it("protects enrollment, fleet revisions, files, case credentials and two-device
     (await request(app).get(garage).set(desktop)).body.fleet.trucks[0]
       .positions,
   ).toEqual(journal);
+  const open = {
+    id: "campaign",
+    kind: "recall",
+    title: "Review",
+    targets: [],
+    source: "Test document",
+    date: "2025-04-01",
+    recall: {
+      truck: "demo",
+      market: "Japan",
+      issuer: "Fictional authority",
+      campaign: "FICTIONAL-01",
+      basis: "Sample match",
+      reviewer: "Test",
+      issued: "2025-03-01",
+      authoritative: true,
+      exact: true,
+      covered: true,
+      finding: "open",
+    },
+  };
+  const work = {
+    id: "job",
+    kind: "service",
+    title: "Test",
+    source: "Test",
+    date: "2025-04-02",
+    site: "injectors.holder@2",
+    targets: ["injectors.holder"],
+  };
+  const after = async () => (await request(app).get(garage).set(phone)).body;
+  const store = (version: string, entries: unknown[]) =>
+    request(app)
+      .put(garage + "/fleet")
+      .set(phone)
+      .send({
+        version,
+        fleet: {
+          ...located.fleet,
+          trucks: [
+            {
+              ...located.fleet.trucks[0],
+              market: "Japan",
+              positions: journal,
+              entries,
+            },
+          ],
+        },
+      });
+  const beforeReview = (await after()).version;
+  for (const item of [
+    { ...work, site: "injectors.holder@8" },
+    { ...open, recall: undefined },
+    ...[
+      { truck: "other" },
+      { authoritative: false },
+      { covered: false },
+      { frame: "invalid" },
+      { finding: "remedy" },
+    ].map((patch) => ({ ...open, recall: { ...open.recall, ...patch } })),
+  ])
+    await store(beforeReview, [item]).expect(422);
+  await store(beforeReview, [work, open]).expect(200);
+  const checked = await after();
+  expect(checked.fleet.trucks[0].entries).toEqual([work, open]);
+  await store(beforeReview, [work, open]).expect(409);
+  await store(checked.version, [work]).expect(409);
+  await store(checked.version, [
+    { ...work, site: "injectors.holder@5" },
+    open,
+  ]).expect(409);
+  await store(checked.version, [{ ...open, id: "copy" }, work, open]).expect(
+    422,
+  );
+  const closed = {
+    ...open,
+    id: "closed",
+    recall: {
+      ...open.recall,
+      finding: "remedy",
+      remedies: open.id,
+      completion: "Test completion",
+    },
+  };
+  await store(checked.version, [closed, work, open]).expect(200);
+  expect((await after()).fleet.trucks[0].entries).toEqual([closed, work, open]);
   expect(
     (
       await request(app)

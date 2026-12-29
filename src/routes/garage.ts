@@ -1,3 +1,9 @@
+import {
+  eventSite,
+  reviewFacts,
+  validEvent,
+  validReviews,
+} from "@/lib/knowledge/recalls";
 import { isDeepStrictEqual } from "node:util";
 import { validJournal, locationAssertion } from "@/lib/knowledge/locations";
 import {
@@ -56,7 +62,7 @@ const event = z
     kind: z
       .string()
       .refine((k) => Object.hasOwn(vehicleGraph.recordModel.relations, k)),
-    targets: z.array(z.string().refine(isComponentTarget)).min(1).max(16),
+    targets: z.array(z.string().refine(isComponentTarget)).max(16),
     title: short(150),
     note: short(1000).optional(),
     source: short(180),
@@ -74,6 +80,8 @@ const event = z
       )
       .max(6)
       .optional(),
+    site: eventSite.optional(),
+    recall: reviewFacts.optional(),
     reading: benchReading.optional(),
     part: short(80).optional(),
     setup: short(140).optional(),
@@ -87,6 +95,7 @@ const event = z
   })
   .refine(
     (e) =>
+      validEvent(e) &&
       validBench(e) &&
       new Set(e.targets).size === e.targets.length &&
       (!e.setup || ["factory", "fitted"].includes(e.kind)) &&
@@ -119,6 +128,7 @@ const locatedTruck = originalTruck.extend({
 const truck = z
   .discriminatedUnion("version", [originalTruck, locatedTruck])
   .refine(validJournal)
+  .refine(validReviews)
   .refine(
     (t) =>
       !t.model ||
@@ -332,9 +342,23 @@ garageRouter.put("/fleet", async (req, res) => {
   // Explicit removal of a vehicle remains a separate Garage action.
   const before = fleetSchema.parse(current.data);
   for (const prior of before.trucks) {
+    const next = parsed.data.fleet.trucks.find((t) => t.id === prior.id);
+    if (!next) continue;
+    // Older clients may not understand location-specific work and recall links.
+    // Never accept silent loss, mutation or reordering of that evidence.
+    const protectedEntries = (record: typeof prior) =>
+      record.entries.filter((e) => e.recall || e.site);
+    const previous = protectedEntries(prior);
+    if (
+      previous.length &&
+      !isDeepStrictEqual(
+        protectedEntries(next).slice(-previous.length),
+        previous,
+      )
+    )
+      return reject(res, 409);
     if (prior.version !== "cruiser.record.2" || !prior.positions.length)
       continue;
-    const next = parsed.data.fleet.trucks.find((t) => t.id === prior.id);
     if (
       next &&
       (next.version !== "cruiser.record.2" ||

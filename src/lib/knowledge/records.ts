@@ -19,6 +19,7 @@ export const recordModel = {
     factory: "Factory build",
     fitted: "Verified fitted",
     removed: "Removed",
+    recall: "Recall review",
     service: "Work recorded",
     observed: "Reported",
     bench: "Bench reading",

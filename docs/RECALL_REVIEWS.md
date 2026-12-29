@@ -1,0 +1,7 @@
+# Manual campaign reviews
+
+Use a private vehicle record. No automatic query runs. A review is an event with a source, review date, optional exact component and a structured recall object, bound to the truck ID. A vehicle-wide review has no component target. Event order stays newest first. A holder service event or review can specify injectors.holder@2 through the supported C1–C6 position keys. Only the independent position journal can assert installation at a cylinder.
+
+A potential match records limited or incompatible evidence. A definitive result requires Japanese coverage, a dated authoritative source and a documented exact match. The reader also checks the vehicle's recorded market. A negative is limited to the cited scope and date. Conflicting campaign outcomes remain visible. Corrections and completion evidence must point back to an earlier active review for the same campaign, authority, market, vehicle and location. A remedy needs an open finding, completion reference and date. It never establishes a new part. Independent open findings remain open until accounted for.
+
+The same validation runs during import and on the authenticated Garage API. The existing event limit, journal checks and version compare apply. An older editor cannot erase, reorder or modify protected events on a retained vehicle. Full export preserves the evidence. A deliberately reduced legacy copy omits it. These events have no connection to billing, service authorization or customer output.
