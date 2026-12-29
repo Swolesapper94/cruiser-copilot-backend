@@ -23,6 +23,17 @@ const site = "filter.can@filter head",
   oem = { site, part: "oem" },
   c5 = "injectors.holder@C5";
 describe("intentional, position-scoped product changes", () => {
+  it("keeps each training position's alternative links on its own application", () => {
+    const { packet } = fixture(true);
+    const seal = packet.applications.find((a) => a.target === "filter.ring")!;
+    const element = packet.applications.find((a) => a.target === "filter.can")!;
+    expect(seal.links).toEqual([]);
+    expect(element.links.map((link) => link.to)).toEqual(["oem", "drop-in", "proposal"]);
+    for (const app of packet.applications) {
+      expect(app.links.every((link) => link.from === app.part)).toBe(true);
+    }
+  });
+
   it("uses one root and groups two supplier offers without rewriting either visit", () => {
     const v = fixture(),
       pin = pinVisit(v, 1, day),

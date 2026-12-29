@@ -1,3 +1,4 @@
+import { workshop, linkWorkshop, buildSites } from "./interfaces";
 import { pumpDetails, pumpInterfaces } from "./pumpDetails";
 import { buildMotion } from "./motion";
 import { serviceOperations } from "./servicePlan";
@@ -53,6 +54,7 @@ for (let n = 1; n <= 6; n++) {
   ];
 }
 export const systems = {
+  ...workshop,
   engine: {
     name: "Diesel engine",
     scope:
@@ -1337,6 +1339,7 @@ linkElectrical(pair);
 linkBody(pair);
 linkCoach(pair);
 linkDriveline(pair);
+linkWorkshop(pair);
 // Lift cross-assembly edges to the overview, retaining precise endpoints
 // at component level. A link is navigational, never a fitment assertion.
 for (const [id, edges] of Object.entries(links))
@@ -1386,6 +1389,7 @@ export function page(code: string) {
   };
 }
 export const vehicleGraph = {
+  buildSites,
   pumpDetails,
   pumpInterfaces,
   motion: buildMotion(links, page),
