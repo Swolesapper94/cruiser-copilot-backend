@@ -65,6 +65,8 @@ export function estimateExample(
     });
     packet.applications.push({
       ...template.applications[0],
+      // Alternatives are appended below. Never mutate the shared template array.
+      links: [],
       part: id,
       target: r.slot.target,
       places: [r.slot.place],
