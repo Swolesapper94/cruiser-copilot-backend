@@ -9,7 +9,7 @@ type Route = {
   id: string;
   assembly: string;
   name: string;
-  domain: "induction" | "electrical" | "torque" | "diesel" | "hydraulic";
+  domain: "induction" | "electrical" | "torque" | "mechanical" | "diesel" | "hydraulic";
   detail: string;
   requires: string[];
   sources: Source[];
@@ -443,6 +443,239 @@ export function buildMotion(
     "The low gear and engaged dog drive both outputs through a solid shaft. This transfer has no centre differential.",
   );
 
+  path(
+    "front-left",
+    "frontAxle",
+    "Turning left · open",
+    "torque",
+    "The left shaft is on the inside. The spider gears let it slow down while the outside shaft speeds up by the same amount.",
+    ["SA-41", "SA-62"],
+    ["flange pinion ring case spiders leftGear left", "flange pinion ring case spiders rightGear right"],
+    ["carrier:0"],
+  );
+  path(
+    "front-right",
+    "frontAxle",
+    "Turning right · open",
+    "torque",
+    "The right shaft is on the inside. The spider gears let it slow down while the outside shaft speeds up by the same amount.",
+    ["SA-41", "SA-62"],
+    ["flange pinion ring case spiders leftGear left", "flange pinion ring case spiders rightGear right"],
+    ["carrier:0"],
+  );
+  path(
+    "front-straight",
+    "frontAxle",
+    "Straight ahead",
+    "torque",
+    "Both shafts follow the case. The internal pinions orbit without spinning on the cross shaft.",
+    ["SA-41", "SA-62"],
+    ["flange pinion ring case spiders leftGear left", "flange pinion ring case spiders rightGear right"],
+    ["carrier:0"],
+  );
+  path(
+    "front-locked",
+    "frontAxle",
+    "Locked · equal output speeds",
+    "torque",
+    "The engaged sleeve couples the case to one output. The two shafts turn together and the pinions stop rolling on their own axes.",
+    ["SA-41", "SA-64"],
+    ["flange pinion ring case spiders leftGear left", "flange pinion ring case spiders rightGear right", "actuator fork sleeve dog case"],
+    ["carrier:1"],
+  );
+  path(
+    "rear-left",
+    "rearDiff",
+    "Turning left · open",
+    "torque",
+    "The left shaft is on the inside. The spider gears let it slow down while the outside shaft speeds up by the same amount.",
+    ["SA-101", "SA-118"],
+    ["flange pinion ring case shaft spiders left axle", "flange pinion ring case shaft spiders right axle"],
+    ["rearcarrier:0"],
+  );
+  path(
+    "rear-right",
+    "rearDiff",
+    "Turning right · open",
+    "torque",
+    "The right shaft is on the inside. The spider gears let it slow down while the outside shaft speeds up by the same amount.",
+    ["SA-101", "SA-118"],
+    ["flange pinion ring case shaft spiders left axle", "flange pinion ring case shaft spiders right axle"],
+    ["rearcarrier:0"],
+  );
+  path(
+    "rear-straight",
+    "rearDiff",
+    "Straight ahead",
+    "torque",
+    "Both shafts follow the case. The internal pinions orbit without spinning on the cross shaft.",
+    ["SA-101", "SA-118"],
+    ["flange pinion ring case shaft spiders left axle", "flange pinion ring case shaft spiders right axle"],
+    ["rearcarrier:0"],
+  );
+  path(
+    "rear-locked",
+    "rearDiff",
+    "Locked · equal output speeds",
+    "torque",
+    "The engaged sleeve couples the case to one output. The two shafts turn together and the pinions stop rolling on their own axes.",
+    ["SA-101", "SA-126"],
+    ["flange pinion ring case cross spiders left axle", "flange pinion ring case cross spiders right axle", "fork sleeve case"],
+    ["rearcarrier:2"],
+  );
+  path(
+    "steer-drive",
+    "knuckle",
+    "Steer under drive",
+    "mechanical",
+    "The inner race rotates about the shaft axis. The cage bisects the steering angle as the outer bell turns with the spindle axis. Ball tracks are simplified.",
+    ["SA-23", "SA-26"],
+    ["race balls bell", "race cage balls"],
+  );
+  path(
+    "hub-flange",
+    "hub",
+    "Fixed drive flange",
+    "mechanical",
+    "The coupling drives the barrel, studs and disc. The bearing cups turn with the hub while the adjustment hardware stays on the spindle.",
+    ["SA-15", "SA-20"],
+    ["flange barrel disc", "flange barrel studs", "inCup barrel outCup"],
+    ["coupling:0"],
+  );
+  path(
+    "hub-clutch",
+    "hub",
+    "Manual hub · engaged",
+    "mechanical",
+    "The coupling drives the barrel, studs and disc. The bearing cups turn with the hub while the adjustment hardware stays on the spindle.",
+    ["SA-6", "SA-15"],
+    ["clutch barrel disc", "clutch barrel studs", "inCup barrel outCup"],
+    ["coupling:1"],
+  );
+  path(
+    "frontRide-travel",
+    "frontRide",
+    "Compression & rebound",
+    "mechanical",
+    "The lower seat moves toward the tower as the damper telescopes. Follow one corner through a short illustrative stroke. Link geometry is shown at rest.",
+    ["SA-67", "SA-68"],
+    ["seat coil tower", "foot shock rod top"],
+  );
+  path(
+    "rearRide-travel",
+    "rearRide",
+    "Compression & rebound",
+    "mechanical",
+    "The lower seat moves toward the tower as the damper telescopes. Follow one corner through a short illustrative stroke. Link geometry is shown at rest.",
+    ["SA-145", "SA-146"],
+    ["seat coil pad tower", "foot shock rod top"],
+  );
+  path(
+    "damper-stroke",
+    "damper",
+    "Damper stroke",
+    "mechanical",
+    "The shaft carries the piston and shim stack through the working cylinder. This visualizes travel only.",
+    ["SA-67", "SA-145"],
+    ["shaft piston valves nut", "shaft piston barrel"],
+  );
+  path(
+    "frontProp-drive",
+    "frontProp",
+    "Propeller shaft drive",
+    "torque",
+    "Trace torque from the transfer end to the axle with both joints in line. Shaft length stays fixed in this view.",
+    ["PR-2", "PR-4"],
+    ["fixedFlange fixedSpider tube spline sleeve slipSpider slipFlange"],
+  );
+  path(
+    "rearProp-drive",
+    "rearProp",
+    "Propeller shaft drive",
+    "torque",
+    "Trace torque from the transfer end to the axle with both joints in line. Shaft length stays fixed in this view.",
+    ["PR-2", "PR-4"],
+    ["slipFlange slipSpider sleeve spline tube fixedSpider fixedFlange"],
+  );
+  path(
+    "full-drive",
+    "rearFull",
+    "Wheel-end drive",
+    "torque",
+    "Compare the turning shaft and wheel fasteners with the stationary housing. Both sides travel straight.",
+    ["SA-84", "SA-88"],
+    ["leftShaft leftHub leftStuds", "rightShaft rightHub rightStuds"],
+    ["rearend:0"],
+  );
+  path(
+    "semi-drive",
+    "rearSemi",
+    "Wheel-end drive",
+    "torque",
+    "Compare the turning shaft and wheel fasteners with the stationary housing. Both sides travel straight.",
+    ["SA-78", "SA-80"],
+    ["leftShaft leftStuds", "rightShaft rightStuds"],
+    ["rearend:1", "rearbrake:1"],
+  );
+  path(
+    "steering-assist",
+    "steerBox",
+    "Steering input",
+    "mechanical",
+    "Worm rotation displaces the ball nut and piston. The sector and pitman arm pivot together. Linkage beyond the arm is shown at rest.",
+    ["SR-54", "SR-56"],
+    ["rotary worm balls piston sector pitman"],
+    ["assist:0,1"],
+  );
+  path(
+    "vane-feed",
+    "steerPump",
+    "Power steering pump",
+    "mechanical",
+    "The rotor carries the vanes. Each vane follows the double-lobed cam as the pockets expand and contract.",
+    ["SR-33", "SR-35"],
+    ["drive key shaft rotor vanes cam"],
+    ["assist:0,1", "engine:0"],
+  );
+  path(
+    "vacuum-drive",
+    "vacuum",
+    "Vacuum pump",
+    "mechanical",
+    "Blades slide in the eccentric rotor as it turns inside the pump. The changing chamber volumes illustrate suction.",
+    ["BR-28", "BR-30"],
+    ["gear key shaft rotor blades"],
+    ["engine:0"],
+  );
+  path(
+    "front-clamp",
+    "frontBrake",
+    "Caliper apply & release",
+    "mechanical",
+    "Opposing pistons press both pads toward the disc. Travel is exaggerated for inspection.",
+    ["BR-34", "BR-38"],
+    ["in1 inner disc", "out1 outer disc", "in2 inner disc", "out2 outer disc"],
+  );
+  path(
+    "rear-clamp",
+    "rearDisc",
+    "Sliding caliper",
+    "mechanical",
+    "The piston applies the inner pad. The floating body moves in the other direction and draws the outer pad inward. Travel is exaggerated.",
+    ["BR-50", "BR-53"],
+    ["piston inner disc", "body outer disc"],
+    ["rearbrake:0"],
+  );
+  path(
+    "shoes",
+    "rearDrum",
+    "Drum apply & release",
+    "mechanical",
+    "The wheel cylinder moves the two shoe ends apart. The illustration exaggerates the running clearance.",
+    ["BR-41", "BR-43"],
+    ["cylinder pistons front drum", "cylinder pistons rear drum"],
+    ["rearbrake:1"],
+  );
   const branches = cylinders.map(branch);
   const supply = [
     "tank.screen",

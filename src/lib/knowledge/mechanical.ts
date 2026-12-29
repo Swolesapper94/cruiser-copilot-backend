@@ -279,6 +279,62 @@ export const mechanicalGroups = {
       "Beam axle and removable differential carrier. The open two-pinion and locking four-pinion layouts are alternatives. Confirm the actual carrier before comparing parts.",
     refs: ["SA-38", "SA-41", "SA-42", "SA-62", "SA-64"],
     parts: {
+      slinger: [
+        "Pinion oil slinger",
+        "Diverts oil at the pinion nose. Separate from the lip seal.",
+      ],
+      deflector: [
+        "Flange dust deflector",
+        "Shields the outer lip at the companion flange.",
+      ],
+      flangeNut: [
+        "Pinion flange nut",
+        "Retains the flange on the drive pinion. Preload is a separate measurement.",
+      ],
+      depthWasher: [
+        "Pinion depth washer",
+        "Locates the pinion relative to the ring gear. Keep the bearing and washer positions distinct.",
+      ],
+      ringBolts: [
+        "Ring gear bolts",
+        "Clamp the ring gear to the case through the flange.",
+      ],
+      adjustLock: [
+        "Bearing adjuster locks",
+        "Restrain the adjusters after bearing and mesh checks.",
+      ],
+      pinShaft: [
+        "Differential pinion shaft",
+        "Carries the opposed pinion gears across the carrier axis.",
+      ],
+      pinWashers: [
+        "Pinion thrust washers",
+        "Back the internal differential pinions against the case.",
+      ],
+      sideWashers: [
+        "Side gear thrust washers",
+        "Seat behind the side gears. Compare side-gear play separately from the final drive.",
+      ],
+      leftGear: [
+        "LH side gear teeth",
+        "The left bevel drives the splined centre of the left inner shaft.",
+      ],
+      rightGear: [
+        "RH side gear teeth",
+        "The right bevel drives the splined centre of the right inner shaft.",
+      ],
+      spiderCross: [
+        "Additional spider arm · locking",
+        "Represents the perpendicular axis of the four-pinion spider.",
+      ],
+      fork: [
+        "Shift fork · locking",
+        "Moves the dog sleeve. The fork stays stationary as the sleeve rotates.",
+      ],
+      dog: [
+        "Locking dog teeth",
+        "Transmit rotation between the engaged sleeve and differential case.",
+      ],
       beam: [
         "Front axle housing",
         "Supports the axle ends and contains differential lubricant. Housing offset is schematic.",
@@ -292,8 +348,8 @@ export const mechanicalGroups = {
         "Transfers front propeller shaft torque to the pinion.",
       ],
       seal: [
-        "Pinion oil seal & slinger",
-        "Contain gear oil where the companion flange enters the carrier.",
+        "Pinion oil seal",
+        "Contains gear oil where the companion flange enters the carrier.",
       ],
       pinion: [
         "Drive pinion",
@@ -332,11 +388,11 @@ export const mechanicalGroups = {
         "Retain the matched carrier bearing positions.",
       ],
       sides: [
-        "Side gears",
-        "The two splined side gears transmit torque to the inner shafts.",
+        "Side gears · splined centres",
+        "Compare the two splined centres or select the LH and RH bevels independently.",
       ],
       spiders: [
-        "Pinion gears & cross shaft",
+        "Differential pinion gears",
         "Opposed internal gears allow different wheel speeds.",
       ],
       extra: [
@@ -344,8 +400,8 @@ export const mechanicalGroups = {
         "A second pair of case pinions is shown for the four-pinion locking reference.",
       ],
       sleeve: [
-        "Locking sleeve & fork",
-        "Engage a side with the case on the locking type only.",
+        "Locking sleeve",
+        "Engages a side with the case on the locking type only.",
       ],
       actuator: [
         "Lock actuator & switch",
@@ -674,6 +730,30 @@ export function linkMechanicalParts(pair: Pair) {
     "oil.gallery",
     "Receives bypass flow from",
   );
+  pair("frontAxle.slinger", "Turns with", "frontAxle.flange", "Carries");
+  pair("frontAxle.deflector", "Pressed onto", "frontAxle.flange", "Carries");
+  pair("frontAxle.flangeNut", "Clamps", "frontAxle.flange", "Retained by");
+  pair("frontAxle.depthWasher", "Locates", "frontAxle.tail", "Located by");
+  pair("frontAxle.ringBolts", "Fasten", "frontAxle.ring", "Fastened by");
+  pair("frontAxle.adjustLock", "Secure", "frontAxle.adjusters", "Held by");
+  pair("frontAxle.pinShaft", "Supports", "frontAxle.spiders", "Turn on");
+  pair("frontAxle.pinWashers", "Back", "frontAxle.spiders", "Run against");
+  pair("frontAxle.sideWashers", "Back", "frontAxle.sides", "Run against");
+  pair("frontAxle.leftGear", "Drive", "frontAxle.left", "Driven by");
+  pair("frontAxle.rightGear", "Drive", "frontAxle.right", "Driven by");
+  pair("frontAxle.spiderCross", "Supports", "frontAxle.extra", "Turn on");
+  pair("frontAxle.fork", "Shifts", "frontAxle.sleeve", "Shifted by");
+  pair("frontAxle.dog", "Engage", "frontAxle.sleeve", "Engages");
+  pair("frontAxle.leftGear", "Meshes with", "frontAxle.spiders", "Drive");
+  pair("frontAxle.leftGear", "Turns with", "frontAxle.sides", "Splined to");
+  pair("frontAxle.leftGear", "Meshes with", "frontAxle.extra", "Drive");
+  pair("frontAxle.rightGear", "Meshes with", "frontAxle.spiders", "Drive");
+  pair("frontAxle.rightGear", "Turns with", "frontAxle.sides", "Splined to");
+  pair("frontAxle.rightGear", "Meshes with", "frontAxle.extra", "Drive");
+  pair("frontAxle.pinShaft", "Turns with", "frontAxle.case", "Carries");
+  pair("frontAxle.fork", "Shifted by", "frontAxle.actuator", "Moves");
+  pair("frontAxle.dog", "Turns with", "frontAxle.case", "Carries");
+  pair("frontAxle.ringBolts", "Thread into", "frontAxle.case", "Secured by");
   pair("frontAxle.beam", "Details", "axles.front", "Explore front axle");
   pair("frontAxle.beam", "Ends at", "knuckle.ball", "Part of");
   pair("frontAxle.carrier", "Bolts to", "frontAxle.beam", "Houses");

@@ -355,3 +355,23 @@ it("keeps Japanese publication leads separate from the supported meter and timer
   ]);
   expect(route("lamp").sources.at(-1)?.pdfPage).toBe(304);
 });
+
+it("distinguishes differential shafts and keeps locker hardware variant-specific", () => {
+  for (const axle of ["front", "rear"]) {
+    const paths = routes.filter(r => r.id.startsWith(axle + "-") &&
+      r.assembly === (axle === "front" ? "frontAxle" : "rearDiff"));
+    const turn = paths.find(r => r.id === axle + "-left")!;
+    const locked = paths.find(r => r.id === axle + "-locked")!;
+    expect(turn.paths).toHaveLength(2);
+    expect(turn.paths[0]).toContain(turn.assembly + ".left");
+    expect(turn.paths[1]).toContain(turn.assembly + ".right");
+    expect(turn.paths.flat()).not.toContain(turn.assembly + ".sleeve");
+    expect(locked.paths.flat()).toContain(locked.assembly + ".fork");
+    expect(locked.requires).toContain(axle === "front" ? "carrier:1" : "rearcarrier:2");
+  }
+  for (const id of ["seal","slinger","deflector","flangeNut","depthWasher","leftGear","rightGear"]) {
+    const key = "frontAxle." + id;
+    expect(ids(key).length).toBeGreaterThan(0);
+    expect(fuelGraph.modes.some(m => m.parts.includes(key) && m.direct.length)).toBe(true);
+  }
+});

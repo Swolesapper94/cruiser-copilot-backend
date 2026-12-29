@@ -366,6 +366,9 @@ const optionalParts: Record<string, string[]> = {
     "locks.front",
     "locks.pinion",
     "locks.frontSwitch",
+    "frontAxle.fork",
+    "frontAxle.spiderCross",
+    "frontAxle.dog",
     "frontAxle.extra",
     "frontAxle.sleeve",
     "frontAxle.actuator",
@@ -3976,7 +3979,7 @@ const modes = [
   mode(
     "final-drive",
     "Ring gear alignment or tooth wear",
-    "frontAxle.beam frontAxle.carrier frontAxle.ring frontAxle.case frontAxle.bearings frontAxle.adjusters frontAxle.caps",
+    "frontAxle.beam frontAxle.carrier frontAxle.ring frontAxle.ringBolts frontAxle.adjustLock frontAxle.case frontAxle.bearings frontAxle.adjusters frontAxle.caps",
     ["whine", "noise"],
     ["ringMesh"],
     ["pinionDrag"],
@@ -3986,7 +3989,7 @@ const modes = [
   mode(
     "pinion-drag",
     "Pinion bearing wear or lost preload",
-    "frontAxle.pinion frontAxle.nose frontAxle.tail frontAxle.spacer frontAxle.flange frontAxle.bearings",
+    "frontAxle.pinion frontAxle.depthWasher frontAxle.nose frontAxle.tail frontAxle.spacer frontAxle.flange frontAxle.bearings",
     ["whine", "noise", "service"],
     ["pinionDrag"],
     ["ringMesh", "noseSeal"],
@@ -3996,7 +3999,7 @@ const modes = [
   mode(
     "side-wear",
     "Open differential side gear play",
-    "frontAxle.sides frontAxle.spiders frontAxle.case",
+    "frontAxle.sides frontAxle.leftGear frontAxle.rightGear frontAxle.pinShaft frontAxle.sideWashers frontAxle.pinWashers frontAxle.spiders frontAxle.case",
     ["noise", "service"],
     ["sidePlay"],
     ["ringMesh", "birfield"],
@@ -4006,7 +4009,7 @@ const modes = [
   mode(
     "lock-binding",
     "Lock sleeve or engagement fault",
-    "frontAxle.sleeve frontAxle.actuator frontAxle.extra frontAxle.sides frontAxle.spiders frontAxle.case",
+    "frontAxle.sleeve frontAxle.fork frontAxle.dog frontAxle.spiderCross frontAxle.actuator frontAxle.extra frontAxle.sides frontAxle.spiders frontAxle.case",
     ["engagement", "service"],
     ["lockTravel"],
     ["ringMesh"],
@@ -4026,7 +4029,7 @@ const modes = [
   mode(
     "pinion-leak",
     "Pinion seal leakage",
-    "frontAxle.flange frontAxle.seal frontAxle.carrier",
+    "frontAxle.flange frontAxle.flangeNut frontAxle.deflector frontAxle.slinger frontAxle.seal frontAxle.carrier",
     ["grease", "whine"],
     ["noseSeal"],
     ["pinionDrag"],
