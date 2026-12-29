@@ -32,6 +32,7 @@ import {
   referenceFile,
 } from "@/lib/knowledge/workshop";
 import { benchReading, validBench } from "@/lib/knowledge/bench-reading";
+import { exchange } from "./shop";
 import { bearerToken } from "@/lib/api/handlers";
 
 // Single-owner garage. Only the private store administrator can provision
@@ -247,6 +248,8 @@ garageRouter.use((req, res, next) => {
     return reject(res, 403);
   next();
 });
+const quotes = exchange(options);
+garageRouter.use("/quotes", quotes.guest);
 const loginLimit = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 12,
@@ -320,6 +323,7 @@ garageRouter.use(async (req, res, next) => {
   res.locals.until = device.until;
   next();
 });
+garageRouter.use("/shop", quotes.owner);
 garageRouter.get("/", async (_req, res) => {
   const [fleet, history] = await Promise.all([read("fleet"), read("history")]);
   res.json({
