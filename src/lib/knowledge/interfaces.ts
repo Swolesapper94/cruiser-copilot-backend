@@ -63,6 +63,37 @@ function wheelEnd(full: boolean) {
 }
 
 export const workshop = {
+  ventilation: {
+    name:"Crankcase ventilation",
+    scope:"1HD-T ventilation group 12-01. Two hoses, two clip positions and an intermediate pipe, based on the 1990–95 engine family diagram. Confirm hose form and endpoints on the installed engine.",
+    refs:[],
+    parts:{
+      hose:["Breather hose","Flexible connection at the rocker cover end of the breather path."],
+      clip:["Breather clip set","Retains the hose at its connections."],
+      pipe:["Ventilation pipe","Rigid intermediate section in the ventilation circuit."],
+      stay:["Pipe mounting point","Illustrative attachment for the rigid pipe."],
+      return:["Ventilation hose No. 2","Flexible return towards the air inlet."],
+      bands:["No. 2 hose clips","Secure the second hose at its joints."],
+    },
+  },
+  damper: {
+    name:"Twin-tube damper principle",
+    scope:"Educational section of a twin-tube unit. SA pages locate the vehicle mounts only. Internal design and valve layout are illustrative and do not identify a fitted shock. Sealed, potentially pressurised unit. Do not open.",
+    refs:["SA-67","SA-145"],
+    parts:{
+      reservoir:["Reserve tube","Outer shell and oil reserve, cut away to reveal the working cylinder."],
+      barrel:["Working cylinder","Houses the piston and its fluid chambers."],
+      shaft:["Piston rod","Carries the piston as the suspension moves."],
+      guide:["Rod guide","Keeps the rod aligned with the cylinder."],
+      seal:["Rod seal","Retains fluid at the rod exit."],
+      piston:["Ported piston","Transfers fluid between working chambers through valved passages."],
+      valves:["Piston valve discs","Illustrative flow-control stack. Disc sequence and tuning are unit specific."],
+      nut:["Piston retainer","Secures the internal stack to the rod."],
+      base:["Base valve","Meters fluid between the cylinder and reserve space."],
+      foot:["Lower eye","Connects the example unit to the axle bracket."],
+      bush:["Eye bushing","Isolates the lower mounting eye."],
+    },
+  },
   frontProp: propeller(true),
   rearProp: propeller(false),
   rearFull: wheelEnd(true),
@@ -176,6 +207,27 @@ export const workshop = {
 } satisfies Record<string,{name:string; scope:string; refs:string[]; parts:SetOfParts}>;
 
 export function linkWorkshop(pair: Edge) {
+  pair("ventilation.hose","Vent interface","engine.cover","Breather path");
+  pair("ventilation.clip","Secures","ventilation.hose","Secured by");
+  pair("ventilation.hose","Links to","ventilation.pipe","Links to");
+  pair("ventilation.stay","Locates","ventilation.pipe","Held by");
+  pair("ventilation.pipe","Links to","ventilation.return","Links to");
+  pair("ventilation.return","Intake context","airBox.hose","Breather interface");
+  pair("ventilation.bands","Secure","ventilation.return","Secured by");
+  for(const ride of ["frontRide","rearRide"]){
+    pair(ride+".shock","Compare principle","damper.reservoir","Installed assembly reference");
+    pair(ride+".rod","Compare principle","damper.shaft","Rod reference");
+  }
+  pair("damper.reservoir","Surrounds","damper.barrel","Runs inside");
+  pair("damper.shaft","Guided by","damper.guide","Guides");
+  pair("damper.seal","Seals","damper.shaft","Sealed by");
+  pair("damper.piston","Runs in","damper.barrel","Contains");
+  pair("damper.shaft","Moves","damper.piston","Moved by");
+  pair("damper.valves","Meter flow at","damper.piston","Metered by");
+  pair("damper.nut","Retains","damper.valves","Held by");
+  pair("damper.base","Controls flow to","damper.reservoir","Connected through");
+  pair("damper.foot","Supports","damper.reservoir","Mounted on");
+  pair("damper.bush","Isolates","damper.foot","Isolated by");
   for (const id of ["frontProp","rearProp"]) {
     const base = id+".";
     const front = id === "frontProp";
@@ -306,7 +358,7 @@ export function linkWorkshop(pair: Edge) {
 export const buildSites = {
   front: { label:"Front bumper", targets:["grille.bumper","chassis.rails"], options:["Standard","Low-profile winch bar","Full bull bar"] },
   rear: { label:"Rear bumper", targets:["cabin.rearBumper","chassis.rails"], options:["Standard","High clearance","Single swing-out","Twin swing-out"] },
-  side: { label:"Sill protection", targets:["cabin.steps","panels.sill"], options:["Factory steps","Rock sliders","Side skirts","Bare sills"] },
+  side: { label:"Sill protection", targets:["cabin.steps","panels.sill"], options:["Factory steps","Rock sliders","Side skirts","Bare sills","Sliders with kick-out"] },
   roof: { label:"Roof rack", targets:["cabin.roof","panels.roof"], options:["Bare roof","Crossbars","Flat platform","Basket"] },
   lift: { label:"Suspension lift", targets:["frontRide.coil","rearRide.coil","frontRide.lateral","rearRide.lateral"], options:["Stock height","2 in","3 in","4 in"] },
   wheels: { label:"Wheel design", targets:["wheels.rim","wheels.nuts"], options:["Factory","Eight spoke","Modular steel","Split spoke"] },
