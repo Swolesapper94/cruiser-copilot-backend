@@ -50,3 +50,7 @@ Optional measurements has before and after runs with kind observed, the same con
 ## Regression
 
 Run npm test, including intercooler.test.ts, and export the ten explorer outputs. The opt-in EXERCISE-TM revision EX-1 is an independent training fixture. It retains original base hardware and the refit gasket. A $900 bundle plus two $15 extras, 180 minutes at $120/h, absorbed freight and explicit zero adjustments yield $1,536 including the $246 starting visit. Attributed shared work of 10 min opening and 10 min closure yields $1,496. Without a sharing review the $966 parts subtotal is supported and the total stays withheld. Neither the training package nor the unrelated route-only fictional bench provides HPD evidence.
+
+### Standalone intake decision
+
+For zero holders a proposal needs an explicit pipe comparison. A retained, observed original pipe can satisfy this decision. Unknown, changed or contradictory evidence propagates through the intake-layout hold to sourcing and labor, and the measurement pair is ineligible. The intake-overlap hold and the holder access review belong only to a combined visit. Neither catalog applicability nor a charge study chooses the vehicle's intake.

@@ -262,7 +262,11 @@ export function planService(options: ServiceInput) {
       }
     } else block('proposal','Obtain manufacturer, exact kit revision, application, installation instructions and parts list including brackets, pipes, couplers, clamps and fasteners.', 'documentation');
     block('charge-check','Have a mechanic confirm structural support, movement, signal routing and the kit-specific leak and boost test method. The factory check cannot certify a modified system.', 'mechanic');
-    if ((selected.length || study) && (!study || study.intake!=='retain' || intakePipe!=='original')) block('intake-overlap','Holder access touches the intake pipe. Confirm whether the kit replaces it before sharing removal work or counting a factory refit gasket.', 'mechanic');
+    if (!selected.length && (intakePipe !== 'original' || (study && study.intake !== 'retain')))
+      block('intake-layout', intakePipe === 'unknown'
+        ? 'Scope → Intake pipe comparison. Verify the existing pipe and whether the kit retains it.'
+        : 'Scope → Intake pipe comparison. Resolve changed or contradictory pipe, gasket and signal routing evidence before pricing.');
+    if (selected.length && (!study || study.intake!=='retain' || intakePipe!=='original')) block('intake-overlap','Holder access touches the intake pipe. Confirm whether the kit replaces it before sharing removal work or counting a factory refit gasket.', 'mechanic');
     if ((radiator && !top) || (study && (radiator || study.cooling!=='independent'))) block('front-overlap','Check shared front access and cooling airflow before combining these jobs. No shared fasteners or fluid operations assumed.', 'mechanic');
   }
   family='pump';

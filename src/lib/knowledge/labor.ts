@@ -332,6 +332,7 @@ export function estimateLabor(
     const intake = terms("intake");
     let shareIntake = false;
     if (includes("intercooler") && plan.study) {
+      if (plan.holds["intake-layout"]) holds.push(plan.holds["intake-layout"].reason);
       if (plan.holds["intake-overlap"] || plan.holds["front-overlap"])
         holds.push("Review changed intake hardware, refit and cooling access.");
       if (cylinders.length && !intake)

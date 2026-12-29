@@ -217,3 +217,46 @@ describe("one documented intake modification", () => {
     expect(result.summary.total).toBeNull();
   });
 });
+
+it("prices a standalone kit only after an independent pipe decision", () => {
+  const make = (intakePipe: "original" | "changed" | "unknown") =>
+    estimateExample(
+      {
+        intakePipe,
+        intercooler: true,
+        chargeRoute: "top",
+        chargeKit: exampleKit("separate"),
+      },
+      "empty",
+      true,
+    );
+  const empty = estimateExample({}, "empty", true);
+  const v = make("original");
+  const preview = previewUpgrade(empty, v, day);
+  expect(preview.installed).toMatchObject({
+    parts: 93000,
+    minutes: 180,
+    charge: 36000,
+    total: 129000,
+    serviceReady: false,
+  });
+  expect(preview.delta).toBeNull();
+  for (const intake of ["unknown", "changed", "original"] as const) {
+    const other = make(intake);
+    if (intake === "original") {
+      other.work.chargeKit!.study!.intake = "changed";
+      other.packet.chargeStudy!.intake = "changed";
+    }
+    const { graph, draft, summary } = estimateVisit(other, day);
+    expect(graph.groups).not.toContain("intake");
+    expect(graph.plan.holds["intake-overlap"]).toBeUndefined();
+    expect(draft.reasons).toContain(graph.plan.holds["intake-layout"].reason);
+    expect(graph.plan.selected).toEqual([]);
+    expect(graph.plan.slots.every((s) => s.owners.includes("proposal"))).toBe(
+      true,
+    );
+    expect(summary.charge).toBeNull();
+    expect(summary.total).toBeNull();
+    expect(kitBench(other, day)).toBeUndefined();
+  }
+});
