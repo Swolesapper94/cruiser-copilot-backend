@@ -13,6 +13,7 @@ import { injectionPump } from "@/lib/knowledge/pump";
 import { fuelGraph } from "@/lib/knowledge/fuel";
 import { vehicleGraph } from "@/lib/knowledge/vehicle";
 import { env } from "@/lib/config/env";
+import { catalog } from "@/routes/shop";
 import { ingestionRouter } from "@/routes/ingestion";
 import { proceduresRouter } from "@/routes/procedures";
 import { garageRouter, accountCases } from "@/routes/garage";
@@ -78,6 +79,7 @@ export function createApp(): express.Express {
     });
   });
 
+  app.get("/api/shop/catalog", catalog);
   app.use("/api/garage", garageRouter);
   app.use("/api/sessions", accountCases, sessionsRouter);
   app.use("/api/procedures", accountCases, proceduresRouter);
