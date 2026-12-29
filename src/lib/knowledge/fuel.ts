@@ -180,6 +180,7 @@ const options = {
     "Progressive (PPS)",
     "Manual / other steering",
   ],
+  rearend: ["Full-floating", "Semi-floating"],
   rearbrake: ["Disc with parking shoes", "Service drum", "Other rear hardware"],
   brakebuild: ["Early RM184E brakes", "ABS / revised / converted"],
   padmarket: ["Australia", "Outside Australia"],
@@ -318,8 +319,10 @@ const optionalParts: Record<string, string[]> = {
   "assist:0,1": ["steerPump", "steerBox"],
   "engine:0": ["steerPump", "vacuum", "pump.acsd"],
   "acsd:0": ["pump.acsd"],
+  "rearend:0": ["rearFull"],
+  "rearend:1": ["rearSemi"],
   "rearbrake:0": ["rearDisc"],
-  "rearbrake:1": ["rearDrum"],
+  "rearbrake:1": ["rearDrum", "rearSemi"],
   "loadvalve:0": ["bias"],
   "transfercase:0": [
     "transfer.idlerLow",
@@ -358,7 +361,7 @@ const optionalParts: Record<string, string[]> = {
   ],
   "rearcarrier:0,1": ["rearDiff.adjust"],
   "transmission:0": ["startControl.manual", "bottom.flywheel", "manual"],
-  "transmission:1": ["startControl.neutral", "bottom.plate", "automatic"],
+  "transmission:1": ["startControl.neutral", "bottom.plate", "automatic", "atCooler"],
   "carrier:1": [
     "locks.front",
     "locks.pinion",

@@ -8,7 +8,7 @@ it("serves a connected assembly graph with bidirectional subsystem links and com
     .expect(200);
   expect(reply.body).toEqual(g);
   const ids = Object.keys(g.systems);
-  expect(ids).toHaveLength(76);
+  expect(ids).toHaveLength(87);
   const all = ids.flatMap((id) => [
     id,
     ...g.systems[id].parts.map((p) => id + "." + p.id),
@@ -58,4 +58,27 @@ it("connects each pipe to its shared supports and preserves navigation back to f
     expect.arrayContaining(["filter.can", "filter.head"]),
   );
   expect(targets("cabin.frontDoors")).toContain("cabin.mirrors");
+});
+
+it("keeps build alternatives tied to inspectable components and separates axle variants", () => {
+  for (const {targets,options} of Object.values(g.buildSites)) {
+    expect(options.length).toBeGreaterThan(1);
+    for (const target of targets) {
+      expect(target).toContain(".");
+      expect(g.links[target]?.length).toBeGreaterThan(0);
+    }
+  }
+  for (const end of ["rearFull","rearSemi"]) {
+    for (const side of ["left","right"]) {
+      const key = end+"."+side+"Shaft";
+      expect(g.links[key].map(l=>l.target)).toContain("rearDiff."+side);
+      expect(g.links["rearDiff."+side].map(l=>l.target)).toContain(key);
+    }
+  }
+  for (const shaft of ["frontProp","rearProp"]) {
+    expect(g.systems[shaft].sources[0].pdfPage).toBe(243);
+    for (const end of ["slip","fixed"])
+      expect(g.links[shaft+"."+end+"Spider"].map(l=>l.target))
+        .toContain(shaft+"."+end+"Cups");
+  }
 });
