@@ -893,11 +893,21 @@ const nodes = new Set(
     ...Object.keys(a.parts).map((k) => key + "." + k),
   ]),
 );
+// Preserve alternate declarations for catalog review. The original ordered
+// first-match projection below remains the public viewer contract.
+export const alternateLinks: {
+  origin: string;
+  destination: string;
+  wording: string;
+}[] = [];
 function link(a: string, r: string, b: string) {
   if (!nodes.has(a) || !nodes.has(b) || a === b)
     throw Error("Invalid vehicle edge " + a + " / " + b);
   const list = (links[a] ??= []);
-  if (!list.some((x) => x.target === b)) list.push({ relation: r, target: b });
+  const prior = list.find((x) => x.target === b);
+  if (!prior) list.push({ relation: r, target: b });
+  else if (prior.relation !== r)
+    alternateLinks.push({ origin: a, destination: b, wording: r });
 }
 function pair(a: string, r: string, b: string, back: string) {
   link(a, r, b);

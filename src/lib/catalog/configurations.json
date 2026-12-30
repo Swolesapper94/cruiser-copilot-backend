@@ -1,0 +1,17 @@
+[
+  {
+    "id": "hdj81-jp-199201-vx-at",
+    "model": "HDJ81",
+    "market": "JP",
+    "trim": "VX",
+    "month": "1992-01",
+    "engine": "1HD-T",
+    "options": { "transmission": 1 }
+  },
+  {
+    "id": "hdj80-1hdt",
+    "model": "HDJ80",
+    "engine": "1HD-T",
+    "options": {}
+  }
+]

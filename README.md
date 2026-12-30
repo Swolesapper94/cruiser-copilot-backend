@@ -24,10 +24,17 @@ npm run dev             # listens on http://localhost:4000
 
 Pair it with `cruiser-copilot-frontend` running on `http://localhost:3000` (its default `NEXT_PUBLIC_API_BASE_URL`).
 
+## Relational vehicle catalog
+
+The [vehicle catalog guide](docs/VEHICLE_CATALOG.md) covers model definitions, factory configurations, individual trucks, and compatibility with the existing explorer. Run locally with embedded PostgreSQL. No cloud project or credentials are required.
+
 ## Scripts
 
 | Command | What it does |
 | --- | --- |
+| `npm run catalog:check` | Reconstruct and verify the public catalog in a temporary PostgreSQL database |
+| `npm run catalog:local` | Initialize or reopen the local working catalog |
+| `npm run build` | Compile the checked public catalog and bundle the API |
 | `npm run dev` | Runs the API with `tsx watch` |
 | `npm start` | Runs the API with `tsx` (no separate build step) |
 | `npm run typecheck` | `tsc --noEmit` |
@@ -38,6 +45,8 @@ Pair it with `cruiser-copilot-frontend` running on `http://localhost:3000` (its 
 
 | Method | Path | Purpose |
 | --- | --- | --- |
+| GET | `/api/catalog/v1` | Public catalog release, equipment profiles and relationship types |
+| GET | `/api/catalog/v1/components/:alias` | Positions, links, applicability, motion and service references |
 | POST | `/api/sessions` | Create a session |
 | GET | `/api/sessions/:id` | Fetch a session + the current deterministic update |
 | DELETE | `/api/sessions/:id` | Delete a session |

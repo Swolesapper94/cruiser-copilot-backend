@@ -10,8 +10,8 @@ import helmet from "helmet";
 
 import { pumpListing, readPumpNumbers } from "@/lib/knowledge/pump-catalogue";
 import { injectionPump } from "@/lib/knowledge/pump";
-import { fuelGraph } from "@/lib/knowledge/fuel";
-import { vehicleGraph } from "@/lib/knowledge/vehicle";
+import published from "@/lib/catalog/published";
+import { catalogRouter } from "@/routes/catalog";
 import { env } from "@/lib/config/env";
 import { catalog } from "@/routes/shop";
 import { ingestionRouter } from "@/routes/ingestion";
@@ -60,12 +60,13 @@ export function createApp(): express.Express {
     res.json({ ok: true });
   });
 
+  app.use("/api/catalog/v1", catalogRouter);
   app.get("/api/assemblies/1hd-t/fuel", (_req, res) => {
-    res.json(fuelGraph);
+    res.json(published.fuel);
   });
 
   app.get("/api/assemblies/1hd-t", (_req, res) => {
-    res.json(vehicleGraph);
+    res.json(published.vehicle);
   });
 
   app.get("/api/assemblies/1hd-t/injection-pump", (_req, res) => {
