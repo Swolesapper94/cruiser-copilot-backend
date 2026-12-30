@@ -16,7 +16,7 @@ import { classify } from "./vocabulary";
 
 const p = prepare();
 const { release } = p;
-const current = presets(p)[0];
+const current = presets(p).find((c) => c.id === "hdj81-jp-199201-vx-at")!;
 const db = new PGlite();
 async function scalar(sql: string, args: unknown[] = []) {
   return (await db.query<{ v: number }>(sql, args)).rows[0].v;
@@ -145,9 +145,10 @@ describe("catalog release", () => {
     const manual = await request(app)
       .get("/api/catalog/v1/components/manual.case")
       .expect(200);
-    expect(manual.body.applicability).toEqual({
+    expect(manual.body.applicability).toMatchObject({
       [current.id]: "excluded",
       "hdj80-1hdt": "unknown",
+      "hdj80-1hdt-manual": "reference",
     });
     expect(response.body.connections).toHaveLength(6);
     expect(
@@ -157,6 +158,42 @@ describe("catalog release", () => {
       .get("/api/catalog/v1/components/constructor")
       .expect(404);
     await request(app).get("/api/catalog/v1/components/invalid").expect(404);
+  });
+  it("reuses the same rig for the manual and automatic reference drawings", async () => {
+    const app = createApp();
+    const registry = await request(app)
+      .get("/api/catalog/v1/registry")
+      .expect(200);
+    expect(registry.body.profiles.map((c: { id: string }) => c.id)).toEqual(
+      presets(p).map((c) => c.id),
+    );
+    const kit = await request(app)
+      .get("/api/catalog/v1/templates/" + registry.body.template)
+      .expect(200);
+    expect(kit.body.stations).toHaveLength(6);
+    for (const [id, expected] of [
+      [current.id, "excluded"],
+      ["hdj80-1hdt-manual", "reference"],
+    ]) {
+      const { body } = await request(app)
+        .get("/api/catalog/v1/configurations/" + id)
+        .expect(200);
+      expect(body.assemblies).toHaveLength(89);
+      expect(body.assemblies).toContainEqual(
+        expect.objectContaining({ alias: "manual", status: expected }),
+      );
+      expect(body.template).toBe(kit.body.template);
+    }
+    const component = await request(app)
+      .get("/api/catalog/v1/components/pump.delivery")
+      .expect(200);
+    expect(component.body.positions[1].href).toBe(
+      "/?assembly=pump&component=delivery&cylinder=2",
+    );
+    await request(app)
+      .get("/api/catalog/v1/configurations/constructor")
+      .expect(404);
+    await request(app).get("/api/catalog/v1/templates/unknown").expect(404);
   });
   it("rejects an animation referencing a missing component", async () => {
     const bad = {

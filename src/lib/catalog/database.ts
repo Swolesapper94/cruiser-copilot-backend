@@ -6,32 +6,38 @@ import { types } from "./vocabulary";
 export type Reader = Pick<Transaction, "query">;
 
 export async function migrate(db: PGlite) {
-  const sql = await readFile(
-    new URL(
-      "../../../packages/database/catalog/001_catalog.sql",
-      import.meta.url,
-    ),
-    "utf8",
-  );
+  const files = ["001_catalog.sql", "002_intake.sql"];
   await db.transaction(async (tx) => {
     await tx.exec(
       "CREATE TABLE IF NOT EXISTS cruiser_catalog_migration (version integer PRIMARY KEY, checksum text NOT NULL)",
     );
-    const { rows } = await tx.query<{ checksum: string }>(
-      "SELECT checksum FROM cruiser_catalog_migration WHERE version=1",
+    const { rows } = await tx.query<{ version: number; checksum: string }>(
+      "SELECT version, checksum FROM cruiser_catalog_migration ORDER BY version",
     );
-    if (rows.length) {
-      if (rows[0].checksum !== digest(sql))
-        throw Error("Catalog migration changed. Supply a new migration.");
-      return;
+    if (rows.length > files.length)
+      throw Error("Newer catalog schema installed");
+    for (const [index, file] of files.entries()) {
+      const version = index + 1;
+      const sql = await readFile(
+        new URL("../../../packages/database/catalog/" + file, import.meta.url),
+        "utf8",
+      );
+      if (rows[index]) {
+        if (
+          rows[index].version !== version ||
+          rows[index].checksum !== digest(sql)
+        )
+          throw Error("Catalog migration changed. Supply a new migration.");
+        continue;
+      }
+      await tx.exec(sql);
+      await tx.query("INSERT INTO cruiser_catalog_migration VALUES ($1,$2)", [
+        version,
+        digest(sql),
+      ]);
     }
-    await tx.exec(sql);
-    await tx.query("INSERT INTO cruiser_catalog_migration VALUES (1,$1)", [
-      digest(sql),
-    ]);
   });
 }
-
 // Table names come exclusively from this fixed loader. Bind every value as
 // data. PostgreSQL checks the whole batch before committing a release.
 export async function importRelease(db: PGlite, p: Prepared) {

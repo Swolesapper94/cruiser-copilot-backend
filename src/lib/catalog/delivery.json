@@ -1,0 +1,24 @@
+{
+  "template": "rotary-delivery.v1",
+  "basis": "illustrative",
+  "units": "model",
+  "outlet": {
+    "seat": 2.106,
+    "radius": 0.455,
+    "travel": [3.33, 4.48],
+    "axis": [1, 0, 0]
+  },
+  "injector": { "x": 1.47, "angle": -0.35, "seat": 0.636 },
+  "pipe": {
+    "approach": 0.34,
+    "bendRadius": 0.23,
+    "bends": [
+      [0.3, -0.04, 0.16],
+      [0.44, 0.02, 0.06],
+      [0.84, -0.16, -0.11],
+      [0.61, 0, 0.23],
+      [1.04, -0.03, 0.04],
+      [1.26, -0.06, -0.08]
+    ]
+  }
+}

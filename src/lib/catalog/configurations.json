@@ -13,5 +13,11 @@
     "model": "HDJ80",
     "engine": "1HD-T",
     "options": {}
+  },
+  {
+    "id": "hdj80-1hdt-manual",
+    "model": "HDJ80",
+    "engine": "1HD-T",
+    "options": { "chassis": 0, "transmission": 0 }
   }
 ]
