@@ -14,6 +14,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "evaluate": "node --import tsx src/scripts/evaluate.ts",
+    "contract:export": "node --import tsx src/scripts/export-contract.ts",
     "evidence": "tsx src/scripts/evidence-cli.ts",
     "build": "node --import tsx src/scripts/catalog.ts build && esbuild src/server.ts --bundle --platform=node --format=esm --packages=external --target=node22 --outfile=dist/server.mjs --alias:@/lib/catalog/published=./dist/catalog.json",
     "catalog:local": "node --import tsx src/scripts/catalog.ts local",

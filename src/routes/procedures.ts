@@ -1,3 +1,4 @@
+import type { ProcedurePayload } from "@/lib/api/responses";
 import { supportsTruckMap } from "@/lib/diagnostic-policy/guides";
 import { Router } from "express";
 import { API_CONTRACT_VERSION } from "@/lib/api/contract";
@@ -54,5 +55,5 @@ proceduresRouter.get("/:id", async (req, res) => {
     specificationLocked: update?.specificationLocked ?? true,
     safetyGates: update?.safetyGates ?? [],
     completedStepIds: session?.completedStepIds ?? [],
-  });
+  } satisfies ProcedurePayload);
 });

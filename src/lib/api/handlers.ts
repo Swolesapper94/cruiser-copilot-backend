@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { DiagnosticSession, DiagnosticUpdate } from "@/types";
+import type { DiagnosticSession } from "@/types";
 import { explainUpdate } from "@/lib/ai";
 import {
   DIAGNOSTIC_SEARCH_KEYWORDS,
@@ -10,11 +10,8 @@ import { retrieve } from "@/lib/retrieval";
 import { sessionStore } from "@/lib/store";
 import { API_CONTRACT_VERSION } from "./contract";
 
-export interface SessionPayload {
-  contractVersion: typeof API_CONTRACT_VERSION;
-  session: DiagnosticSession;
-  update: DiagnosticUpdate;
-}
+import type { SessionPayload } from "./responses";
+export type { SessionPayload } from "./responses";
 
 /** Framework-agnostic result. Route layers translate this to their own response type. */
 export interface ApiResult<T = unknown> {

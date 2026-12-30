@@ -1,3 +1,4 @@
+import type { SessionPayload } from "@/lib/api/responses";
 import {
   supportsTruckMap,
   validInspection,
@@ -83,7 +84,7 @@ sessionsRouter.post(["/", "/:id/cases"], async (req, res) => {
     ...(res.locals.caseKey
       ? { accountCase: true }
       : { sessionAccessToken: access.accessToken }),
-  });
+  } satisfies SessionPayload);
 });
 
 sessionsRouter.get("/:id", async (req, res) => {

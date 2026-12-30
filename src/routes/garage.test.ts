@@ -2,6 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import request from "supertest";
 import { it, expect, vi } from "vitest";
+import { sessionPayloadSchema } from "@/lib/api/responses";
 import { createApp } from "@/server";
 const manual = vi.hoisted(() => ({ pdf: null as Buffer | null }));
 const files = vi.hoisted(() => new Map<string, string>());
@@ -486,6 +487,7 @@ it("protects enrollment, fleet revisions, files, case credentials and two-device
     .expect(201);
   const id = created.body.session.id,
     path = "/api/sessions/" + id;
+  expect(sessionPayloadSchema.parse(created.body)).toStrictEqual(created.body);
   expect(created.body.accountCase).toBe(true);
   expect(created.body.sessionAccessToken).toBeUndefined();
   await request(app).get(path).expect(404);

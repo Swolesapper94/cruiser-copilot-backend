@@ -1,6 +1,7 @@
 import request from "supertest";
 import { beforeEach, describe, expect, it } from "vitest";
 
+import { sessionPayloadSchema, procedurePayloadSchema } from "@/lib/api/responses";
 import { API_CONTRACT_VERSION } from "@/lib/api/contract";
 import { sessionStore } from "@/lib/store";
 import { createApp } from "@/server";
@@ -26,6 +27,10 @@ describe("HTTP API boundaries", () => {
 
   it("returns a private token once and requires it for session access", async () => {
     const created = await createSession();
+    const guest = created.response.body;
+    expect(sessionPayloadSchema.parse(guest)).toStrictEqual(guest);
+    expect(guest).not.toHaveProperty("accountCase");
+    expect(sessionPayloadSchema.safeParse({ ...guest, accountCase: true }).success).toBe(false);
     expect(created.response.body.contractVersion).toBe(API_CONTRACT_VERSION);
     expect(created.token).toMatch(/^[A-Za-z0-9_-]{40,}$/);
 
@@ -35,7 +40,15 @@ describe("HTTP API boundaries", () => {
       .get(`/api/sessions/${created.id}`)
       .set("authorization", `Bearer ${created.token}`)
       .expect(200);
-    expect(authorized.body.sessionAccessToken).toBeUndefined();
+    expect(sessionPayloadSchema.parse(authorized.body)).toStrictEqual(authorized.body);
+    expect(authorized.body).not.toHaveProperty("sessionAccessToken");
+    expect(authorized.body).not.toHaveProperty("accountCase");
+    expect(authorized.body.session).not.toHaveProperty("outcome");
+    expect(authorized.body.update).not.toHaveProperty("explanation");
+    expect(sessionPayloadSchema.safeParse({
+      ...authorized.body,
+      update: { ...authorized.body.update, specificationLocked: "false" },
+    }).success).toBe(false);
   });
 
   it("enforces the supported vehicle scope at the API boundary", async () => {
@@ -353,6 +366,21 @@ it("resumes a linked procedure, rejects locked or skipped steps and limits 3D to
   ).toBe(true);
   await toggle("step-3-access").expect(409);
   const saved = await toggle(first).expect(200);
+  expect(sessionPayloadSchema.parse(saved.body)).toStrictEqual(saved.body);
+  const scoped = await request(app)
+    .get("/api/procedures/proc-injection-pump-timing?sessionId=" + id)
+    .set(auth)
+    .expect(200);
+  const payload = procedurePayloadSchema.parse(scoped.body);
+  expect(payload).toStrictEqual(scoped.body);
+  expect(payload.completedStepIds).toEqual([first]);
+  expect(payload.specificationLocked).toBe(saved.body.update.specificationLocked);
+  expect(payload.safetyGates).toEqual(saved.body.update.safetyGates);
+  expect(payload.procedure.steps.some(step => step.location)).toBe(true);
+  expect(payload.citations.length).toBeGreaterThan(0);
+  expect(procedurePayloadSchema.safeParse({ ...payload, completedStepIds: undefined }).success).toBe(false);
+  expect(procedurePayloadSchema.safeParse({ ...payload, safetyGates: [{}] }).success).toBe(false);
+  expect(procedurePayloadSchema.safeParse({ ...payload, citations: [{ id: "incomplete" }] }).success).toBe(false);
   expect(saved.body.update.repairs[0]).toMatchObject({
     current: "step-2-resolve-spec",
     completed: 1,
@@ -374,5 +402,10 @@ it("resumes a linked procedure, rejects locked or skipped steps and limits 3D to
     .get("/api/procedures/proc-injection-pump-timing?sessionId=" + id)
     .set(auth)
     .expect(200);
-  expect(view.body.procedure.steps[0].location).toBeUndefined();
+  expect(procedurePayloadSchema.parse(view.body)).toStrictEqual(view.body);
+  for (const step of view.body.procedure.steps) expect(step).not.toHaveProperty("location");
+  const publicView = await request(app).get("/api/procedures/proc-injection-pump-timing").expect(200);
+  expect(procedurePayloadSchema.parse(publicView.body)).toMatchObject({
+    specificationLocked: true, safetyGates: [], completedStepIds: [],
+  });
 });

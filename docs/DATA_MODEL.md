@@ -146,3 +146,21 @@ MediaObservationOutput{ observations[≤10], observationLimit,
 
 `isDiagnosis` is a literal `false`: a media response that claims to be a
 diagnosis fails to parse and is discarded.
+
+## Diagnostic response contract
+
+The two public response envelopes in [responses.ts](../src/lib/api/responses.ts) compose the existing Zod **output** shapes. The session builder, create route and procedure route type their replies against those envelopes. They still serialize the original objects. Do not parse and replace outgoing payloads to fill defaults or hide unexpected fields. API tests compare the JSON actually received with the parsed result, including unsupported-engine location omissions and completion state.
+
+Only a new guest case returns a session token. An account creation reply carries the account flag. Ordinary reads and edits return neither. Neither private storage credentials nor request bodies belong in the type export.
+
+Run these commands from the backend with Node 24 and the checked-in lockfile.
+
+```sh
+npm ci
+npm test -- src/routes/api.test.ts src/routes/garage.test.ts src/scripts/export-contract.test.ts
+npm run contract:export -- --check "$FRONTEND/src/types/diagnostic.generated.ts"
+```
+
+Set FRONTEND to the matching checkout. For an intentional change, generate into a fresh temporary file first, review the diff and update the paired frontend and its pin together. The compiler expands the two named response types without executing application code. It rejects opaque types and unresolved imports. The check compares the exact bytes, including additive changes. This is a review gate, not runtime validation of arbitrary servers.
+
+Keep compatible consumers pinned during rollout. Coordinate a version change in both repositories before releasing an incompatible response. The client accepts a missing legacy version and rejects an explicit mismatch. The route tests and the type check have separate purposes. Changes to value ranges, redaction and authorization can leave a TypeScript shape unchanged and still require route tests. The catalog compiler and its fourteen explorer outputs remain independent.
