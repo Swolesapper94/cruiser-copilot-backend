@@ -13,9 +13,11 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "evaluate": "tsx src/scripts/evaluate.ts",
+    "evaluate": "node --import tsx src/scripts/evaluate.ts",
     "evidence": "tsx src/scripts/evidence-cli.ts",
-    "build": "esbuild src/server.ts --bundle --platform=node --format=esm --packages=external --target=node22 --outfile=dist/server.mjs"
+    "build": "node --import tsx src/scripts/catalog.ts build && esbuild src/server.ts --bundle --platform=node --format=esm --packages=external --target=node22 --outfile=dist/server.mjs --alias:@/lib/catalog/published=./dist/catalog.json",
+    "catalog:local": "node --import tsx src/scripts/catalog.ts local",
+    "catalog:check": "node --import tsx src/scripts/catalog.ts check"
   },
   "dependencies": {
     "@vercel/blob": "3.0.1",
@@ -28,6 +30,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.6.4",
     "@eslint/js": "^9.14.0",
     "@types/cors": "^2.8.17",
     "@types/express": "^5.0.0",

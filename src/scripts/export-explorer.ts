@@ -1,10 +1,10 @@
 // Export both public reference graphs. No local manual, vehicle or case files.
 import { copyFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { vehicleGraph } from "@/lib/knowledge/vehicle";
-import { fuelGraph } from "@/lib/knowledge/fuel";
+import { compile } from "@/lib/catalog/compile";
 const directory = process.argv[2];
 if (!directory) throw Error("Pass the frontend explorer directory.");
+const { vehicle: vehicleGraph, fuel: fuelGraph } = await compile();
 for (const [file, graph] of [
   ["vehicle", vehicleGraph],
   ["fuel", fuelGraph],
