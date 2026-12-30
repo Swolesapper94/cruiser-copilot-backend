@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { alternateLinks, vehicleGraph } from "../knowledge/vehicle";
 import { fuelGraph } from "../knowledge/fuel";
+import delivery from "./delivery.json";
 import configurations from "./configurations.json";
 import { classify, types } from "./vocabulary";
 
@@ -243,7 +244,9 @@ export function prepare(input: typeof reference = reference) {
     fuel_header: { ...fuel, options: null, optionalParts: null },
   };
   const release =
-    platform + "-" + digest([rows, types, configurations]).slice(0, 24);
+    platform +
+    "-" +
+    digest([rows, types, configurations, delivery]).slice(0, 24);
   return { release, ...rows };
 }
 export type Prepared = ReturnType<typeof prepare>;

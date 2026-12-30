@@ -8,6 +8,37 @@ export const catalogRouter = Router();
 catalogRouter.get("/", (_req, res) => {
   res.json({ ...index.manifest, configurations, types });
 });
+catalogRouter.get("/registry", (_req, res) => res.json(published.registry));
+catalogRouter.get("/templates/:template", (req, res) => {
+  if (req.params.template !== published.rig.template) {
+    res.status(404).json({ error: { code: "unknown_template" } });
+    return;
+  }
+  res.json(published.rig);
+});
+catalogRouter.get("/configurations/:id", (req, res) => {
+  const profile = configurations.find((c) => c.id === req.params.id);
+  if (!profile) {
+    res.status(404).json({ error: { code: "unknown_profile" } });
+    return;
+  }
+  const assemblies = Object.keys(vehicle.systems).map((alias) => ({
+    alias,
+    design: index.byAlias[alias].design,
+    revision: index.byAlias[alias].revision,
+    status: coverage[alias][profile.id],
+  }));
+  const unresolved = Object.keys(coverage).filter(
+    (alias) => coverage[alias][profile.id] === "unknown",
+  );
+  res.json({
+    release: index.manifest.release,
+    profile,
+    assemblies,
+    unresolved,
+    template: published.rig.template,
+  });
+});
 catalogRouter.get("/components/:alias", (req, res) => {
   const alias = req.params.alias;
   if (!Object.hasOwn(index.byAlias, alias)) {
@@ -43,7 +74,16 @@ catalogRouter.get("/components/:alias", (req, res) => {
     applicability: coverage[alias],
     design,
     revision,
-    positions: slots,
+    positions: slots.map((slot) => ({
+      ...slot,
+      href:
+        "/?" +
+        new URLSearchParams({
+          assembly,
+          ...(part ? { component: part } : {}),
+          ...(slot.station ? { cylinder: String(slot.station) } : {}),
+        }),
+    })),
     features,
     routes,
     buildSites,

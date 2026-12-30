@@ -1,3 +1,4 @@
+import { renderKit, registry } from "./renderer";
 import { isDeepStrictEqual } from "node:util";
 import { PGlite } from "@electric-sql/pglite";
 import { migrate, importRelease } from "./database";
@@ -35,7 +36,14 @@ export async function compile(directory?: string, batch?: unknown) {
         throw Error("Private input requires a local working catalog");
       await importFleet(db, p, batch);
     }
-    return { ...projection, configurations, coverage };
+    const rig = renderKit(projection.index, projection.vehicle.motion);
+    return {
+      ...projection,
+      configurations,
+      coverage,
+      rig,
+      registry: registry(projection.index, configurations, rig),
+    };
   } finally {
     await db.close();
   }

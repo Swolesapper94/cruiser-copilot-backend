@@ -4,10 +4,12 @@ import { join } from "node:path";
 import { compile } from "@/lib/catalog/compile";
 const directory = process.argv[2];
 if (!directory) throw Error("Pass the frontend explorer directory.");
-const { vehicle: vehicleGraph, fuel: fuelGraph } = await compile();
+const { vehicle: vehicleGraph, fuel: fuelGraph, rig, registry } = await compile();
 for (const [file, graph] of [
   ["vehicle", vehicleGraph],
   ["fuel", fuelGraph],
+  ["deliveryRig", rig],
+  ["configurationRegistry", registry],
 ] as const)
   writeFileSync(
     join(directory, file + ".json"),

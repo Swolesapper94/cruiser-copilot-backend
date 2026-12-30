@@ -99,8 +99,44 @@ The importer accepts identical replays. A changed event under the same ID, an un
 
 The local `truckPosition` reader returns factory history, installed state, proposals and the complete journal. It keeps `reported` and `proposed` events out of installed state. Only `fitted` and `removed` change that state. Contradictory evidence on the latest date yields a conflict. The local importer is for a trusted operator. There is no public owner import route or automatic migration of live Garage data.
 
+## Stage evidence for private review
+
+Use a private working directory outside source control. Each manifest names one published profile and local files relative to the manifest. Use only material cleared for private review. The PDF reader needs Python 3 with pypdf. Optional OCR uses local pdftoppm and Tesseract with English data on pages without usable text. No hosted extraction service is called.
+
+```json
+{
+  "configuration": "hdj81-jp-199201-vx-at",
+  "sources": [
+    { "kind": "manual", "edition": "RM172E", "file": "engine.pdf", "permission": "private-review", "ocr": true },
+    { "kind": "catalog", "edition": "example", "file": "review.cruiser-atlas.json", "permission": "private-review" },
+    { "kind": "photos", "edition": "example", "file": "atlas.json", "permission": "private-review" }
+  ]
+}
+```
+
+Each source may include a lowercase `sha256` digest. Manuals and catalogs can run independently. A photo index needs its matching catalog in the same batch. Catalogs use the existing v1 atlas export. The importer reads drawing coordinates, callouts and candidate order rows. The photo adapter reads the v1 index and its existing targets. It does no image recognition. Equipment conflicts, ambiguous targets, OCR text and printed page mismatches stay separate from linkable records.
+
+```sh
+npm run catalog:ingest -- /private/batch.json
+npm run --silent catalog:queue -- "$JOB_ID"
+npm run catalog:review -- /private/decision.json
+```
+
+Use a job ID returned by ingest. Inspect the private original at each locator. The queue omits the source payload. A decision file contains `{"job":"<job ID>","locator":"page/12","reviewer":"operator","verdict":"link"}` or uses `reject`. Only a single, eligible reference match accepts a link. A decision removes the item from the queue and stays attached to that exact extraction. A changed edition, source digest, parser, configuration or release gets a separate job. Identical reruns leave the existing job and reviews intact.
+
+The [review schema](../packages/database/catalog/002_intake.sql) is local. A reviewed link does not publish a specification, order number, geometry or fitment claim. Promote independently verified changes through the authoring data, normal code review and the checks below. Never commit the manifest, scans, working database or private outputs.
+
+## Reuse a configuration and motion template
+
+The manual HDJ80 example specifies the 1HD-T, the HDJ80 chassis option and the manual transmission only. Unspecified equipment stays open. This is a comparison case, without a claim about an individual truck. Test it at `/?configuration=hdj80-1hdt-manual`. The existing HDJ81 automatic reference and saved Garage records remain separate.
+
+- `GET /api/catalog/v1/registry` lists public display fields. A viewer with the same graph, option dictionary and delivery recipe can load another compatible profile directly from the API. This only requires a reviewed backend data change.
+- `GET /api/catalog/v1/configurations/hdj80-1hdt-manual` returns equipment coverage and unresolved targets.
+- `GET /api/catalog/v1/templates/rotary-delivery.v1` describes each displayed position, pipe, injector and phase. The renderer uses the checked export for local playback. Port topology, timing and station counts must agree before export. All coordinates are illustrative model units.
+- `/?assembly=pump&component=delivery&cylinder=2` opens one position. Omit the cylinder for the original grouped view.
+
 ## Verify a change
 
 Run `npm test`, `npm run typecheck`, `npm run lint`, `npm run evaluate` and `npm run build`. The catalog suite also imports 100 synthetic profiles twice, exercises rollback, verifies aliases, and compares the published data against the original graphs. This exercises variation within one model family.
 
-To compare a paired frontend checkout, run `node --import tsx src/scripts/export-explorer.ts <empty-directory>` and compare all 12 files in the output with their counterparts under the frontend's `src/components/explorer`. Run the frontend model, flow, records and browser checks before updating either application. The private January replay separately needs the owner's matching source files.
+To compare a paired frontend checkout, run `node --import tsx src/scripts/export-explorer.ts <empty-directory>` and compare all 14 files (the original 12 plus `configurationRegistry.json` and `deliveryRig.json`) in the output with their counterparts under the frontend's `src/components/explorer`. Run the frontend model, flow, records and browser checks before updating either application. The private January replay separately needs the owner's matching source files.
