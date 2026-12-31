@@ -169,3 +169,26 @@ month. Neither profile proves a gearbox code, transfer case or installed parts.
 Check the actual transmission and axle plate, gearbox identifiers and equipment
 against the applicable manual before adding more specific options. Use the
 existing intake review and release process for new evidence.
+
+## Review missing equipment in a comparison
+
+The same `catalog:compare` command includes `equipmentChecks` for the two
+published references. Each entry gives a feature key, the number of distinct
+drawings affected, counts for sides `a` and `b`, and the available choices on
+the left and right. A known exclusion on one side suppresses questions on
+that side. Parent requirements apply to child drawings. A missing selection
+for two rules on the same feature counts once per drawing.
+
+The HDJ80 manual and January HDJ81 automatic comparison has 376 unresolved
+drawings across 45 equipment checks. Rear brake type affects 65 drawings and
+rear axle design affects 52. Nineteen need both checks, so adding the group
+counts would double-count them.
+
+The shared `reviewEquipment` helper evaluates temporary choices against the
+original comparison and both corresponding profiles. It rejects changes to
+specified equipment, unknown keys, invalid choice indices and mismatched
+chassis. The returned rows cover the original unresolved set. Totals include
+the unchanged drawings too. Only the public option dictionary is used.
+No changes are made to the published registry, fleet, evidence or parts.
+Run `npm test -- src/lib/catalog/catalog.test.ts` for the independent SQL
+comparison, exclusion precedence and overlap cases.

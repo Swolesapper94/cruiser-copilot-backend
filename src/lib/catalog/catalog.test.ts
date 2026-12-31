@@ -15,6 +15,7 @@ import {
 import {
   compareVariants,
   indexRequirements,
+  reviewEquipment,
 } from "../knowledge/variantComparison";
 import { classify } from "./vocabulary";
 
@@ -101,6 +102,135 @@ describe("catalog release", () => {
       compareVariants(systems, lookup, a, { ...b, options: { gear: 0 } }).counts
         .excluded,
     ).toBe(1);
+  });
+  it("traces unresolved drawings to equipment without changing either reference", async () => {
+    const manual = presets(p).find((c) => c.id === "hdj80-1hdt-manual")!;
+    const base = compareVariants(
+      reference.vehicle.systems,
+      indexRequirements(reference.fuel.optionalParts),
+      manual,
+      current,
+    );
+    const before = JSON.stringify([base, manual, current]);
+    const review = (left = {}, right = {}) =>
+      reviewEquipment(
+        base,
+        reference.fuel.options,
+        manual,
+        current,
+        left,
+        right,
+      );
+    const blank = review();
+    expect(blank.questions).toHaveLength(45);
+    expect(review({ rearbrake: 0 }, { rearbrake: 1 }).counts.unresolved).toBe(
+      330,
+    );
+    expect(
+      review({ rearbrake: 0, rearend: 0 }, { rearbrake: 1, rearend: 1 }).counts
+        .unresolved,
+    ).toBe(278);
+    expect(
+      review({ heater: 0 }, { heater: 0 }).rows.find(
+        (r) => r.alias === "filter.relay",
+      ),
+    ).toMatchObject({
+      a: "reference",
+      b: "unknown",
+      missingB: ["chassis"],
+    });
+    expect(blank.counts).toEqual(base.counts);
+    expect(blank.questions[0]).toMatchObject({ key: "rearbrake", count: 65 });
+    expect(blank.questions.find((q) => q.key === "acsd")).toMatchObject({
+      count: 1,
+    });
+    expect(blank.rows).toHaveLength(376);
+    expect(
+      blank.rows.every(
+        (r) => r.keys.length && r.missingA.length && r.missingB.length,
+      ),
+    ).toBe(true);
+    const half = review({ acsd: 0 });
+    expect(half.counts).toEqual(base.counts);
+    expect(half.rows.find((r) => r.alias === "pump.acsd")).toMatchObject({
+      a: "reference",
+      b: "unknown",
+      missingA: [],
+      missingB: ["acsd"],
+    });
+    const left = { acsd: 0, rearend: 0, rearbrake: 0 };
+    const right = { acsd: 1, rearend: 1, rearbrake: 1 };
+    const both = review(left, right);
+    expect(both.rows.find((r) => r.alias === "pump.acsd")).toMatchObject({
+      a: "reference",
+      b: "excluded",
+      category: "different",
+    });
+    expect(review({ acsd: 0 }, { acsd: 1 }).counts).toEqual({
+      ...base.counts,
+      different: 89,
+      unresolved: 375,
+    });
+    expect(review({ acsd: 1 }, { acsd: 1 }).counts.excluded).toBe(1);
+    expect(review({ acsd: 0 }, { acsd: 0 }).counts.shared).toBe(1040);
+    // Compare the temporary choices to independent catalog decisions in SQL.
+    const fixtures = [manual, current].map((profile, i) => ({
+      ...profile,
+      id: "trial-" + i,
+      options: { ...profile.options, ...(i ? right : left) },
+    }));
+    await importFleet(db, p, { configurations: fixtures });
+    const sql = await readCoverage(db, release, fixtures);
+    for (const row of both.rows) {
+      expect([row.a, row.b]).toEqual([
+        sql[row.alias]["trial-0"],
+        sql[row.alias]["trial-1"],
+      ]);
+    }
+    expect(() => review({ transmission: 1 })).toThrow();
+    expect(() => review({}, { chassis: 0 })).toThrow();
+    expect(() => review({ acsd: 2 })).toThrow();
+    expect(() => review({ acsd: -1 })).toThrow();
+    expect(() => review({ acsd: 0.5 })).toThrow();
+    expect(() => review({ unknownField: 0 })).toThrow();
+    expect(JSON.stringify([base, manual, current])).toEqual(before);
+  });
+  it("asks only for actionable unknowns and counts each affected drawing once", () => {
+    const systems = {
+      box: { name: "Box", parts: [{ id: "shaft", name: "Shaft" }] },
+    };
+    const lookup = indexRequirements({
+      "type:0,1": ["box"],
+      "type:0": ["box.shaft"],
+      "gear:1": ["box.shaft"],
+    });
+    const a = { id: "a", options: { gear: 0 } };
+    const b = { id: "b", options: {} };
+    const base = compareVariants(systems, lookup, a, b);
+    const dictionary = {
+      type: ["first", "second", "other"],
+      gear: ["one", "two"],
+    };
+    const result = reviewEquipment(base, dictionary, a, b);
+    expect(result.rows[1]).toMatchObject({
+      a: "excluded",
+      missingA: [],
+      missingB: ["type", "gear"],
+    });
+    expect(result.questions).toMatchObject([
+      { key: "type", count: 2 },
+      { key: "gear", count: 1 },
+    ]);
+    expect(
+      reviewEquipment(base, dictionary, a, b, {}, { type: 1 }).rows[1],
+    ).toMatchObject({
+      a: "excluded",
+      b: "excluded",
+      missingB: [],
+    });
+    expect(() =>
+      reviewEquipment(base, dictionary, a, b, { gear: 1 }),
+    ).toThrow();
   });
   it("reconstructs every field and ordered viewer link, including motion, page mappings and option gates", async () => {
     expect(await importRelease(db, p)).toBe(false);

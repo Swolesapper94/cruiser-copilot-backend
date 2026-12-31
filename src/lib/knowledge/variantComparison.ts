@@ -5,7 +5,7 @@ type Assembly = {
   name: string;
   parts: readonly { id: string; name: string }[];
 };
-type Reference = { id: string; options: Options };
+type Reference = { id: string; model?: string; options: Options };
 export type DrawingStatus = "reference" | "unknown" | "excluded";
 
 export function indexRequirements(optional: Record<string, readonly string[]>) {
@@ -28,15 +28,32 @@ export function matchOption(
   return allowed.split(",").includes(String(choice)) ? "reference" : "excluded";
 }
 
-function check(options: Options, rules: string[]): DrawingStatus {
+function check(
+  options: Options,
+  rules: string[],
+  missing?: string[],
+): DrawingStatus {
   let result: DrawingStatus = "reference";
   for (const rule of rules) {
     const [key, values] = rule.split(":");
     const status = matchOption(options[key], values);
-    if (status === "excluded") return status;
-    if (status === "unknown") result = status;
+    if (status === "excluded") {
+      // A conflicting known rule wins over any pending parent or child gate.
+      if (missing) missing.length = 0;
+      return status;
+    }
+    if (status === "unknown") {
+      if (missing && !missing.includes(key)) missing.push(key);
+      result = status;
+    }
   }
   return result;
+}
+
+function classify(a: DrawingStatus, b: DrawingStatus) {
+  if (a === "unknown" || b === "unknown") return "unresolved";
+  if (a !== b) return "different";
+  return a === "reference" ? "shared" : "excluded";
 }
 
 export function compareVariants(
@@ -56,14 +73,7 @@ export function compareVariants(
           : [...new Set([...parent, ...requirements(alias)])];
       const a = check(left.options, rules);
       const b = check(right.options, rules);
-      const category: keyof typeof counts =
-        a === "unknown" || b === "unknown"
-          ? "unresolved"
-          : a !== b
-            ? "different"
-            : a === "reference"
-              ? "shared"
-              : "excluded";
+      const category = classify(a, b);
       counts[category]++;
       return { assembly, alias, name, rules, a, b, category };
     }
@@ -73,4 +83,85 @@ export function compareVariants(
     ];
   });
   return { counts, rows };
+}
+
+// Only a comparison can use these hypothetical choices. Neither the original
+// references nor the projected results are inputs to a vehicle record.
+type Dictionary = Readonly<Record<string, readonly string[]>>;
+type Trial = Readonly<Record<string, number>>;
+type Comparison = ReturnType<typeof compareVariants>;
+
+export function reviewEquipment(
+  base: Comparison,
+  dictionary: Dictionary,
+  left: Reference,
+  right: Reference,
+  trialA: Trial = {},
+  trialB: Trial = {},
+) {
+  // Keep groups stable as questions are answered. A drawing needing both an
+  // axle and a brake check counts once within each group, once in the totals.
+  const groups = new Map<
+    string,
+    { key: string; count: number; a: number; b: number }
+  >();
+  const pending = base.rows
+    .filter((row) => row.category === "unresolved")
+    .map((row) => {
+      const a: string[] = [],
+        b: string[] = [];
+      check(left.options, row.rules, a);
+      check(right.options, row.rules, b);
+      const keys = [...new Set([...a, ...b])];
+      for (const key of keys) {
+        const q = groups.get(key) ?? { key, count: 0, a: 0, b: 0 };
+        q.count++;
+        if (a.includes(key)) q.a++;
+        if (b.includes(key)) q.b++;
+        groups.set(key, q);
+      }
+      return { row, keys };
+    });
+
+  function choices(profile: Reference, key: string, needed: number) {
+    if (!needed || !Object.hasOwn(dictionary, key)) return [];
+    return dictionary[key]
+      .map((label, value) => ({ label, value }))
+      .filter(
+        ({ label }) =>
+          key !== "chassis" ||
+          (!!profile.model && label.startsWith(profile.model)),
+      );
+  }
+  const questions = [...groups.values()]
+    .sort((a, b) => b.count - a.count || a.key.localeCompare(b.key, "en"))
+    .map((q) => ({
+      ...q,
+      left: choices(left, q.key, q.a),
+      right: choices(right, q.key, q.b),
+    }));
+
+  function preview(profile: Reference, trial: Trial, side: "left" | "right") {
+    for (const [key, value] of Object.entries(trial)) {
+      const q = questions.find((item) => item.key === key);
+      if (!q?.[side].some((choice) => choice.value === value))
+        throw Error("Unsupported equipment preview");
+    }
+    return { ...profile.options, ...trial };
+  }
+
+  const optionsA = preview(left, trialA, "left"),
+    optionsB = preview(right, trialB, "right");
+  const counts = { ...base.counts };
+  const rows = pending.map(({ row, keys }) => {
+    const missingA: string[] = [],
+      missingB: string[] = [];
+    const a = check(optionsA, row.rules, missingA);
+    const b = check(optionsB, row.rules, missingB);
+    const category = classify(a, b);
+    counts.unresolved--;
+    counts[category]++;
+    return { ...row, keys, a, b, missingA, missingB, category };
+  });
+  return { questions, counts, rows };
 }

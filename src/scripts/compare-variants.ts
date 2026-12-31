@@ -3,6 +3,7 @@ import { compile } from "../lib/catalog/compile";
 import {
   compareVariants,
   indexRequirements,
+  reviewEquipment,
 } from "../lib/knowledge/variantComparison";
 
 const ids = process.argv.slice(2);
@@ -22,6 +23,7 @@ for (const { alias, a, b } of report.rows) {
   if (coverage[alias]?.[left.id] !== a || coverage[alias]?.[right.id] !== b)
     throw Error("Drawing rules disagree with catalog at " + alias);
 }
+const { questions } = reviewEquipment(report, fuel.options, left, right);
 console.log(
   JSON.stringify(
     {
@@ -30,6 +32,7 @@ console.log(
       a: left,
       b: right,
       ...report,
+      equipmentChecks: questions,
     },
     null,
     2,
