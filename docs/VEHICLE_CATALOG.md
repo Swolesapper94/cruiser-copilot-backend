@@ -192,3 +192,23 @@ the unchanged drawings too. Only the public option dictionary is used.
 No changes are made to the published registry, fleet, evidence or parts.
 Run `npm test -- src/lib/catalog/catalog.test.ts` for the independent SQL
 comparison, exclusion precedence and overlap cases.
+
+## P4 · Inspection priorities
+
+The public comparison also returns `inspection.left` and `inspection.right`.
+Each counts unknown drawings on that reference alone. The combined unresolved
+count is their union. A drawing can need several checks, so do not add check
+counts. The existing equipment question list keeps its original order.
+
+For each remaining question, run every permitted answer through the same
+parent and part rules with the current trial answers held fixed. An outcome
+counts newly shown, excluded and still pending drawings within that question.
+Rank by the minimum number decided across possible answers, then affected
+count, then equipment key. An unavailable option list cannot earn any credit.
+The ranking measures drawing coverage only. It conveys no service priority.
+
+For the January HDJ81, steering assist settles 48 drawings. Rear service brake
+affects 65, but service drums leave 19 waiting on axle design. After that
+choice, rear axle design settles 52. The other profile remains untouched.
+These are temporary comparisons. Inspection records and factory profiles
+remain independent, and no combination verifies physical fitment.

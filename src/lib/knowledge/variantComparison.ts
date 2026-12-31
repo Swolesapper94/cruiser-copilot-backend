@@ -163,5 +163,67 @@ export function reviewEquipment(
     counts[category]++;
     return { ...row, keys, a, b, missingA, missingB, category };
   });
-  return { questions, counts, rows };
+  // Count each still-unknown drawing once per reference. An answer can
+  // exclude it outright even when another parent or child gate is missing.
+  function inspection(side: "left" | "right", options: Options) {
+    const missing = side === "left" ? "missingA" : "missingB";
+    const byKey = new Map<string, typeof rows>();
+    let unresolved = 0;
+    for (const row of rows) {
+      if (row[missing].length) unresolved++;
+      for (const key of row[missing]) {
+        const group = byKey.get(key);
+        if (group) group.push(row);
+        else byKey.set(key, [row]);
+      }
+    }
+    const checks = questions.flatMap((q) => {
+      const targets = byKey.get(q.key);
+      if (!targets) return [];
+      const dependsOn = [...new Set(targets.flatMap((r) => r[missing]))]
+        .filter((key) => key !== q.key)
+        .sort();
+      const outcomes = q[side].map(({ value, label }) => {
+        const next = { ...options, [q.key]: value };
+        let shown = 0,
+          excluded = 0;
+        for (const { rules } of targets) {
+          const status = check(next, rules);
+          if (status === "reference") shown++;
+          if (status === "excluded") excluded++;
+        }
+        return {
+          value,
+          label,
+          shown,
+          excluded,
+          pending: targets.length - shown - excluded,
+        };
+      });
+      // Rank by the least progress across allowed answers. A missing
+      // dictionary entry must remain visible without implying a choice.
+      const minimum = outcomes.length
+        ? Math.min(...outcomes.map((o) => o.shown + o.excluded))
+        : 0;
+      return [
+        { key: q.key, affected: targets.length, minimum, dependsOn, outcomes },
+      ];
+    });
+    checks.sort(
+      (a, b) =>
+        b.minimum - a.minimum ||
+        b.affected - a.affected ||
+        a.key.localeCompare(b.key, "en"),
+    );
+    return { unresolved, checks };
+  }
+  return {
+    questions,
+    counts,
+    rows,
+    inspection: {
+      left: inspection("left", optionsA),
+      right: inspection("right", optionsB),
+    },
+  };
 }

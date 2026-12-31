@@ -195,6 +195,101 @@ describe("catalog release", () => {
     expect(() => review({ unknownField: 0 })).toThrow();
     expect(JSON.stringify([base, manual, current])).toEqual(before);
   });
+  it("prioritizes actual missing choices by side and forecasts each answer without double counting", () => {
+    const manual = presets(p).find((c) => c.id === "hdj80-1hdt-manual")!;
+    const lookup = indexRequirements(reference.fuel.optionalParts);
+    const base = compareVariants(
+      reference.vehicle.systems,
+      lookup,
+      manual,
+      current,
+    );
+    const review = (l = {}, r = {}) =>
+      reviewEquipment(base, reference.fuel.options, manual, current, l, r);
+    const original = review();
+    const { left, right } = original.inspection;
+    expect(left.unresolved).toBe(376);
+    expect(left.checks).toHaveLength(44);
+    expect(right.checks).toHaveLength(45);
+    const brake = right.checks.find((item) => item.key === "rearbrake")!;
+    expect(brake).toMatchObject({
+      affected: 65,
+      minimum: 46,
+      dependsOn: ["rearend"],
+    });
+    expect(brake.outcomes[0].pending).toBe(0);
+    expect(brake.outcomes[1].pending).toBe(19);
+    const drum = review({}, { rearbrake: 1 });
+    expect(drum.inspection.left).toEqual(left);
+    expect(drum.inspection.right.unresolved).toBe(330);
+    expect(drum.counts.unresolved).toBe(376);
+    expect(drum.inspection.right.checks[0]).toMatchObject({
+      key: "rearend",
+      minimum: 52,
+    });
+    expect(review({}, { rearbrake: 0 }).inspection.right.unresolved).toBe(311);
+    expect(
+      review({}, { rearbrake: 1, rearend: 1 }).inspection.right.unresolved,
+    ).toBe(278);
+    expect(review().inspection).toEqual(original.inspection);
+    const swapped = reviewEquipment(
+      compareVariants(reference.vehicle.systems, lookup, current, manual),
+      reference.fuel.options,
+      current,
+      manual,
+      { rearbrake: 1 },
+    );
+    expect(swapped.inspection.left).toEqual(drum.inspection.right);
+    expect(swapped.inspection.right).toEqual(left);
+  });
+  it("reconciles every proposed answer with a fresh full comparison for each published pair", () => {
+    const profiles = presets(p);
+    const lookup = indexRequirements(reference.fuel.optionalParts);
+    const compare = (a: typeof current, b: typeof current) =>
+      compareVariants(reference.vehicle.systems, lookup, a, b);
+    for (const [i, a] of profiles.entries()) {
+      for (const b of profiles.slice(i + 1)) {
+        const base = compare(a, b);
+        const { inspection } = reviewEquipment(
+          base,
+          reference.fuel.options,
+          a,
+          b,
+        );
+        for (const side of ["left", "right"] as const) {
+          const field = side === "left" ? "a" : "b";
+          const { checks, unresolved } = inspection[side];
+          expect(unresolved).toBe(
+            base.rows.filter((r) => r[field] === "unknown").length,
+          );
+          let last = Infinity;
+          for (const item of checks) {
+            expect(item.minimum).toBeLessThanOrEqual(last);
+            last = item.minimum;
+            for (const answer of item.outcomes) {
+              const profile = field === "a" ? a : b;
+              const trial = {
+                ...profile,
+                options: { ...profile.options, [item.key]: answer.value },
+              };
+              const after =
+                field === "a" ? compare(trial, b) : compare(a, trial);
+              const changes = after.rows.filter(
+                (row, j) => row[field] !== base.rows[j][field],
+              );
+              expect(answer.shown).toBe(
+                changes.filter((r) => r[field] === "reference").length,
+              );
+              expect(answer.excluded).toBe(
+                changes.filter((r) => r[field] === "excluded").length,
+              );
+              expect(answer.pending).toBe(item.affected - changes.length);
+            }
+          }
+        }
+      }
+    }
+  }, 30000);
   it("asks only for actionable unknowns and counts each affected drawing once", () => {
     const systems = {
       box: { name: "Box", parts: [{ id: "shaft", name: "Shaft" }] },
@@ -217,6 +312,18 @@ describe("catalog release", () => {
       missingA: [],
       missingB: ["type", "gear"],
     });
+    expect(result.inspection.left.checks.map((c) => c.key)).toEqual(["type"]);
+    expect(result.inspection.right.checks[0].affected).toBe(2);
+    const incomplete = reviewEquipment(base, {}, a, b);
+    expect(incomplete.inspection.right.unresolved).toBe(2);
+    expect(
+      incomplete.inspection.right.checks.every(
+        (c) => !c.outcomes.length && c.minimum === 0,
+      ),
+    ).toBe(true);
+    const excluded = reviewEquipment(base, dictionary, a, b, {}, { type: 2 });
+    expect(excluded.inspection.right).toEqual({ unresolved: 0, checks: [] });
+    expect(excluded.inspection.left).toEqual(result.inspection.left);
     expect(result.questions).toMatchObject([
       { key: "type", count: 2 },
       { key: "gear", count: 1 },
