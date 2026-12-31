@@ -139,7 +139,7 @@ The manual HDJ80 example specifies the 1HD-T, the HDJ80 chassis option and the m
 
 Run `npm test`, `npm run typecheck`, `npm run lint`, `npm run evaluate` and `npm run build`. The catalog suite also imports 100 synthetic profiles twice, exercises rollback, verifies aliases, and compares the published data against the original graphs. This exercises variation within one model family.
 
-To compare a paired frontend checkout, run `node --import tsx src/scripts/export-explorer.ts <empty-directory>` and compare all 14 files (the original 12 plus `configurationRegistry.json` and `deliveryRig.json`) in the output with their counterparts under the frontend's `src/components/explorer`. Run the frontend model, flow, records and browser checks before updating either application. The private January replay separately needs the owner's matching source files.
+To compare a paired frontend checkout, run `node --import tsx src/scripts/export-explorer.ts <empty-directory>` and compare all 15 files (four JSON references and eleven shared TypeScript modules including `variantComparison.ts`) in the output with their counterparts under the frontend's `src/components/explorer`. Run the frontend model, flow, records and browser checks before updating either application. The private January replay separately needs the owner's matching source files.
 
 ## Compare two released references
 
