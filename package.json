@@ -19,6 +19,7 @@
     "build": "node --import tsx src/scripts/catalog.ts build && esbuild src/server.ts --bundle --platform=node --format=esm --packages=external --target=node22 --outfile=dist/server.mjs --alias:@/lib/catalog/published=./dist/catalog.json",
     "catalog:local": "node --import tsx src/scripts/catalog.ts local",
     "catalog:check": "node --import tsx src/scripts/catalog.ts check",
+    "catalog:compare": "node --import tsx src/scripts/compare-variants.ts",
     "catalog:ingest": "node --import tsx src/scripts/catalog-intake.ts stage",
     "catalog:queue": "node --import tsx src/scripts/catalog-intake.ts queue",
     "catalog:review": "node --import tsx src/scripts/catalog-intake.ts review"

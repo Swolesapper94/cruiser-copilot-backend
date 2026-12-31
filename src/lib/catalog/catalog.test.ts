@@ -12,6 +12,10 @@ import {
   authoringCoverage,
   readCoverage,
 } from "./configuration";
+import {
+  compareVariants,
+  indexRequirements,
+} from "../knowledge/variantComparison";
 import { classify } from "./vocabulary";
 
 const p = prepare();
@@ -32,6 +36,72 @@ afterAll(async () => {
 }, 20000);
 
 describe("catalog release", () => {
+  it("compares every public pair against SQL, including parent gates and unselected options", async () => {
+    const profiles = presets(p);
+    const coverage = await readCoverage(db, release, profiles);
+    const lookup = indexRequirements(reference.fuel.optionalParts);
+    const compare = (a: typeof current, b: typeof current) =>
+      compareVariants(reference.vehicle.systems, lookup, a, b);
+    for (const a of profiles)
+      for (const b of profiles) {
+        if (a.id === b.id) continue;
+        const { rows } = compare(a, b);
+        expect(
+          Object.fromEntries(rows.map((r) => [r.alias, [r.a, r.b]])),
+        ).toEqual(
+          Object.fromEntries(
+            Object.entries(coverage).map(([alias, values]) => [
+              alias,
+              [values[a.id], values[b.id]],
+            ]),
+          ),
+        );
+      }
+    const manual = profiles.find((c) => c.id === "hdj80-1hdt-manual")!;
+    const { rows, counts } = compare(manual, current);
+    expect(counts).toEqual({
+      different: 88,
+      shared: 1039,
+      unresolved: 376,
+      excluded: 0,
+    });
+    expect(rows.find((r) => r.alias === "manual.case")).toMatchObject({
+      a: "reference",
+      b: "excluded",
+      rules: ["transmission:0"],
+    });
+    expect(rows.find((r) => r.alias === "automatic.converter")).toMatchObject({
+      a: "excluded",
+      b: "reference",
+    });
+    expect(rows.find((r) => r.alias === "injectors.holder")?.category).toBe(
+      "shared",
+    );
+    expect(rows.find((r) => r.alias === "pump.acsd")?.category).toBe(
+      "unresolved",
+    );
+    expect(() => compare(current, current)).toThrow("different references");
+  });
+  it("holds missing evidence and gives exclusions priority even with multiple inherited rules", () => {
+    const systems = {
+      box: { name: "Box", parts: [{ id: "shaft", name: "Shaft" }] },
+    };
+    const lookup = indexRequirements({
+      "build:0,2": ["box"],
+      "gear:1": ["box.shaft"],
+    });
+    const a = { id: "a", options: { gear: 0 } };
+    const b = { id: "b", options: { build: 2 } };
+    expect(compareVariants(systems, lookup, a, b).rows[1]).toMatchObject({
+      a: "excluded",
+      b: "unknown",
+      category: "unresolved",
+    });
+    expect(
+      compareVariants(systems, lookup, a, { ...b, options: { gear: 0 } }).counts
+        .excluded,
+    ).toBe(1);
+  });
   it("reconstructs every field and ordered viewer link, including motion, page mappings and option gates", async () => {
     expect(await importRelease(db, p)).toBe(false);
     const projection = await readRelease(db, release);

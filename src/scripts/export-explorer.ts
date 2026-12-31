@@ -17,5 +17,5 @@ for (const [file, graph] of [
   );
 
 // The same visit and sourcing rules run in the private offline workspace.
-for (const file of ["servicePlan.ts", "sourcing.ts", "labor.ts", "estimate.ts", "estimateExample.ts", "partComparison.ts", "upgradeComparison.ts", "intercooler.ts", "recalls.ts", "shopQuote.ts"])
+for (const file of ["servicePlan.ts", "sourcing.ts", "labor.ts", "estimate.ts", "estimateExample.ts", "partComparison.ts", "upgradeComparison.ts", "intercooler.ts", "recalls.ts", "shopQuote.ts", "variantComparison.ts"])
   copyFileSync(new URL("../lib/knowledge/" + file, import.meta.url), join(directory, file));

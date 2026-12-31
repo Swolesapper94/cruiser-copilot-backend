@@ -140,3 +140,32 @@ The manual HDJ80 example specifies the 1HD-T, the HDJ80 chassis option and the m
 Run `npm test`, `npm run typecheck`, `npm run lint`, `npm run evaluate` and `npm run build`. The catalog suite also imports 100 synthetic profiles twice, exercises rollback, verifies aliases, and compares the published data against the original graphs. This exercises variation within one model family.
 
 To compare a paired frontend checkout, run `node --import tsx src/scripts/export-explorer.ts <empty-directory>` and compare all 14 files (the original 12 plus `configurationRegistry.json` and `deliveryRig.json`) in the output with their counterparts under the frontend's `src/components/explorer`. Run the frontend model, flow, records and browser checks before updating either application. The private January replay separately needs the owner's matching source files.
+
+## Compare two released references
+
+Run this from the backend to review the manual and automatic examples locally.
+The two arguments are public profile IDs, in column order.
+
+```sh
+npm run --silent catalog:compare -- hdj80-1hdt-manual hdj81-jp-199201-vx-at > /tmp/cruiser-drawings.json
+```
+
+The command opens a fresh, in-memory catalog. It checks the viewer's result
+against the SQL projection for every drawing before emitting JSON. It accepts
+no fleet file, writes no vehicle history and does not publish a configuration.
+Inspect the release and options at the top of the report. Each alias carries
+its assembly, the applicable rules and both drawing states. The totals count
+assembly and component drawings once each, independent of cylinder count.
+
+* Different means a reference on one side and a known exclusion on the other.
+* Shared means both permit the drawing. Verify part numbers and fitment separately.
+* Unresolved means at least one side needs another selection. A conflicting
+  gate still excludes that side even if another selection is missing.
+* Excluded means neither permits the drawing.
+
+For the initial pair, check the flywheel versus drive plate, starting circuit,
+gearbox and automatic cooler. The manual profile lacks market and production
+month. Neither profile proves a gearbox code, transfer case or installed parts.
+Check the actual transmission and axle plate, gearbox identifiers and equipment
+against the applicable manual before adding more specific options. Use the
+existing intake review and release process for new evidence.
